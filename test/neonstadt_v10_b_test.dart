@@ -36,14 +36,23 @@ String targetAt(double x, double y) {
   return best;
 }
 
+/// R06 = akzeptierte Kontrolle (R05B-K ohne B-Taschen, R_A tangential); R07 = dieselbe plus neue Führung.
+const variantsR07 = {'R06': false, 'R07': true};
+
 TableSpec variant(String name) {
-  final (pockets, bRamps) = neonV10BVariants[name]!;
+  final r07 = variantsR07[name]!;
+  final (pockets, bRamps) = neonV10BVariants['R05B-K + R_A neu']!;
   return TableSpec(
     id: base.id,
     name: base.name,
     blurb: base.blurb,
     theme: base.theme,
-    walls: [for (final w in base.walls) if (!neonV10R04BPockets.contains(w)) w, ...pockets],
+    walls: [
+      for (final w in base.walls)
+        if (!neonV10R04BPockets.contains(w) && !(r07 && neonV10GuideWalls.contains(w))) w,
+      ...pockets,
+      if (r07) ...neonV10R07GuideWalls,
+    ],
     flippers: base.flippers,
     bumpers: base.bumpers,
     slings: base.slings,
@@ -207,8 +216,8 @@ Shot shoot(PinballTable t, bool left, double pressAt, {double hold = 0.4, bool k
 }
 
 void main() {
-  test('V10 R06: Einläufe und Ausfahrt im Vergleich', () {
-    final names = neonV10BVariants.keys.toList();
+  test('V10 R07: Schussraster und Zufall im Vergleich', () {
+    final names = variantsR07.keys.toList();
     for (final name in names) {
       final spec = variant(name);
       for (final left in [true, false]) {
@@ -221,7 +230,7 @@ void main() {
         for (var k = 0; k <= 320; k++) {
           final d = k * 0.005;
           final t = inlaneFeed(spec, left);
-          final s = shoot(t, left, d, keepTrace: name == 'R05B-K' || name == 'R06');
+          final s = shoot(t, left, d, keepTrace: false);
           raster[d] = s.outcome;
           out[s.outcome] = (out[s.outcome] ?? 0) + 1;
           final g = _gateLine(s, want);
@@ -268,7 +277,7 @@ void main() {
   });
 
   test('V10 R05: schwacher und starker Schuss je Variante', () {
-    for (final name in neonV10BVariants.keys) {
+    for (final name in variantsR07.keys) {
       final spec = variant(name);
       final parts = <String>[];
       var bad = 0;
@@ -305,7 +314,7 @@ void main() {
   });
 
   test('V10 R05: 240 + 240 Starts je Geometrie ohne Hänger', () {
-    for (final name in neonV10BVariants.keys) {
+    for (final name in variantsR07.keys) {
       final spec = variant(name);
       var stuck = 0, escaped = 0, drains = 0;
       final places = <String, int>{};
@@ -370,7 +379,7 @@ void main() {
   });
 
   test('V10 R05: Rampenausfahrt und Rückkehr je Austrittstempo', () {
-    for (final name in ['R05B-K', 'R05B-K + R_A neu']) {
+    for (final name in variantsR07.keys) {
       final spec = variant(name);
       for (final r in spec.ramps) {
         final parts = <String>[];
@@ -449,48 +458,6 @@ void main() {
     }
   });
 
-  test('V10 R04 Halten: Anlauf, Tangentialanteil, Überlauf', () {
-    for (final left in [true, false]) {
-      var held = 0;
-      for (var k = 0; k < 40; k++) {
-        final rng = Random(700 + k);
-        final t = inlaneFeed(base, left, speed: 1.5 + rng.nextDouble() * 3, along: rng.nextDouble() * 1.2, seed: k);
-        t.press(left: left, down: true);
-        final fl = t.flippers.firstWhere((f) => f.spec.left == left);
-        final sgn = left ? 1.0 : -1.0;
-        // Oberfläche des angehobenen Flippers: Richtung von der Achse zur Spitze
-        final sx = sgn * cos(fl.spec.up), sy = sin(fl.spec.up);
-        String atGuide = '–';
-        var maxAlong = -9.0;
-        var tip = '–';
-        var result = 'verloren';
-        var guideV = 0.0;
-        for (var i = 0; i < 4 / dt; i++) {
-          t.step(dt);
-          t.events.clear();
-          final p = t.ball;
-          if (p == null || t.ballInLane || p.y > 16.0) break;
-          final v = t.balls.first.body!.linearVelocity;
-          final ex = left ? 2.844 : 9.25 - 2.844;
-          if (atGuide == '–' && (left ? p.x >= ex - 0.05 : p.x <= ex + 0.05) && p.y > 14.3) {
-            guideV = sqrt(v.x * v.x + v.y * v.y);
-            final tang = v.x * sx + v.y * sy;
-            atGuide = 'v ${f2(guideV)} tang ${f2(tang)} bei (${f2(p.x)}, ${f2(p.y)})';
-          }
-          final along = (p.x - fl.spec.pivot.x) * sx + (p.y - fl.spec.pivot.y) * sy;
-          if (along > maxAlong) maxAlong = along;
-          if (tip == '–' && along > 1.2) tip = 'Spitze mit ${f2(sqrt(v.x * v.x + v.y * v.y))}';
-          if (i > 3 / dt && t.ballSpeed < 0.3) {
-            result = 'ruhig bei (${f2(p.x)}, ${f2(p.y)})';
-            held++;
-            break;
-          }
-        }
-        print('HALT|${left ? 'L' : 'R'} $k|Führungsende: $atGuide|weiteste Strecke ${f2(maxAlong)} von 1,25|$tip|$result');
-      }
-      print('VB|Halten ${left ? 'L' : 'R'}: $held von 40');
-    }
-  });
 }
 
 String _gateLine(Shot s, String want) {

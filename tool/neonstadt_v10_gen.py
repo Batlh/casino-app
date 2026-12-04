@@ -54,6 +54,7 @@ def circle(cx, cy, r, n=8):
 def main():
     d = json.load(open(DATA))
     walls = []  # (punkte, bounce, sichtbar)
+    guide_idx = []  # Trennbleche und Gassen-Innenwände (für R07-Austausch)
     fl = d['flippers']
 
     def wall(p, bounce=0.35, visible=True, eps=0.006):
@@ -134,6 +135,7 @@ def main():
         wall(out_outer)
         div = next(v for v in d['lane_dividers'] if v['side'] == side)
         # R04: Wand = Mittellinie mit Breite 0, einschließlich der neuen Führung bis an den Rundfuß
+        guide_idx.append(len(walls))
         wall(div['guide_centerline_xy'], bounce=0.3)
         px, py = div['post_xy']
         wall(circle(px, py, div['post_radius_we']), bounce=0.4, eps=0.0)
@@ -143,6 +145,7 @@ def main():
         wall([p for p in out_inner if p[1] >= end_y - 0.05])
         # Innenwand der Rücklaufgasse mit Schleuderbrücke (R04 return_guidance)
         br = next(x for x in d['return_guidance']['bridges'] if x['side'] == side)
+        guide_idx.append(len(walls))
         wall(br['full_connected_inner_wall_xy'])
 
     # --- Rampenstützen als feste Pfosten
@@ -263,6 +266,21 @@ def main():
     for k, (pk, rs) in variants.items():
         w(f"  '{k}': ([{', '.join(wall_line(p) for p in pk)}], [{', '.join(ramp_line(t, ms) for t, ms in rs)}]),")
     w('};')
+    w('')
+    def wl(p, bounce, vis):
+        extra = '' if bounce == 0.35 else f', bounce: {bounce}'
+        extra += '' if vis else ', visible: false'
+        return f'WallSpec({pts(p)}{extra})'
+    w('/// Trennbleche und Gassen-Innenwände des Tisches (R04), zum Austauschen gegen R07.')
+    w('const neonV10GuideWalls = [' + ', '.join(wl(*walls[i]) for i in guide_idx) + '];')
+    g7 = json.load(open(os.path.join(ROOT, 'tool', 'data', 'neonstadt_v10_r07_guide.json')))
+    r07 = []
+    for div in g7['replace_lane_dividers_only']:
+        r07.append(wl(rdp([tuple(q[:2]) for q in div['guide_centerline_xy']], 0.006), 0.3, True))
+    for br in g7['replace_return_guidance_only']['bridges']:
+        r07.append(wl(rdp([tuple(q[:2]) for q in br['full_connected_inner_wall_xy']], 0.006), 0.35, True))
+    w('/// R07: neue Führung (Hermite bis zum R04-Endpunkt) und um 0,10 gekürzte Innenwand, beide Seiten.')
+    w('const neonV10R07GuideWalls = [' + ', '.join(r07) + '];')
     open(OUT, 'w').write('\n'.join(lines) + '\n')
     print('geschrieben', OUT, len(walls), 'Wände')
 

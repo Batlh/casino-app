@@ -240,13 +240,17 @@ class PinballTable {
       : _rng = rng ?? Random.secure(),
         spec = spec ?? neonNightTable {
     _build();
-    if (rubberMode != 0) _world.setContactListener(_RubberListener(this));
+    if (rubberMode != 0 || debugContact != null) _world.setContactListener(_RubberListener(this));
   }
 
   /// Nur für Versuche im Testzweig (Standard 0 = aus, Verhalten wie bisher):
   /// 1 = Kugel–Flipper-Kontakt nimmt die Gummi-Restitution des Flippers (0,1) statt max(Kugel 0,3; 0,1),
   /// 2 = zusätzlich Gummireibung 0,6 statt sqrt(0,08 · 0,3).
   static int rubberMode = 0;
+
+  /// Nur für Messungen in Tests (Standard null = kein Kontakt-Listener): wird für jeden Kontakt
+  /// nach dem Lösen mit dem Kontakt und den Impulsen aufgerufen.
+  static void Function(PinballTable table, Contact contact, ContactImpulse impulse)? debugContact;
 
   final TableSpec spec;
 
@@ -1180,7 +1184,13 @@ class _RubberListener extends ContactListener {
   final PinballTable table;
 
   @override
+  void postSolve(Contact contact, ContactImpulse impulse) {
+    PinballTable.debugContact?.call(table, contact, impulse);
+  }
+
+  @override
   void preSolve(Contact contact, Manifold oldManifold) {
+    if (PinballTable.rubberMode == 0) return;
     final a = contact.fixtureA, b = contact.fixtureB;
     final flipperA = table.flippers.any((f) => f.body == a.body);
     final flipperB = table.flippers.any((f) => f.body == b.body);
