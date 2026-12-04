@@ -11,6 +11,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, 'tool', 'data', 'neonstadt_v10_r03.json')
 OUT = os.path.join(ROOT, 'lib', 'games', 'pinball', 'neonstadt_v10.dart')
 R = 0.31  # halbe lichte Breite 0,62
+# Die Innenkante der Rücklaufgasse läuft in R03 bis an die Flipperachse und würde den Flipper blockieren.
+# Engine-Anpassung: Innenwand endet bei y 14,3 (Probelauf 3: bei 14,8 klemmt die Kugel zwischen Wandende und Fußblech).
+INNER_END = 14.3
 
 
 def rdp(pts, eps):
@@ -121,12 +124,12 @@ def main():
         relief = next(w for w in d['wall_relief_windows'] if w['lane'] == f'{side}_IN')
         lo, hi = relief['y_we']
         if relief['side'] == 'inner':
-            wall([p for p in inner_edge if hi <= p[1] <= 14.8])
+            wall([p for p in inner_edge if hi <= p[1] <= INNER_END])
         else:
             # gespiegelt zur linken Seite: Innenwand erst unter der Schleuderspitze (y 12,52) beginnen,
             # sonst klemmt die Kugel zwischen Wandanfang und Schleuder (Probelauf 1: Hänger bei 6,99/12,45)
             start = next(w for w in d['wall_relief_windows'] if w['lane'] == 'L_IN')['y_we'][1]
-            wall([p for p in inner_edge if start <= p[1] <= 14.8])
+            wall([p for p in inner_edge if start <= p[1] <= INNER_END])
 
     # --- Rampenstützen als feste Pfosten
     for s in d['supports']:
