@@ -1,4 +1,4 @@
-// Neonstadt V10 R04: A/B-Vergleich der inneren Rampeneinläufe (Nachtrag B von Cortana) und Haltemessung.
+// Neonstadt V10: A/B-Vergleich der inneren Rampeneinläufe (R04-Kontrolle gegen R05A/R05B, Schwellen) und Zusatzprüfungen.
 // Protokollzeilen: „VB|“ Zusammenfassung, „CSV|“ ein Schuss je Zeile, „TR|“ Spuren, „HALT|“ Haltemessung.
 // ignore_for_file: avoid_print
 import 'dart:math';
@@ -206,7 +206,7 @@ Shot shoot(PinballTable t, bool left, double pressAt, {double hold = 0.4, bool k
 }
 
 void main() {
-  test('V10 R04 Nachtrag B: Einläufe der inneren Rampen im Vergleich', () {
+  test('V10 R05: Einläufe der inneren Rampen im Vergleich', () {
     final names = neonV10BVariants.keys.toList();
     for (final name in names) {
       final spec = variant(name);
@@ -220,7 +220,7 @@ void main() {
         for (var k = 0; k <= 320; k++) {
           final d = k * 0.005;
           final t = inlaneFeed(spec, left);
-          final s = shoot(t, left, d, keepTrace: name == 'R04' || name == 'B2');
+          final s = shoot(t, left, d, keepTrace: name == 'R04' || name == 'R05A' || name == 'R05B');
           raster[d] = s.outcome;
           out[s.outcome] = (out[s.outcome] ?? 0) + 1;
           final g = _gateLine(s, want);
@@ -262,6 +262,188 @@ void main() {
         print('VB|$name|$side Raster alle: ${fmt(out)}');
         print('VB|$name|$side Zufall alle: ${fmt(rnd)}');
         print('VB|$name|$side Fehlgründe $want (Raster): ${fmt(reasons)}');
+      }
+    }
+  });
+
+  test('V10 R05: schwacher und starker Schuss je Variante', () {
+    for (final name in neonV10BVariants.keys) {
+      final spec = variant(name);
+      final parts = <String>[];
+      var bad = 0;
+      for (final r in spec.ramps.where((r) => r.id == 'links_innen' || r.id == 'rechts_innen')) {
+        final mx = (r.a.x + r.b.x) / 2, my = (r.a.y + r.b.y) / 2;
+        final d = sqrt(r.dx * r.dx + r.dy * r.dy);
+        final ux = r.dx / d, uy = r.dy / d;
+        for (final speed in [3.0, 4.5, 9.0]) {
+          final t = PinballTable(rng: Random(3), spec: spec);
+          t.debugPlaceBall(mx - ux * 0.3, my - uy * 0.3, ux * speed, uy * speed);
+          var captured = false, stuck = false;
+          var still = 0.0;
+          for (var i = 0; i < 4 / dt; i++) {
+            t.step(dt);
+            t.events.clear();
+            if (t.balls.first.ramp != null) {
+              captured = true;
+              break;
+            }
+            still = t.ballSpeed < 0.25 ? still + dt : 0;
+            if (still > 1.5) {
+              stuck = true;
+              break;
+            }
+          }
+          // Ankunftstempo an der Fanglinie: 0,3 vorher gestartet, Steigung kostet etwas
+          final want = speed > 6;
+          if (captured != want || stuck) bad++;
+          parts.add('${rampCode[r.id]} ${speed.toStringAsFixed(1)}: ${captured ? 'gefangen' : (stuck ? 'HÄNGT' : 'zurück')}');
+        }
+      }
+      print('VB|Schwach/stark $name: ${parts.join(', ')}${bad > 0 ? ' — ABWEICHUNG $bad' : ''}');
+    }
+  });
+
+  test('V10 R05: 240 + 240 Starts je Geometrie ohne Hänger', () {
+    for (final name in ['R04', 'R05A', 'R05A ohne Tasche', 'R05B', 'R05B ohne Tasche']) {
+      final spec = variant(name);
+      var stuck = 0, escaped = 0, drains = 0;
+      final places = <String, int>{};
+      final hits = <String, int>{};
+      for (final trial in [...List.generate(240, (i) => i), ...List.generate(240, (i) => 1000 + i)]) {
+        final rng = Random(trial);
+        final t = PinballTable(rng: rng, spec: spec);
+        t.charge = 0.2 + rng.nextDouble() * 0.8;
+        t.launch();
+        if (trial.isOdd) {
+          for (var i = 0; i < 30; i++) {
+            t.step(dt);
+          }
+          var x = 0.0, y = 0.0;
+          do {
+            x = 1.2 + rng.nextDouble() * 6.8;
+            y = 5 + rng.nextDouble() * 4;
+          } while ((x - 4.625) * (x - 4.625) + (y - 5.62) * (y - 5.62) < 0.8 * 0.8);
+          t.debugPlaceBall(x, y, (rng.nextDouble() - 0.5) * 6, 0);
+        }
+        final mode = trial % 3;
+        var hold = 0.0, left = true, slow = 0.0;
+        for (var i = 0; i < 12 / dt && !t.gameOver; i++) {
+          final p = t.ball;
+          if (p == null) break;
+          if (mode != 0 && p.y > 14.2 && p.x > 2.2 && p.x < 7.0 && hold <= 0) {
+            hold = mode == 1 ? 0.14 : 0.3;
+            left = p.x < 4.625;
+          }
+          hold -= dt;
+          t.leftPressed = hold > 0 && left;
+          t.rightPressed = hold > 0 && !left;
+          t.step(dt);
+          for (final e in t.events) {
+            if (e.kind == PinballEventKind.ramp) hits[e.text] = (hits[e.text] ?? 0) + 1;
+          }
+          t.events.clear();
+          if (t.ballInLane) {
+            drains++;
+            break;
+          }
+          for (final b in t.balls) {
+            final bp = b.pos;
+            if (b.body != null && (bp.x < -0.1 || bp.x > PinballTable.width + 0.1 || bp.y < -0.1)) escaped++;
+          }
+          final body = t.balls.first.body;
+          if (body != null && t.ballSpeed < 0.25 && !t.leftPressed && !t.rightPressed && body.position.x < PinballTable.fieldRight) {
+            slow += dt;
+          } else {
+            slow = 0;
+          }
+          if (slow > 1.5) {
+            stuck++;
+            final key = '(${(p.x * 2).round() / 2}, ${(p.y * 2).round() / 2})';
+            places[key] = (places[key] ?? 0) + 1;
+            break;
+          }
+        }
+      }
+      print('VB|480 Starts $name: Hänger $stuck ${places.isEmpty ? '' : places.toString()}, raus $escaped, verloren $drains, Rampen $hits');
+    }
+  });
+
+  test('V10 R05: Rampenausfahrt und Rückkehr je Austrittstempo', () {
+    for (final name in ['R04', 'R05A', 'R05B']) {
+      final spec = variant(name);
+      for (final r in spec.ramps) {
+        final parts = <String>[];
+        for (final exitSpeed in [2.5, 3.0, 3.5]) {
+          final v0 = sqrt(r.vx * r.vx + r.vy * r.vy);
+          final rr = RampSpec(r.id, r.a, r.b, r.dx, r.dy, r.path, r.vx / v0 * exitSpeed, r.vy / v0 * exitSpeed,
+              points: r.points, minSpeed: r.minSpeed, name: r.name);
+          final s2 = TableSpec(
+            id: spec.id,
+            name: spec.name,
+            blurb: spec.blurb,
+            theme: spec.theme,
+            walls: spec.walls,
+            flippers: spec.flippers,
+            bumpers: spec.bumpers,
+            slings: spec.slings,
+            lanes: spec.lanes,
+            targets: spec.targets,
+            saucers: spec.saucers,
+            ramps: [for (final x in spec.ramps) x.id == r.id ? rr : x],
+            missions: spec.missions,
+            locksForMultiball: 99,
+          );
+          final t = PinballTable(rng: Random(4), spec: s2);
+          final mx = (r.a.x + r.b.x) / 2, my = (r.a.y + r.b.y) / 2;
+          final d = sqrt(r.dx * r.dx + r.dy * r.dy);
+          t.debugPlaceBall(mx - r.dx / d * 0.3, my - r.dy / d * 0.3, r.dx / d * 12, r.dy / d * 12);
+          var exited = false, captured = false;
+          String result = 'kein Fang';
+          String first = '–';
+          var lastV = Point(0.0, 0.0);
+          var exitT = 0.0;
+          var time = 0.0;
+          for (var i = 0; i < 8 / dt; i++) {
+            t.step(dt);
+            time += dt;
+            final evs = [...t.events];
+            t.events.clear();
+            final b = t.balls.first;
+            if (b.ramp != null) {
+              captured = true;
+              continue;
+            }
+            if (!captured) continue;
+            if (!exited) {
+              exited = true;
+              exitT = time;
+              final v = b.body!.linearVelocity;
+              lastV = Point(v.x, v.y);
+              result = 'Ausfahrt (${f2(b.pos.x)}, ${f2(b.pos.y)})';
+              continue;
+            }
+            final p = t.ball;
+            if (p == null || t.ballInLane || p.y > 16.3) {
+              result += ' → verloren nach ${f2(time - exitT)} s';
+              break;
+            }
+            final v = b.body!.linearVelocity;
+            for (final e in evs) {
+              if (first == '–' && (e.kind == PinballEventKind.sling || e.kind == PinballEventKind.bumper || e.kind == PinballEventKind.target)) {
+                first = e.kind.name;
+              }
+            }
+            final dv = sqrt(pow(v.x - lastV.x, 2) + pow(v.y - lastV.y - 9 * dt, 2));
+            if (first == '–' && dv > 1.0) first = 'Wand (${p.x.toStringAsFixed(2)}, ${p.y.toStringAsFixed(2)}) Δv ${f2(dv)}';
+            lastV = Point(v.x, v.y);
+            if (p.y > 14.3 && p.x > 2.2 && p.x < 7.05) {
+              result += ' → Flipper nach ${f2(time - exitT)} s mit ${f2(sqrt(v.x * v.x + v.y * v.y))} WE/s';
+              break;
+            }
+          }
+          parts.add('${exitSpeed.toStringAsFixed(1)}: $result, erster Kontakt $first');
+        }
+        print('VB|Ausfahrt $name ${rampCode[r.id]}: ${parts.join(' | ')}');
       }
     }
   });
