@@ -402,4 +402,41 @@ void main() {
       }
     }
   });
+
+  test('R07 Spur: Loslassen aus dem Halt', () {
+    for (final name in variantsR07.keys) {
+      final spec = variant(name);
+      for (final left in [true, false]) {
+        for (final d in [-1.0, 0.15]) {
+          final rng = Random(701);
+          final speed = 1.5 + rng.nextDouble() * 3, along = rng.nextDouble() * 1.2;
+          final t = inlaneFeed(spec, left, speed, along, 1);
+          final r = hold(t, left, guidesOf(name));
+          final rec = Recorder(t, guidesOf(name), left);
+          current = rec;
+          t.press(left: left, down: false);
+          final out = <String>[];
+          var time = 0.0;
+          for (var i = 0; i < 1.6 / dt; i++) {
+            if (d >= 0 && (time - d).abs() < dt / 2) t.press(left: left, down: true);
+            if (d >= 0 && (time - d - 0.35).abs() < dt / 2) t.press(left: left, down: false);
+            t.step(dt);
+            time += dt;
+            t.events.clear();
+            rec.afterStep();
+            final p = t.ball;
+            final v = t.balls.first.body?.linearVelocity;
+            if (i % 4 == 0) out.add('${f2(time)} ${p == null ? '-' : '(${f2(p.x)},${f2(p.y)})'} v ${v == null ? '-' : '(${f2(v.x)},${f2(v.y)})'} fl ${t.flippers.map((f) => f2(f.angle)).join('/')}');
+            if (p == null || t.ballInLane || p.y > 16.3) {
+              out.add('AUS');
+              break;
+            }
+          }
+          current = null;
+          print('HS|Spur $name ${left ? 'L' : 'R'} ${d < 0 ? 'ohne Druck' : 'Druck ${f2(d)}'} (Halt: ${r.outcome}): ${out.join(' | ')} || Kontakte: ${rec.hits.take(8).map(rec.describe).join(' ; ')}');
+        }
+      }
+    }
+  });
+
 }
