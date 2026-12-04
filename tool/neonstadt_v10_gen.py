@@ -287,6 +287,14 @@ def main():
     w('')
     w('/// R08: sanftere obere Führung (Spline y 12,99–14,54), Endbogen und Innenwand wie R07.')
     w('const neonV10R08GuideWalls = [' + ', '.join(r08) + '];')
+    g9 = json.load(open(os.path.join(ROOT, 'tool', 'data', 'neonstadt_v10_r09_guide.json')))
+    for key, label in (('R09A_preferred', 'R09A'), ('R09B_diagnostic_only', 'R09B')):
+        r09 = [wl(rdp([tuple(q[:2]) for q in div['guide_centerline_xy']], 0.006), 0.3, True)
+               for div in g9['variants'][key]['replace_lane_dividers_only']]
+        r09 += r07[2:]  # Innenwände exakt R07
+        w('')
+        w(f'/// {label}: lokale Außenführung +0,09 (Cortana R09), Endbogen und Innenwand wie R07.')
+        w(f'const neonV10{label}GuideWalls = [' + ', '.join(r09) + '];')
     open(OUT, 'w').write('\n'.join(lines) + '\n')
     print('geschrieben', OUT, len(walls), 'Wände')
 

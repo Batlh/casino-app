@@ -12,8 +12,8 @@ import 'package:gluckspfennig/games/pinball/pinball_table.dart';
 
 const dt = 1 / 120;
 const base = neonstadtV10Table;
-/// R07 = Kontrolle (akzeptiert), R08 = sanftere obere Führung; beide auf Basis R06 (R05B-K ohne B-Taschen, R_A tangential).
-final variantsR07 = {'R07': neonV10R07GuideWalls, 'R08': neonV10R08GuideWalls};
+/// R07 = Kontrolle (akzeptiert); R09A/R09B = lokale Außenführung; alle auf Basis R06 (R05B-K ohne B-Taschen, R_A tangential).
+final variantsR07 = {'R07': neonV10R07GuideWalls, 'R09A': neonV10R09AGuideWalls, 'R09B': neonV10R09BGuideWalls};
 const rampCode = {'links': 'L_A', 'links_innen': 'L_B', 'rechts_innen': 'R_B', 'rechts': 'R_A'};
 const targetNames = {
   'L1': Pt(1.830, 7.200),
@@ -197,13 +197,17 @@ HoldResult hold(PinballTable t, bool left, List<WallSpec> guides, {double second
   t.press(left: left, down: true);
   final r = HoldResult();
   var calm = 0.0;
+  double? crossX;
   for (var i = 0; i < seconds / dt; i++) {
     t.step(dt);
     t.events.clear();
     rec.afterStep();
     final p = t.ball;
+    if (p != null && p.y > 15.6 && crossX == null) crossX = p.x;
     if (p == null || t.ballInLane || p.y > 16.0) {
-      r.outcome = 'verloren';
+      final x = crossX ?? p?.x ?? 4.625;
+      final viaOut = left ? x < 3.6 : x > 5.65;
+      r.outcome = viaOut ? 'verloren (Ausgasse)' : 'verloren (Abfluss Mitte)';
       break;
     }
     calm = t.ballSpeed < 0.3 ? calm + dt : 0;

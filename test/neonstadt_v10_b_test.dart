@@ -36,8 +36,8 @@ String targetAt(double x, double y) {
   return best;
 }
 
-/// R07 = Kontrolle (akzeptiert), R08 = sanftere obere Führung; beide auf Basis R06 (R05B-K ohne B-Taschen, R_A tangential).
-final variantsR07 = {'R07': neonV10R07GuideWalls, 'R08': neonV10R08GuideWalls};
+/// R07 = Kontrolle (akzeptiert); R09A/R09B = lokale Außenführung; alle auf Basis R06 (R05B-K ohne B-Taschen, R_A tangential).
+final variantsR07 = {'R07': neonV10R07GuideWalls, 'R09A': neonV10R09AGuideWalls, 'R09B': neonV10R09BGuideWalls};
 
 TableSpec variant(String name) {
   final guides = variantsR07[name]!;
