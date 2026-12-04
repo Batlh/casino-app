@@ -36,11 +36,11 @@ String targetAt(double x, double y) {
   return best;
 }
 
-/// R06 = akzeptierte Kontrolle (R05B-K ohne B-Taschen, R_A tangential); R07 = dieselbe plus neue Führung.
-const variantsR07 = {'R06': false, 'R07': true};
+/// R07 = Kontrolle (akzeptiert), R08 = sanftere obere Führung; beide auf Basis R06 (R05B-K ohne B-Taschen, R_A tangential).
+final variantsR07 = {'R07': neonV10R07GuideWalls, 'R08': neonV10R08GuideWalls};
 
 TableSpec variant(String name) {
-  final r07 = variantsR07[name]!;
+  final guides = variantsR07[name]!;
   final (pockets, bRamps) = neonV10BVariants['R05B-K + R_A neu']!;
   return TableSpec(
     id: base.id,
@@ -49,9 +49,9 @@ TableSpec variant(String name) {
     theme: base.theme,
     walls: [
       for (final w in base.walls)
-        if (!neonV10R04BPockets.contains(w) && !(r07 && neonV10GuideWalls.contains(w))) w,
+        if (!neonV10R04BPockets.contains(w) && !neonV10GuideWalls.contains(w)) w,
       ...pockets,
-      if (r07) ...neonV10R07GuideWalls,
+      ...guides,
     ],
     flippers: base.flippers,
     bumpers: base.bumpers,

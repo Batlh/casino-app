@@ -281,6 +281,12 @@ def main():
         r07.append(wl(rdp([tuple(q[:2]) for q in br['full_connected_inner_wall_xy']], 0.006), 0.35, True))
     w('/// R07: neue Führung (Hermite bis zum R04-Endpunkt) und um 0,10 gekürzte Innenwand, beide Seiten.')
     w('const neonV10R07GuideWalls = [' + ', '.join(r07) + '];')
+    g8 = json.load(open(os.path.join(ROOT, 'tool', 'data', 'neonstadt_v10_r08_guide.json')))
+    r08 = [wl(rdp([tuple(q[:2]) for q in div['guide_centerline_xy']], 0.006), 0.3, True) for div in g8['replace_lane_dividers_only']]
+    r08 += r07[2:]  # Innenwände exakt R07
+    w('')
+    w('/// R08: sanftere obere Führung (Spline y 12,99–14,54), Endbogen und Innenwand wie R07.')
+    w('const neonV10R08GuideWalls = [' + ', '.join(r08) + '];')
     open(OUT, 'w').write('\n'.join(lines) + '\n')
     print('geschrieben', OUT, len(walls), 'Wände')
 

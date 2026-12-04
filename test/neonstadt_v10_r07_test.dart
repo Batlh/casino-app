@@ -12,7 +12,8 @@ import 'package:gluckspfennig/games/pinball/pinball_table.dart';
 
 const dt = 1 / 120;
 const base = neonstadtV10Table;
-const variantsR07 = {'R06': false, 'R07': true};
+/// R07 = Kontrolle (akzeptiert), R08 = sanftere obere Führung; beide auf Basis R06 (R05B-K ohne B-Taschen, R_A tangential).
+final variantsR07 = {'R07': neonV10R07GuideWalls, 'R08': neonV10R08GuideWalls};
 const rampCode = {'links': 'L_A', 'links_innen': 'L_B', 'rechts_innen': 'R_B', 'rechts': 'R_A'};
 const targetNames = {
   'L1': Pt(1.830, 7.200),
@@ -40,7 +41,7 @@ String targetAt(double x, double y) {
 }
 
 TableSpec variant(String name) {
-  final r07 = variantsR07[name]!;
+  final guides = variantsR07[name]!;
   final (pockets, bRamps) = neonV10BVariants['R05B-K + R_A neu']!;
   return TableSpec(
     id: base.id,
@@ -49,9 +50,9 @@ TableSpec variant(String name) {
     theme: base.theme,
     walls: [
       for (final w in base.walls)
-        if (!neonV10R04BPockets.contains(w) && !(r07 && neonV10GuideWalls.contains(w))) w,
+        if (!neonV10R04BPockets.contains(w) && !neonV10GuideWalls.contains(w)) w,
       ...pockets,
-      if (r07) ...neonV10R07GuideWalls,
+      ...guides,
     ],
     flippers: base.flippers,
     bumpers: base.bumpers,
@@ -184,6 +185,9 @@ class HoldResult {
   String firstDetail = '–';
   bool upperFirst = false;
   List<String> log = [];
+  String path = '';
+  double? vxLastGuide;
+  bool inner = false;
 }
 
 /// Flipper vorher hoch, Kugel kommt an. Gehalten = mind. 0,5 s ununterbrochen < 0,3 WE/s bei gehaltenem Flipper.
@@ -222,7 +226,20 @@ HoldResult hold(PinballTable t, bool left, List<WallSpec> guides, {double second
     final after = firstF.skip(1).take(3).map(rec.describe).join(' ; ');
     if (after.isNotEmpty) r.firstDetail += ' ;; danach: $after';
   }
-  r.log = rec.hits.take(7).map(rec.describe).toList();
+  // gleiche Kontakte in einem Schritt (Nachbarkanten derselben Kette) zusammenfassen
+  final hd = <Hit>[];
+  for (final h in rec.hits) {
+    if (hd.isNotEmpty && hd.last.kind == h.kind && (h.time - hd.last.time).abs() < 1.5 * dt) continue;
+    hd.add(h);
+  }
+  r.log = hd.take(12).map(rec.describe).toList();
+  final iF = hd.indexWhere((h) => h.kind.startsWith('Flipper') || h.kind.startsWith('Fuß'));
+  final before = iF < 0 ? hd : hd.sublist(0, iF);
+  final guides0 = before.where((h) => h.kind == 'Führung').toList();
+  r.inner = before.any((h) => h.kind == 'Innenwand');
+  if (guides0.isNotEmpty) r.vxLastGuide = guides0.last.vx.abs();
+  r.path = 'Kontakte bis Flipper ${before.length}, Innenwand ${r.inner ? 'ja' : 'nein'}'
+      '${guides0.isEmpty ? '' : '; erste Führung: ${rec.describe(guides0.first)}; letzte Führung: ${rec.describe(guides0.last)}'}';
   current = null;
   return r;
 }
@@ -235,7 +252,7 @@ PinballTable inlaneFeed(TableSpec spec, bool left, double speed, double along, i
   return t;
 }
 
-List<WallSpec> guidesOf(String name) => variantsR07[name]! ? neonV10R07GuideWalls : neonV10GuideWalls;
+List<WallSpec> guidesOf(String name) => variantsR07[name]!;
 
 Recorder? current;
 
@@ -250,6 +267,8 @@ void main() {
       for (final left in [true, false]) {
         var held = 0, upper = 0;
         final bands = <String, List<int>>{};
+        final fam = <String, List<double>>{};
+        final innerCnt = <String, List<int>>{};
         for (var k = 0; k < 40; k++) {
           final rng = Random(700 + k);
           final speed = 1.5 + rng.nextDouble() * 3, along = rng.nextDouble() * 1.2;
@@ -261,9 +280,17 @@ void main() {
           bands.putIfAbsent(band, () => [0, 0]);
           bands[band]![1]++;
           if (r.held) bands[band]![0]++;
-          print('H7|$name|${left ? 'L' : 'R'}|$k|Start ${f2(speed)}/${f2(along)}|Ankunft ${f2(r.arrival)} an ${r.firstFlipper}|${r.outcome}|Erster Flipperkontakt: ${r.firstDetail}|${r.log.join(' ; ')}');
+          final key = '$band ${r.held ? 'gehalten' : 'verloren'}';
+          if (r.vxLastGuide != null) fam.putIfAbsent(key, () => []).add(r.vxLastGuide!);
+          innerCnt.putIfAbsent(key, () => [0, 0]);
+          innerCnt[key]![1]++;
+          if (r.inner) innerCnt[key]![0]++;
+          print('H7|$name|${left ? 'L' : 'R'}|$k|Start ${f2(speed)}/${f2(along)}|Ankunft ${f2(r.arrival)} an ${r.firstFlipper}|${r.outcome}|Erster Flipperkontakt: ${r.firstDetail}|${r.path}|${r.log.join(' ; ')}');
         }
-        print('HS|Halten $name ${left ? 'L' : 'R'}: $held von 40 | erster Flipperkontakt an oberer Kante: $upper | nach Ankunftstempo: ${bands.entries.map((e) => '${e.key}: ${e.value[0]}/${e.value[1]}').join(', ')}');
+        double med(List<double> v) => (v..sort())[v.length ~/ 2];
+        print('HS|Halten $name ${left ? 'L' : 'R'}: $held von 40 | erster Flipperkontakt an oberer Kante: $upper | nach Ankunftstempo: ${bands.entries.map((e) => '${e.key}: ${e.value[0]}/${e.value[1]}').join(', ')}'
+            ' | |vx| vor letzter Führung (Median): ${fam.entries.map((e) => '${e.key} ${f2(med(e.value))}').join(', ')}'
+            ' | mit Innenwand: ${innerCnt.entries.map((e) => '${e.key} ${e.value[0]}/${e.value[1]}').join(', ')}');
       }
     }
   });
