@@ -43,6 +43,24 @@ const fromLeft = {'R_A', 'R_B', 'R1', 'R2', 'R3'};
 
 String f2(double v) => v.toStringAsFixed(2);
 
+/// Gleicher Tisch ohne die zehn Rampenstützen (die einzigen unsichtbaren Wände).
+TableSpec withoutSupports() => TableSpec(
+      id: spec.id,
+      name: spec.name,
+      blurb: spec.blurb,
+      theme: spec.theme,
+      walls: [for (final w in spec.walls) if (w.visible) w],
+      flippers: spec.flippers,
+      bumpers: spec.bumpers,
+      slings: spec.slings,
+      lanes: spec.lanes,
+      targets: spec.targets,
+      saucers: spec.saucers,
+      ramps: spec.ramps,
+      missions: spec.missions,
+      locksForMultiball: 99,
+    );
+
 TableSpec withCore(double ex, double ey) => TableSpec(
       id: spec.id,
       name: spec.name,
@@ -112,7 +130,40 @@ void report(String title, Map<String, double> windows, double total) {
   print('V10|$title|${parts.map((e) => '${e.key} ${(e.value * 1000).round()} ms').join(', ')}|gesamt ${(total * 1000).round()} ms');
 }
 
+void trace(String title, PinballTable t, double seconds, {double? pressAt, bool left = true}) {
+  final out = <String>[];
+  var time = 0.0;
+  for (var i = 0; i < seconds / dt; i++) {
+    if (pressAt != null && (time - pressAt).abs() < dt / 2) t.press(left: left, down: true);
+    if (pressAt != null && (time - pressAt - 0.4).abs() < dt / 2) t.press(left: left, down: false);
+    t.step(dt);
+    time += dt;
+    final kinds = t.events.map((e) => e.kind.name).toSet();
+    t.events.clear();
+    if (i % 6 == 0 || kinds.isNotEmpty) {
+      final p = t.ball;
+      final b = t.balls.isEmpty ? null : t.balls.first;
+      final v = b?.body?.linearVelocity;
+      final fl = t.flippers.map((f) => f.angle.toStringAsFixed(2)).join('/');
+      out.add('${time.toStringAsFixed(2)} ${p == null ? '-' : '(${f2(p.x)},${f2(p.y)})'} v ${v == null ? '-' : '(${f2(v.x)},${f2(v.y)})'} fl $fl ${kinds.join(',')}${t.ballInLane ? ' BAHN' : ''}');
+    }
+  }
+  print('V10|Spur $title: ${out.join(' | ')}');
+}
+
 void main() {
+  test('V10 Spuren zur Fehlersuche', () {
+    trace('Gasse links ohne Druck', inlaneFeed(true), 2.5);
+    trace('Gasse links Druck 0,5 s', inlaneFeed(true), 2.5, pressAt: 0.5);
+    trace('Gasse links Druck 0,8 s', inlaneFeed(true), 2.5, pressAt: 0.8);
+    for (final c in [0.35, 0.4, 0.5]) {
+      final t = PinballTable(rng: Random(2), spec: spec);
+      t.charge = c;
+      t.launch();
+      trace('Abschuss $c', t, 4);
+    }
+  });
+
   test('V10 Schussfenster aus dem echten Flipper', () {
     final hit = <String, Set<String>>{'L': {}, 'R': {}};
     for (final left in [true, false]) {
@@ -220,6 +271,15 @@ void main() {
       }
     }
     print('V10|Kern Zufall 240: $ok2 OK (${(ok2 / 2.4).toStringAsFixed(1)} %)');
+    for (final nominal in [9.0, 9.5, 10.0, 10.5]) {
+      var okN = 0;
+      for (var k = 0; k < 240; k++) {
+        final rng = Random(9000 + k);
+        final r = eject(4 * (0.9 + rng.nextDouble() * 0.2), nominal + (rng.nextDouble() * 4 - 2));
+        if (r.startsWith('OK')) okN++;
+      }
+      print('V10|Kern Zufall 240 bei Nennwinkel ${nominal.toStringAsFixed(1)}°: $okN OK (${(okN / 2.4).toStringAsFixed(1)} %)');
+    }
     for (final m in miss) {
       print('V10|  daneben $m');
     }
@@ -322,7 +382,10 @@ void main() {
     expect(bad, 0);
   });
 
-  test('V10 240 + 240 Starts ohne Hänger, Ausgassen und Ziele', () {
+  for (final noSupports in [false, true]) {
+  final spec = noSupports ? withoutSupports() : neonstadtV10Table;
+  final tag = noSupports ? ' (Stützen entfernt)' : '';
+  test('V10 240 + 240 Starts ohne Hänger, Ausgassen und Ziele$tag', () {
     final stuck = <String>[];
     final escaped = <String>[];
     final counts = <String, int>{};
@@ -337,7 +400,12 @@ void main() {
           for (var i = 0; i < 30; i++) {
             t.step(dt);
           }
-          t.debugPlaceBall(1.2 + rng.nextDouble() * 6.8, 5 + rng.nextDouble() * 4, (rng.nextDouble() - 0.5) * 6, 0);
+          var x = 0.0, y = 0.0;
+          do {
+            x = 1.2 + rng.nextDouble() * 6.8;
+            y = 5 + rng.nextDouble() * 4;
+          } while ((x - 4.625) * (x - 4.625) + (y - 5.62) * (y - 5.62) < 0.8 * 0.8);
+          t.debugPlaceBall(x, y, (rng.nextDouble() - 0.5) * 6, 0);
         }
         final mode = trial % 3;
         var hold = 0.0;
@@ -402,7 +470,7 @@ void main() {
       }
     }
     final parts = counts.entries.toList()..sort((a, b) => a.key.compareTo(b.key));
-    print('V10|480 Starts: verloren $drains (davon Ausgasse $outlanes), hängen ${stuck.length}, raus ${escaped.length}');
+    print('V10|480 Starts$tag: verloren $drains (davon Ausgasse $outlanes), hängen ${stuck.length}, raus ${escaped.length}');
     print('V10|Pilze: längste ${f2(maxBumper)} s, über 2 s: $longBumper');
     print('V10|Treffer: ${parts.map((e) => '${e.key} ${e.value}').join(', ')}');
     for (final s in [...stuck.take(20), ...escaped.take(10)]) {
@@ -411,4 +479,5 @@ void main() {
     expect(escaped, isEmpty);
     expect(stuck, isEmpty);
   });
+  }
 }

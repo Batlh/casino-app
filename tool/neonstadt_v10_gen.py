@@ -123,7 +123,10 @@ def main():
         if relief['side'] == 'inner':
             wall([p for p in inner_edge if hi <= p[1] <= 14.8])
         else:
-            wall([p for p in inner_edge if 12.05 <= p[1] <= 14.8])
+            # gespiegelt zur linken Seite: Innenwand erst unter der Schleuderspitze (y 12,52) beginnen,
+            # sonst klemmt die Kugel zwischen Wandanfang und Schleuder (Probelauf 1: Hänger bei 6,99/12,45)
+            start = next(w for w in d['wall_relief_windows'] if w['lane'] == 'L_IN')['y_we'][1]
+            wall([p for p in inner_edge if start <= p[1] <= 14.8])
 
     # --- Rampenstützen als feste Pfosten
     for s in d['supports']:
