@@ -43,13 +43,13 @@ const fromLeft = {'R_A', 'R_B', 'R1', 'R2', 'R3'};
 
 String f2(double v) => v.toStringAsFixed(2);
 
-/// Gleicher Tisch ohne die zehn Rampenstützen (die einzigen unsichtbaren Wände), wahlweise mit Fußblechen.
-TableSpec withoutSupports({bool heel = false}) => TableSpec(
+/// Gleicher Tisch ohne die zehn Rampenstützen (die einzigen unsichtbaren Wände).
+TableSpec withoutSupports() => TableSpec(
       id: spec.id,
       name: spec.name,
       blurb: spec.blurb,
       theme: spec.theme,
-      walls: [for (final w in spec.walls) if (w.visible) w, if (heel) ...neonV10HeelPatches],
+      walls: [for (final w in spec.walls) if (w.visible) w],
       flippers: spec.flippers,
       bumpers: spec.bumpers,
       slings: spec.slings,
@@ -157,10 +157,9 @@ void main() {
     trace('Gasse links ohne Druck', inlaneFeed(true), 2.5);
     trace('Gasse links Druck 0,5 s', inlaneFeed(true), 2.5, pressAt: 0.5);
     trace('Gasse links Druck 0,8 s', inlaneFeed(true), 2.5, pressAt: 0.8);
-    final fx = withoutSupports(heel: true);
-    trace('Fußblech: Gasse links ohne Druck', inlaneFeed(true, table: fx), 2.5);
-    trace('Fußblech: Gasse links Druck 1,0 s', inlaneFeed(true, table: fx), 3, pressAt: 1.0);
-    trace('Fußblech: Gasse rechts Druck 1,0 s', inlaneFeed(false, table: fx), 3, pressAt: 1.0, left: false);
+    final h = inlaneFeed(true);
+    h.press(left: true, down: true);
+    trace('Gasse links, Flipper gehalten', h, 3);
     for (final c in [0.35, 0.4, 0.5]) {
       final t = PinballTable(rng: Random(2), spec: spec);
       t.charge = c;
@@ -170,8 +169,8 @@ void main() {
   });
 
   for (final fixed in [false, true]) {
-  final table = fixed ? withoutSupports(heel: true) : spec;
-  final tag = fixed ? ' [mit Fußblech, ohne Stützen]' : ' [R03 wie geliefert]';
+  final table = fixed ? withoutSupports() : spec;
+  final tag = fixed ? ' [ohne Stützen]' : ' [R03 + Fußanschluss]';
   test('V10 Schussfenster aus dem echten Flipper$tag', () {
     final hit = <String, Set<String>>{'L': {}, 'R': {}};
     for (final left in [true, false]) {
@@ -391,9 +390,9 @@ void main() {
     expect(bad, 0);
   });
 
-  for (final variant in [0, 1, 2]) {
-  final spec = switch (variant) { 0 => neonstadtV10Table, 1 => withoutSupports(), _ => withoutSupports(heel: true) };
-  final tag = const ['', ' (Stützen entfernt)', ' (Stützen entfernt, Fußblech)'][variant];
+  for (final variant in [0, 1]) {
+  final spec = variant == 0 ? neonstadtV10Table : withoutSupports();
+  final tag = const ['', ' (Stützen entfernt)'][variant];
   test('V10 240 + 240 Starts ohne Hänger, Ausgassen und Ziele$tag', () {
     final stuck = <String>[];
     final escaped = <String>[];

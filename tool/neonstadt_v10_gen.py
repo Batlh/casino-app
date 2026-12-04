@@ -57,6 +57,7 @@ def circle(cx, cy, r, n=8):
 def main():
     d = json.load(open(DATA))
     walls = []  # (punkte, bounce, sichtbar)
+    fl = d['flippers']
 
     def wall(p, bounce=0.35, visible=True, eps=0.006):
         walls.append((rdp([tuple(q[:2]) for q in p], eps), bounce, visible))
@@ -131,6 +132,17 @@ def main():
             start = next(w for w in d['wall_relief_windows'] if w['lane'] == 'L_IN')['y_we'][1]
             wall([p for p in inner_edge if start <= p[1] <= INNER_END])
 
+    # --- Ergänzung Claude zu R03: Gassenführung bis an den runden Flipperfuß (r 0,2) verlängern.
+    # Endpunkt 0,25 von der Achse unter −0,55 rad vom Scheitel: links der oberen Fußecke im
+    # angehobenen Zustand (−0,45 rad), also nie im Schwenkbereich, und auf Scheitelhöhe (keine Mulde).
+    for div in d['lane_dividers']:
+        ex, ey = div['guide_centerline_xy'][-1]
+        piv = next(f['pivot'] for f in fl if (f['dir'] > 0) == (div['side'] == 'L'))
+        sgn = 1 if div['side'] == 'L' else -1
+        phi = -0.55
+        end = (piv[0] + sgn * 0.25 * math.sin(phi), piv[1] - 0.25 * math.cos(phi))
+        wall([(ex, ey), end], eps=0.0)
+
     # --- Rampenstützen als feste Pfosten
     for s in d['supports']:
         wall(circle(s['xy'][0], s['xy'][1], s['radius']), bounce=0.3, visible=False, eps=0.0)
@@ -155,16 +167,6 @@ def main():
     vx, vy = core['velocity_we_s']
     mouth_y = cy + core['body_radius'] + 0.22 + 0.01
     w(f'const neonV10CoreEject = ({vx:.4f}, {vy:.4f});')
-    w('')
-    # Nur für den Probelauf: Fußblech vom Ende der Gassenführung bis an den Flipperfuß.
-    # Die Engine-Flipper haben keinen runden Fuß (Kante endet an der Achse), R03 lässt dort ein Loch.
-    patches = []
-    for div in d['lane_dividers']:
-        ex, ey = div['guide_centerline_xy'][-1]
-        fx = 2.80 if div['side'] == 'L' else 9.25 - 2.80
-        patches.append(f'WallSpec([{pt((ex, ey))}, {pt((fx, 15.0))}])')
-    w('/// Probe-Ergänzung (nicht Teil von R03): Fußbleche zwischen Gassenführung und Flipperachse.')
-    w('const neonV10HeelPatches = [' + ', '.join(patches) + '];')
     w('')
     w('const neonstadtV10Table = TableSpec(')
     w("  id: 'neonstadt_v10',")

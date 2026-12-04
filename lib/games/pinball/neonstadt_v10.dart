@@ -8,9 +8,6 @@ import 'pinball_layout.dart';
 /// Kern-Auswurf laut Laufplan: 11° nach links, 4 WE/s.
 const neonV10CoreEject = (-0.7632, 3.9265);
 
-/// Probe-Ergänzung (nicht Teil von R03): Fußbleche zwischen Gassenführung und Flipperachse.
-const neonV10HeelPatches = [WallSpec([Pt(2.323, 14.807), Pt(2.800, 15.000)]), WallSpec([Pt(6.927, 14.807), Pt(6.450, 15.000)])];
-
 const neonstadtV10Table = TableSpec(
   id: 'neonstadt_v10',
   name: 'Neonstadt V10',
@@ -52,6 +49,8 @@ const neonstadtV10Table = TableSpec(
     WallSpec([Pt(8.582, 12.656), Pt(8.553, 12.726), Pt(8.482, 12.756), Pt(8.412, 12.726), Pt(8.382, 12.656), Pt(8.412, 12.585), Pt(8.482, 12.556), Pt(8.553, 12.585), Pt(8.582, 12.656)], bounce: 0.4),
     WallSpec([Pt(7.071, 14.780), Pt(6.924, 15.128), Pt(6.787, 15.552), Pt(6.726, 15.704), Pt(6.621, 15.895), Pt(6.466, 16.103), Pt(6.308, 16.266), Pt(6.131, 16.416), Pt(5.211, 17.130), Pt(5.050, 17.244), Pt(4.869, 17.355)]),
     WallSpec([Pt(7.079, 12.789), Pt(6.348, 14.292)]),
+    WallSpec([Pt(2.323, 14.807), Pt(2.864, 14.977)]),
+    WallSpec([Pt(6.927, 14.807), Pt(6.386, 14.977)]),
     WallSpec([Pt(0.585, 3.650), Pt(0.563, 3.703), Pt(0.510, 3.725), Pt(0.457, 3.703), Pt(0.435, 3.650), Pt(0.457, 3.597), Pt(0.510, 3.575), Pt(0.563, 3.597), Pt(0.585, 3.650)], bounce: 0.3, visible: false),
     WallSpec([Pt(0.585, 7.850), Pt(0.563, 7.903), Pt(0.510, 7.925), Pt(0.457, 7.903), Pt(0.435, 7.850), Pt(0.457, 7.797), Pt(0.510, 7.775), Pt(0.563, 7.797), Pt(0.585, 7.850)], bounce: 0.3, visible: false),
     WallSpec([Pt(0.645, 10.250), Pt(0.623, 10.303), Pt(0.570, 10.325), Pt(0.517, 10.303), Pt(0.495, 10.250), Pt(0.517, 10.197), Pt(0.570, 10.175), Pt(0.623, 10.197), Pt(0.645, 10.250)], bounce: 0.3, visible: false),

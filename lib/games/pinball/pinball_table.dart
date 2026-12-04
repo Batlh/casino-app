@@ -463,6 +463,10 @@ class PinballTable {
         Vector2(0, 0.2),
       ]);
     body.createFixture(FixtureDef(shape, density: 3, friction: 0.3, restitution: 0.1));
+    // Runder Fuß um die Achse wie am echten Automaten (gezeichnet wurde er schon immer).
+    // Ohne ihn endet der Flipper hinten mit einer geraden Kante an der Achse und die Kugel
+    // kann zwischen Gassenführung und Flipper durchfallen.
+    body.createFixture(FixtureDef(CircleShape()..radius = 0.2, density: 3, friction: 0.3, restitution: 0.1));
     body.setTransform(Vector2(f.pivot.x, f.pivot.y), f.dir > 0 ? f.rest : -f.rest);
     return body;
   }
