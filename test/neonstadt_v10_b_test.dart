@@ -186,8 +186,9 @@ Shot shoot(PinballTable t, bool left, double pressAt, {double hold = 0.4, bool k
         shot.liftoff = '${f3(time - pressAt)};${f3(p.x)};${f3(p.y)};${f3(v.x)};${f3(v.y)};${f2(deg)}';
       }
     }
-    if (lifted && v.y < 0 && p.y > 3.9 && p.y < 5.6) {
+    if (lifted && v.y < 0) {
       for (final g in gates) {
+        if (p.y < g.my - 0.8 || p.y > g.my + 0.9) continue;
         final d = sqrt(pow(p.x - g.mx, 2) + pow(p.y - g.my, 2));
         if (d < g.best) {
           g.best = d;
@@ -501,7 +502,7 @@ String? _reason(Shot s, String gl, String want) {
   if (s.outcome == want) return null;
   if (s.liftoff.isEmpty) return 'kein Abflug (${s.outcome})';
   final g = s.gates[want]!;
-  if (g.best > 1e8) return 'nicht im Bereich y 3,9–5,6 (erstes Teil ${s.firstPart})';
+  if (g.best > 1e8) return 'nicht im Gate-Band (erstes Teil ${s.firstPart})';
   if (g.best > 0.8) return 'weit vorbei (erstes Teil ${s.firstPart})';
   if (g.off.abs() > 0.31) return 'nah: seitlich verfehlt';
   if (g.along < g.minSpeed) return 'nah: zu langsam';
