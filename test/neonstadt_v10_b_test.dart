@@ -36,11 +36,16 @@ String targetAt(double x, double y) {
   return best;
 }
 
-/// R07 = Kontrolle (akzeptiert); R09A/R09B = lokale Außenführung; alle auf Basis R06 (R05B-K ohne B-Taschen, R_A tangential).
-final variantsR07 = {'R07': neonV10R07GuideWalls, 'R09A': neonV10R09AGuideWalls, 'R09B': neonV10R09BGuideWalls};
+/// R07 = Kontrolle; R09B = Führung R09B; R10A/B = R09B plus neuer L_A-Endpfad. Basis R06 (R05B-K ohne B-Taschen, R_A tangential).
+final variantsR07 = <String, (List<WallSpec>, List<RampSpec>)>{
+  'R07': (neonV10R07GuideWalls, const []),
+  'R09B': (neonV10R09BGuideWalls, const []),
+  'R10A': (neonV10R09BGuideWalls, const [neonV10R10ARampLA]),
+  'R10B': (neonV10R09BGuideWalls, const [neonV10R10BRampLA]),
+};
 
 TableSpec variant(String name) {
-  final guides = variantsR07[name]!;
+  final (guides, extra) = variantsR07[name]!;
   final (pockets, bRamps) = neonV10BVariants['R05B-K + R_A neu']!;
   return TableSpec(
     id: base.id,
@@ -59,7 +64,7 @@ TableSpec variant(String name) {
     lanes: base.lanes,
     targets: base.targets,
     saucers: base.saucers,
-    ramps: [for (final r in base.ramps) bRamps.firstWhere((x) => x.id == r.id, orElse: () => r)],
+    ramps: [for (final r in base.ramps) [...extra, ...bRamps].firstWhere((x) => x.id == r.id, orElse: () => r)],
     missions: base.missions,
     locksForMultiball: 99,
   );

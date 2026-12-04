@@ -12,8 +12,13 @@ import 'package:gluckspfennig/games/pinball/pinball_table.dart';
 
 const dt = 1 / 120;
 const base = neonstadtV10Table;
-/// R07 = Kontrolle (akzeptiert); R09A/R09B = lokale Außenführung; alle auf Basis R06 (R05B-K ohne B-Taschen, R_A tangential).
-final variantsR07 = {'R07': neonV10R07GuideWalls, 'R09A': neonV10R09AGuideWalls, 'R09B': neonV10R09BGuideWalls};
+/// R07 = Kontrolle; R09B = Führung R09B; R10A/B = R09B plus neuer L_A-Endpfad. Basis R06 (R05B-K ohne B-Taschen, R_A tangential).
+final variantsR07 = <String, (List<WallSpec>, List<RampSpec>)>{
+  'R07': (neonV10R07GuideWalls, const []),
+  'R09B': (neonV10R09BGuideWalls, const []),
+  'R10A': (neonV10R09BGuideWalls, const [neonV10R10ARampLA]),
+  'R10B': (neonV10R09BGuideWalls, const [neonV10R10BRampLA]),
+};
 const rampCode = {'links': 'L_A', 'links_innen': 'L_B', 'rechts_innen': 'R_B', 'rechts': 'R_A'};
 const targetNames = {
   'L1': Pt(1.830, 7.200),
@@ -41,7 +46,7 @@ String targetAt(double x, double y) {
 }
 
 TableSpec variant(String name) {
-  final guides = variantsR07[name]!;
+  final (guides, extra) = variantsR07[name]!;
   final (pockets, bRamps) = neonV10BVariants['R05B-K + R_A neu']!;
   return TableSpec(
     id: base.id,
@@ -60,7 +65,7 @@ TableSpec variant(String name) {
     lanes: base.lanes,
     targets: base.targets,
     saucers: base.saucers,
-    ramps: [for (final r in base.ramps) bRamps.firstWhere((x) => x.id == r.id, orElse: () => r)],
+    ramps: [for (final r in base.ramps) [...extra, ...bRamps].firstWhere((x) => x.id == r.id, orElse: () => r)],
     missions: base.missions,
     locksForMultiball: 99,
   );
@@ -256,7 +261,7 @@ PinballTable inlaneFeed(TableSpec spec, bool left, double speed, double along, i
   return t;
 }
 
-List<WallSpec> guidesOf(String name) => variantsR07[name]!;
+List<WallSpec> guidesOf(String name) => variantsR07[name]!.$1;
 
 Recorder? current;
 
@@ -289,7 +294,11 @@ void main() {
           innerCnt.putIfAbsent(key, () => [0, 0]);
           innerCnt[key]![1]++;
           if (r.inner) innerCnt[key]![0]++;
-          print('H7|$name|${left ? 'L' : 'R'}|$k|Start ${f2(speed)}/${f2(along)}|Ankunft ${f2(r.arrival)} an ${r.firstFlipper}|${r.outcome}|Erster Flipperkontakt: ${r.firstDetail}|${r.path}|${r.log.join(' ; ')}');
+          const lx = 1.15, ly = 11.4, len = 4.215;
+          const ux = (2.994462 - lx) / len, uy = (15.19 - ly) / len;
+          final inj = 'x ${(left ? lx + ux * along : 9.25 - lx - ux * along).toStringAsFixed(6)} y ${(ly + uy * along).toStringAsFixed(6)} '
+              'vx ${((left ? ux : -ux) * speed).toStringAsFixed(6)} vy ${(uy * speed).toStringAsFixed(6)}';
+          print('H7|$name|${left ? 'L' : 'R'}|$k|Start ${f2(speed)}/${f2(along)} [$inj]|Ankunft ${f2(r.arrival)} an ${r.firstFlipper}|${r.outcome}|Erster Flipperkontakt: ${r.firstDetail}|${r.path}|${r.log.join(' ; ')}');
         }
         double med(List<double> v) => (v..sort())[v.length ~/ 2];
         print('HS|Halten $name ${left ? 'L' : 'R'}: $held von 40 | erster Flipperkontakt an oberer Kante: $upper | nach Ankunftstempo: ${bands.entries.map((e) => '${e.key}: ${e.value[0]}/${e.value[1]}').join(', ')}'

@@ -288,6 +288,14 @@ def main():
     w('/// R08: sanftere obere Führung (Spline y 12,99–14,54), Endbogen und Innenwand wie R07.')
     w('const neonV10R08GuideWalls = [' + ', '.join(r08) + '];')
     g9 = json.load(open(os.path.join(ROOT, 'tool', 'data', 'neonstadt_v10_r09_guide.json')))
+    g10 = json.load(open(os.path.join(ROOT, 'tool', 'data', 'neonstadt_v10_r10_la.json')))
+    r04_la = next(t for t in ramps if t[0] == 'L_A')
+    for key, label in (('R10A_off030_preferred', 'R10A'), ('R10B_off034_diagnostic', 'R10B')):
+        rr = g10['variants'][key]['replace_route_only']
+        _, la = make_ramp(rr, unit=(r04_la[4], r04_la[5]), path_src=rr['path_xyz'], exit_unit=rr['exit_unit_vector_xy'])
+        w('')
+        w(f'/// {label}: L_A-Endpfad mit Einmündung in L_IN und analytischer Austrittstangente (Cortana R10), Fanglinie wie R04.')
+        w(f'const neonV10{label}RampLA = {ramp_line(la, 5)};')
     for key, label in (('R09A_preferred', 'R09A'), ('R09B_diagnostic_only', 'R09B')):
         r09 = [wl(rdp([tuple(q[:2]) for q in div['guide_centerline_xy']], 0.006), 0.3, True)
                for div in g9['variants'][key]['replace_lane_dividers_only']]
