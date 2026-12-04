@@ -153,6 +153,16 @@ def main():
     mouth_y = cy + core['body_radius'] + 0.22 + 0.01
     w(f'const neonV10CoreEject = ({vx:.4f}, {vy:.4f});')
     w('')
+    # Nur für den Probelauf: Fußblech vom Ende der Gassenführung bis an den Flipperfuß.
+    # Die Engine-Flipper haben keinen runden Fuß (Kante endet an der Achse), R03 lässt dort ein Loch.
+    patches = []
+    for div in d['lane_dividers']:
+        ex, ey = div['guide_centerline_xy'][-1]
+        fx = 2.80 if div['side'] == 'L' else 9.25 - 2.80
+        patches.append(f'WallSpec([{pt((ex, ey))}, {pt((fx, 15.0))}])')
+    w('/// Probe-Ergänzung (nicht Teil von R03): Fußbleche zwischen Gassenführung und Flipperachse.')
+    w('const neonV10HeelPatches = [' + ', '.join(patches) + '];')
+    w('')
     w('const neonstadtV10Table = TableSpec(')
     w("  id: 'neonstadt_v10',")
     w("  name: 'Neonstadt V10',")

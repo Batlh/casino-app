@@ -8,6 +8,9 @@ import 'pinball_layout.dart';
 /// Kern-Auswurf laut Laufplan: 11° nach links, 4 WE/s.
 const neonV10CoreEject = (-0.7632, 3.9265);
 
+/// Probe-Ergänzung (nicht Teil von R03): Fußbleche zwischen Gassenführung und Flipperachse.
+const neonV10HeelPatches = [WallSpec([Pt(2.323, 14.807), Pt(2.800, 15.000)]), WallSpec([Pt(6.927, 14.807), Pt(6.450, 15.000)])];
+
 const neonstadtV10Table = TableSpec(
   id: 'neonstadt_v10',
   name: 'Neonstadt V10',

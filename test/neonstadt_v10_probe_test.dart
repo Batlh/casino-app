@@ -43,13 +43,13 @@ const fromLeft = {'R_A', 'R_B', 'R1', 'R2', 'R3'};
 
 String f2(double v) => v.toStringAsFixed(2);
 
-/// Gleicher Tisch ohne die zehn Rampenstützen (die einzigen unsichtbaren Wände).
-TableSpec withoutSupports() => TableSpec(
+/// Gleicher Tisch ohne die zehn Rampenstützen (die einzigen unsichtbaren Wände), wahlweise mit Fußblechen.
+TableSpec withoutSupports({bool heel = false}) => TableSpec(
       id: spec.id,
       name: spec.name,
       blurb: spec.blurb,
       theme: spec.theme,
-      walls: [for (final w in spec.walls) if (w.visible) w],
+      walls: [for (final w in spec.walls) if (w.visible) w, if (heel) ...neonV10HeelPatches],
       flippers: spec.flippers,
       bumpers: spec.bumpers,
       slings: spec.slings,
@@ -114,8 +114,8 @@ String follow(PinballTable t, double seconds, {double pressAt = 0, double hold =
 }
 
 /// Kugel oben in die Rücklaufgasse setzen (wie eine Rampenausfahrt, 3 WE/s die Gasse hinab).
-PinballTable inlaneFeed(bool left, {double speed = 3, double along = 0, int seed = 1}) {
-  final t = PinballTable(rng: Random(seed), spec: spec);
+PinballTable inlaneFeed(bool left, {double speed = 3, double along = 0, int seed = 1, TableSpec? table}) {
+  final t = PinballTable(rng: Random(seed), spec: table ?? spec);
   const lx = 1.15, ly = 11.4, ex = 2.994462, ey = 15.19;
   const len = 4.215;
   const ux = (ex - lx) / len, uy = (ey - ly) / len;
@@ -164,7 +164,10 @@ void main() {
     }
   });
 
-  test('V10 Schussfenster aus dem echten Flipper', () {
+  for (final fixed in [false, true]) {
+  final table = fixed ? withoutSupports(heel: true) : spec;
+  final tag = fixed ? ' [mit Fußblech, ohne Stützen]' : ' [R03 wie geliefert]';
+  test('V10 Schussfenster aus dem echten Flipper$tag', () {
     final hit = <String, Set<String>>{'L': {}, 'R': {}};
     for (final left in [true, false]) {
       final side = left ? 'L' : 'R';
@@ -172,17 +175,17 @@ void main() {
       final win = <String, double>{};
       const step = 0.005;
       for (var d = 0.0; d <= 1.6; d += step) {
-        final t = inlaneFeed(left);
+        final t = inlaneFeed(left, table: table);
         final r = follow(t, d + 4, pressAt: d, left: left);
         win[r] = (win[r] ?? 0) + step;
         hit[side]!.add(r);
       }
-      report('Gasse→$side-Flipper (Druckzeitpunkt 0–1,6 s)', win, 1.6);
+      report('$tag Gasse→$side-Flipper (Druckzeitpunkt 0–1,6 s)', win, 1.6);
 
       // 2) Kugel liegt im Halt (Flipper oben), Loslassen, nach d erneut drücken
       final win2 = <String, double>{};
       for (var d = 0.0; d <= 0.6; d += step) {
-        final t = inlaneFeed(left);
+        final t = inlaneFeed(left, table: table);
         t.press(left: left, down: true);
         for (var i = 0; i < 240; i++) {
           t.step(dt);
@@ -193,28 +196,29 @@ void main() {
         win2[r] = (win2[r] ?? 0) + step;
         hit[side]!.add(r);
       }
-      report('Halt→Loslassen→$side-Flipper (0–0,6 s)', win2, 0.6);
+      report('$tag Halt→Loslassen→$side-Flipper (0–0,6 s)', win2, 0.6);
 
       // 3) Gegenprobe mit Zufall: 240 Kugeln, Startpunkt, Tempo und Druckzeit gestreut
       final cnt = <String, int>{};
       for (var k = 0; k < 240; k++) {
         final rng = Random(5000 + k + (left ? 0 : 1000));
-        final t = inlaneFeed(left, speed: 1.5 + rng.nextDouble() * 3, along: rng.nextDouble() * 1.2, seed: k);
+        final t = inlaneFeed(left, speed: 1.5 + rng.nextDouble() * 3, along: rng.nextDouble() * 1.2, seed: k, table: table);
         final r = follow(t, 5, pressAt: rng.nextDouble() * 1.4, hold: 0.15 + rng.nextDouble() * 0.4, left: left);
         cnt[r] = (cnt[r] ?? 0) + 1;
         hit[side]!.add(r);
       }
       final parts = cnt.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
-      print('V10|Zufall 240→$side-Flipper|${parts.map((e) => '${e.key} ${e.value}').join(', ')}');
+      print('V10|$tag Zufall 240→$side-Flipper|${parts.map((e) => '${e.key} ${e.value}').join(', ')}');
     }
     final missingRight = fromRight.difference(hit['R']!);
     final missingLeft = fromLeft.difference(hit['L']!);
-    print('V10|Fehlend vom rechten Flipper: ${missingRight.isEmpty ? '–' : missingRight.join(' ')}');
-    print('V10|Fehlend vom linken Flipper: ${missingLeft.isEmpty ? '–' : missingLeft.join(' ')}');
-    print('V10|Kern vom linken: ${hit['L']!.contains('CORE')}, vom rechten: ${hit['R']!.contains('CORE')}');
+    print('V10|$tag Fehlend vom rechten Flipper: ${missingRight.isEmpty ? '–' : missingRight.join(' ')}');
+    print('V10|$tag Fehlend vom linken Flipper: ${missingLeft.isEmpty ? '–' : missingLeft.join(' ')}');
+    print('V10|$tag Kern vom linken: ${hit['L']!.contains('CORE')}, vom rechten: ${hit['R']!.contains('CORE')}');
     expect(missingRight, isEmpty, reason: 'vom rechten Flipper nicht erreichbar');
     expect(missingLeft, isEmpty, reason: 'vom linken Flipper nicht erreichbar');
   });
+  }
 
   test('V10 Kernauswurf ≥ 95 % zum linken Flipper', () {
     String eject(double speed, double deg, {bool verbose = false}) {
@@ -382,13 +386,14 @@ void main() {
     expect(bad, 0);
   });
 
-  for (final noSupports in [false, true]) {
-  final spec = noSupports ? withoutSupports() : neonstadtV10Table;
-  final tag = noSupports ? ' (Stützen entfernt)' : '';
+  for (final variant in [0, 1, 2]) {
+  final spec = switch (variant) { 0 => neonstadtV10Table, 1 => withoutSupports(), _ => withoutSupports(heel: true) };
+  final tag = const ['', ' (Stützen entfernt)', ' (Stützen entfernt, Fußblech)'][variant];
   test('V10 240 + 240 Starts ohne Hänger, Ausgassen und Ziele$tag', () {
     final stuck = <String>[];
     final escaped = <String>[];
     final counts = <String, int>{};
+    final places = <String, int>{};
     var drains = 0, outlanes = 0, maxBumper = 0.0, longBumper = 0;
     for (final seeds in [List.generate(240, (i) => i), List.generate(240, (i) => 1000 + i)]) {
       for (final trial in seeds) {
@@ -464,6 +469,8 @@ void main() {
           }
           if (slow > 1.5) {
             stuck.add('Versuch $trial Modus $mode: (${f2(p.x)}, ${f2(p.y)})');
+            final key = '(${(p.x * 2).round() / 2}, ${(p.y * 2).round() / 2})';
+            places[key] = (places[key] ?? 0) + 1;
             break;
           }
         }
@@ -471,6 +478,7 @@ void main() {
     }
     final parts = counts.entries.toList()..sort((a, b) => a.key.compareTo(b.key));
     print('V10|480 Starts$tag: verloren $drains (davon Ausgasse $outlanes), hängen ${stuck.length}, raus ${escaped.length}');
+    print('V10|Hängerstellen$tag: ${places.entries.map((e) => '${e.key} ×${e.value}').join(', ')}');
     print('V10|Pilze: längste ${f2(maxBumper)} s, über 2 s: $longBumper');
     print('V10|Treffer: ${parts.map((e) => '${e.key} ${e.value}').join(', ')}');
     for (final s in [...stuck.take(20), ...escaped.take(10)]) {
