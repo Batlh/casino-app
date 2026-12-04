@@ -85,29 +85,43 @@ def main():
     wall([(6.76, 1.9), (7.65, 1.9), (8.45, 2.05), (9.05, 2.5), (9.25, 3.2)])
 
     # --- Rampenmündungen mit kurzem Hals und Rückwand (zu langsame Kugeln rollen zurück)
-    ramps = []
-    for r in d['routes']:
-        path = [tuple(p[:2]) for p in r['path_xyz']]
-        mx, my = r['mouth_xy']
-        # Einfahrrichtung aus den ersten Punkten
-        sx, sy = path[min(6, len(path) - 1)]
-        dx, dy = sx - mx, sy - my
-        L = math.hypot(dx, dy)
-        dx, dy = dx / L, dy / L
-        nx, ny = -dy, dx
-        if abs(my - 1.9) < 1e-6:
-            nx, ny = 1.0, 0.0  # A-Mündungen liegen in der oberen Wand, die Wandenden sind waagrecht ±0,31
-        a = (mx + nx * R, my + ny * R)
-        b = (mx - nx * R, my - ny * R)
+    # Engine-Modell (siehe ENGINE_VERTRAG): Fanglinie a–b quer zur Einlaufachse, Fang bei Überqueren in
+    # Achsrichtung mit ≥ minSpeed; dahinter 0,5 tiefe Tasche (Seitenwände + Rückwand), Claude-Ergänzung.
+    def make_ramp(r, gate=None, unit=None, path_src=None):
+        path = [tuple(p[:2]) for p in (path_src or r['path_xyz'])]
+        mx, my = r['mouth_xy'] if 'mouth_xy' in r else r['mouth_center_xy']
+        if unit is None:
+            sx, sy = path[min(6, len(path) - 1)]
+            dx, dy = sx - mx, sy - my
+            L = math.hypot(dx, dy)
+            dx, dy = dx / L, dy / L
+        else:
+            dx, dy = unit
+        if gate is None:
+            nx, ny = -dy, dx
+            if abs(my - 1.9) < 1e-6:
+                nx, ny = 1.0, 0.0  # A-Mündungen liegen in der oberen Wand, die Wandenden sind waagrecht ±0,31
+            a = (mx + nx * R, my + ny * R)
+            b = (mx - nx * R, my - ny * R)
+        else:
+            a, b = tuple(gate[0]), tuple(gate[1])
         deep = 0.5
         a2 = (a[0] + dx * deep, a[1] + dy * deep)
         b2 = (b[0] + dx * deep, b[1] + dy * deep)
-        wall([a, a2, b2, b], bounce=0.2)
-        # Ausfahrt: letzte Richtung, 3 WE/s
+        pocket = rdp([a, a2, b2, b], 0.006)
         (ex0, ey0), (ex1, ey1) = path[-6], path[-1]
         el = math.hypot(ex1 - ex0, ey1 - ey0)
         vx, vy = (ex1 - ex0) / el * 3.0, (ey1 - ey0) / el * 3.0
-        ramps.append((r['id'], d['rule_ids'][r['id']], a, b, dx, dy, rdp(path, 0.02), vx, vy))
+        return pocket, (r['id'], d['rule_ids'][r['id']], a, b, dx, dy, rdp(path, 0.02), vx, vy)
+
+    ramps = []
+    b_pockets = []
+    for r in d['routes']:
+        pocket, spec = make_ramp(r)
+        walls.append((pocket, 0.2, True))
+        if r['id'] in ('L_B', 'R_B'):
+            b_pockets.append(pocket)
+        ramps.append(spec)
 
     # --- untere Gassen: Ausgassen-Außenwand, Führungsblech mit Pfosten, Innenwand Rücklaufgasse, Schürzenwand
     lanes = {l['id']: l for l in d['lower_lanes']}
@@ -208,6 +222,34 @@ def main():
     w("    MissionSpec('Kern: 3 Kugeln', MissionKind.lock, 3),")
     w('  ],')
     w(');')
+    w('')
+    # Nachtrag B (Cortana): Einlaufvarianten der inneren Rampen für den A/B-Vergleich
+    nb = json.load(open(os.path.join(ROOT, 'tool', 'data', 'neonstadt_v10_r04_nachtrag_b.json')))
+    def ramp_line(t):
+        (rid, rule, a, b, dx, dy, path, vx2, vy2) = t
+        return f"RampSpec('{rule}', {pt(a)}, {pt(b)}, {dx:.4f}, {dy:.4f}, {pts(path)}, {vx2:.3f}, {vy2:.3f}, points: 1000, minSpeed: 5, name: '{names[rule]}')"
+    def wall_line(pk):
+        return f'WallSpec({pts(pk)}, bounce: 0.2)'
+    r04b = [t for t in ramps if t[0] in ('L_B', 'R_B')]
+    variants = {'R04': (b_pockets, r04b), 'R04 ohne Tasche': ([], r04b)}
+    routes = {r['id']: r for r in d['routes']}
+    for key, label in (('B1_nominal_aligned', 'B1'), ('B2_more_oblique_trace_required', 'B2')):
+        pk, rs = [], []
+        for v in nb['variants'][key]:
+            pocket, t = make_ramp(routes[v['id']], gate=v['entry_gate_xy'], unit=v['entry_unit_vector_xy'], path_src=v['path_xyz'])
+            pk.append(pocket)
+            rs.append(t)
+        variants[label] = (pk, rs)
+        if label == 'B2':
+            variants['B2 ohne Tasche'] = ([], rs)
+    w('/// Taschenwände der inneren Rampen in R04 (zum Austauschen in den Varianten).')
+    w('const neonV10R04BPockets = [' + ', '.join(wall_line(p) for p in b_pockets) + '];')
+    w('')
+    w('/// Einlaufvarianten L_B/R_B: Taschenwände und Rampen (R04-Kontrolle, Nachtrag B1/B2, je mit/ohne Tasche).')
+    w('const neonV10BVariants = <String, (List<WallSpec>, List<RampSpec>)>{')
+    for k, (pk, rs) in variants.items():
+        w(f"  '{k}': ([{', '.join(wall_line(p) for p in pk)}], [{', '.join(ramp_line(t) for t in rs)}]),")
+    w('};')
     open(OUT, 'w').write('\n'.join(lines) + '\n')
     print('geschrieben', OUT, len(walls), 'Wände')
 
