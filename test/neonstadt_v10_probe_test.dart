@@ -110,7 +110,8 @@ String follow(PinballTable t, double seconds, {double pressAt = 0, double hold =
     final body = b?.body;
     if (wentUp && body != null && p.y > 13.8 && body.linearVelocity.y > 0) return 'NICHTS';
   }
-  return 'NICHTS';
+  final p = t.ball;
+  return 'LIEGT${p == null ? '' : ' (${f2(p.x)}, ${f2(p.y)})'}';
 }
 
 /// Kugel oben in die Rücklaufgasse setzen (wie eine Rampenausfahrt, 3 WE/s die Gasse hinab).
@@ -156,6 +157,10 @@ void main() {
     trace('Gasse links ohne Druck', inlaneFeed(true), 2.5);
     trace('Gasse links Druck 0,5 s', inlaneFeed(true), 2.5, pressAt: 0.5);
     trace('Gasse links Druck 0,8 s', inlaneFeed(true), 2.5, pressAt: 0.8);
+    final fx = withoutSupports(heel: true);
+    trace('Fußblech: Gasse links ohne Druck', inlaneFeed(true, table: fx), 2.5);
+    trace('Fußblech: Gasse links Druck 1,0 s', inlaneFeed(true, table: fx), 3, pressAt: 1.0);
+    trace('Fußblech: Gasse rechts Druck 1,0 s', inlaneFeed(false, table: fx), 3, pressAt: 1.0, left: false);
     for (final c in [0.35, 0.4, 0.5]) {
       final t = PinballTable(rng: Random(2), spec: spec);
       t.charge = c;
