@@ -240,7 +240,13 @@ class PinballTable {
       : _rng = rng ?? Random.secure(),
         spec = spec ?? neonNightTable {
     _build();
+    if (rubberMode != 0) _world.setContactListener(_RubberListener(this));
   }
+
+  /// Nur für Versuche im Testzweig (Standard 0 = aus, Verhalten wie bisher):
+  /// 1 = Kugel–Flipper-Kontakt nimmt die Gummi-Restitution des Flippers (0,1) statt max(Kugel 0,3; 0,1),
+  /// 2 = zusätzlich Gummireibung 0,6 statt sqrt(0,08 · 0,3).
+  static int rubberMode = 0;
 
   final TableSpec spec;
 
@@ -1165,4 +1171,33 @@ class PinballTable {
 
   /// Kugeln, die noch kommen, einschließlich der aktuellen.
   int get ballNumber => max(1, ballsPerGame - ballsLeft + 1);
+}
+
+/// Gummikontakt Kugel–Flipper (Versuch, siehe [PinballTable.rubberMode]). Box2D mischt die Restitution
+/// mit max, dadurch galt bisher immer die 0,3 der Kugel statt der 0,1 des Flippergummis.
+class _RubberListener extends ContactListener {
+  _RubberListener(this.table);
+  final PinballTable table;
+
+  @override
+  void preSolve(Contact contact, Manifold oldManifold) {
+    final a = contact.fixtureA, b = contact.fixtureB;
+    final flipperA = table.flippers.any((f) => f.body == a.body);
+    final flipperB = table.flippers.any((f) => f.body == b.body);
+    if (flipperA == flipperB) return;
+    final ball = flipperA ? b : a;
+    final rubber = flipperA ? a : b;
+    if (!table.balls.any((x) => x.body == ball.body)) return;
+    final r0 = ball.restitution, f0 = ball.friction, fr0 = rubber.friction;
+    ball.restitution = rubber.restitution;
+    contact.resetRestitution();
+    ball.restitution = r0;
+    if (PinballTable.rubberMode >= 2) {
+      ball.friction = 0.6;
+      rubber.friction = 0.6;
+      contact.resetFriction();
+      ball.friction = f0;
+      rubber.friction = fr0;
+    }
+  }
 }

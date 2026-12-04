@@ -50,7 +50,7 @@ TableSpec variant(String name) {
     lanes: base.lanes,
     targets: base.targets,
     saucers: base.saucers,
-    ramps: [for (final r in base.ramps) if (r.id == 'links' || r.id == 'rechts') r, ...bRamps],
+    ramps: [for (final r in base.ramps) bRamps.firstWhere((x) => x.id == r.id, orElse: () => r)],
     missions: base.missions,
     locksForMultiball: 99,
   );
@@ -207,7 +207,7 @@ Shot shoot(PinballTable t, bool left, double pressAt, {double hold = 0.4, bool k
 }
 
 void main() {
-  test('V10 R05: Einläufe der inneren Rampen im Vergleich', () {
+  test('V10 R06: Einläufe und Ausfahrt im Vergleich', () {
     final names = neonV10BVariants.keys.toList();
     for (final name in names) {
       final spec = variant(name);
@@ -221,7 +221,7 @@ void main() {
         for (var k = 0; k <= 320; k++) {
           final d = k * 0.005;
           final t = inlaneFeed(spec, left);
-          final s = shoot(t, left, d, keepTrace: name == 'R04' || name == 'R05A' || name == 'R05B');
+          final s = shoot(t, left, d, keepTrace: name == 'R05B-K' || name == 'R06');
           raster[d] = s.outcome;
           out[s.outcome] = (out[s.outcome] ?? 0) + 1;
           final g = _gateLine(s, want);
@@ -305,7 +305,7 @@ void main() {
   });
 
   test('V10 R05: 240 + 240 Starts je Geometrie ohne Hänger', () {
-    for (final name in ['R04', 'R05A', 'R05A ohne Tasche', 'R05B', 'R05B ohne Tasche']) {
+    for (final name in neonV10BVariants.keys) {
       final spec = variant(name);
       var stuck = 0, escaped = 0, drains = 0;
       final places = <String, int>{};
@@ -370,7 +370,7 @@ void main() {
   });
 
   test('V10 R05: Rampenausfahrt und Rückkehr je Austrittstempo', () {
-    for (final name in ['R04', 'R05A', 'R05B']) {
+    for (final name in ['R05B-K', 'R05B-K + R_A neu']) {
       final spec = variant(name);
       for (final r in spec.ramps) {
         final parts = <String>[];
