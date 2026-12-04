@@ -181,6 +181,7 @@ class HoldResult {
   String outcome = '';
   double arrival = 0;
   String firstFlipper = '–';
+  String firstDetail = '–';
   bool upperFirst = false;
   List<String> log = [];
 }
@@ -217,6 +218,9 @@ HoldResult hold(PinballTable t, bool left, List<WallSpec> guides, {double second
     r.firstFlipper = h.kind;
     final e = UpperEdge(left);
     r.upperFirst = h.kind.startsWith('Flipper') && (h.nx * e.nx + h.ny * e.ny) > 0.9;
+    r.firstDetail = rec.describe(h);
+    final after = firstF.skip(1).take(3).map(rec.describe).join(' ; ');
+    if (after.isNotEmpty) r.firstDetail += ' ;; danach: $after';
   }
   r.log = rec.hits.take(7).map(rec.describe).toList();
   current = null;
@@ -257,7 +261,7 @@ void main() {
           bands.putIfAbsent(band, () => [0, 0]);
           bands[band]![1]++;
           if (r.held) bands[band]![0]++;
-          print('H7|$name|${left ? 'L' : 'R'}|$k|Start ${f2(speed)}/${f2(along)}|Ankunft ${f2(r.arrival)} an ${r.firstFlipper}|${r.outcome}|${r.log.join(' ; ')}');
+          print('H7|$name|${left ? 'L' : 'R'}|$k|Start ${f2(speed)}/${f2(along)}|Ankunft ${f2(r.arrival)} an ${r.firstFlipper}|${r.outcome}|Erster Flipperkontakt: ${r.firstDetail}|${r.log.join(' ; ')}');
         }
         print('HS|Halten $name ${left ? 'L' : 'R'}: $held von 40 | erster Flipperkontakt an oberer Kante: $upper | nach Ankunftstempo: ${bands.entries.map((e) => '${e.key}: ${e.value[0]}/${e.value[1]}').join(', ')}');
       }
