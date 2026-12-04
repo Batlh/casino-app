@@ -1,4 +1,4 @@
-"""Erzeugt lib/games/pinball/neonstadt_v10.dart aus dem geprüften Laufplan (tool/data/neonstadt_v10_r03.json).
+"""Erzeugt lib/games/pinball/neonstadt_v10.dart aus dem geprüften Laufplan (tool/data/neonstadt_v10_r04.json).
 
 Probelauf für die Engine: Geometrie 1:1 aus dem Laufplan, Grafik vorerst Platzhalter.
 Aufruf: python3 tool/neonstadt_v10_gen.py
@@ -8,12 +8,9 @@ import math
 import os
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DATA = os.path.join(ROOT, 'tool', 'data', 'neonstadt_v10_r03.json')
+DATA = os.path.join(ROOT, 'tool', 'data', 'neonstadt_v10_r04.json')
 OUT = os.path.join(ROOT, 'lib', 'games', 'pinball', 'neonstadt_v10.dart')
 R = 0.31  # halbe lichte Breite 0,62
-# Die Innenkante der Rücklaufgasse läuft in R03 bis an die Flipperachse und würde den Flipper blockieren.
-# Engine-Anpassung: Innenwand endet bei y 14,3 (Probelauf 3: bei 14,8 klemmt die Kugel zwischen Wandende und Fußblech).
-INNER_END = 14.3
 
 
 def rdp(pts, eps):
@@ -62,18 +59,26 @@ def main():
     def wall(p, bounce=0.35, visible=True, eps=0.006):
         walls.append((rdp([tuple(q[:2]) for q in p], eps), bounce, visible))
 
-    # --- Abschusskanal: außen x 9,91 bis oben, innen ab der Engine-Bahn (9,25 / 4,6) bis zu den Gassen
-    outer, inner = halves(d['skill']['corridor_polygon_xy'])
-    # außen: Kanalwand x 9,91 ab dem Federboden, oben im Bogen nach links bis über G1, dann Abschlusskappe
-    wall([(9.91, 18.2)] + [p for p in outer if p[1] <= 16.65] + [(3.6, 0.03), (3.6, 0.7)])
-    # innen: die feste Engine-Wand endet bei y 4,6; ab dort weiter hoch bis y 0,65 und nach links bis G3 (x 5,635),
-    # die Gassen bleiben von oben offen (Auswahl über die Abschussstärke)
-    wall([(9.25, 4.6)] + [(min(p[0], 9.25), p[1]) for p in inner if p[1] <= 4.6 and p[0] >= 5.63])
-    # Gassen G1–G3 (Trennwände) und Übergang zu den A-Mündungen
-    for x in (4.275, 4.975):
-        wall([(x, 0.7), (x, 1.7)], bounce=0.4)
+    # --- Abschusskanal R04: beide Schienen komplett aus dem Laufplan, fester Einlauf in G3
+    sk = d['skill']
+    left_rail = [tuple(p) for p in sk['rail_left_boundary_xy']]
+    right_rail = [tuple(p) for p in sk['rail_right_boundary_xy']]
+    wall([(9.91, 18.2)] + [p for p in left_rail if p[1] <= 16.65])
+    # innen: die feste Engine-Wand endet bei y 4,6, darüber die R04-Innenschiene (x 9,29 → 9,25 verschmolzen)
+    wall([(9.25, 4.6)] + [(min(p[0], 9.25), p[1]) for p in right_rail if p[1] <= 4.6])
+    # Decke über G1/G2: von der Abschlusskappe bis an die Außenschiene (Randstreifen verschmolzen)
+    apex = min(range(len(left_rail)), key=lambda i: left_rail[i][1])
+    meet = next(p for p in left_rail[apex:] if p[1] >= 0.03)
+    wall([(3.6, 0.7), (3.6, 0.03), meet])
+    # Gassentrenner: G1/G2 dünn, G2/G3 als 0,08 breiter Block, G3-Schutzdreieck gefüllt
+    wall([(4.275, 0.7), (4.275, 1.7)], bounce=0.4)
+    sep = d['skill_solid_separators']
+    wall(sep['G2_G3_divider_polygon_xy'] + [sep['G2_G3_divider_polygon_xy'][0]], bounce=0.4)
+    g3 = sep['G3_guard_polygon_xy']
+    wall(g3 + [g3[0]], bounce=0.4)
     wall([(3.11, 1.9), (3.45, 1.2), (3.6, 0.7)])
-    wall([(6.14, 1.9), (5.8, 1.2), (5.65, 0.7), (5.65, 0.65)])
+    # Feldkante von der R_A-Mündung bis an das G3-Ende (alte G3-Rechtswand entfällt)
+    wall([(6.14, 1.9), right_rail[-1]])
 
     # --- Außenrand des Spielfelds oben links/rechts bis zu den A-Mündungen
     wall([(0.0316, 12.732), (0.0, 12.7), (0.0, 3.2), (0.2, 2.5), (0.8, 2.05), (1.6, 1.9), (2.49, 1.9)])
@@ -111,39 +116,20 @@ def main():
         out_outer, out_inner = (h0, h1) if side == 'L' else (h1, h0)
         wall(out_outer)
         div = next(v for v in d['lane_dividers'] if v['side'] == side)
-        g = div['guide_polygon_xy']
-        wall(g + [g[0]], bounce=0.3)
+        # R04: Wand = Mittellinie mit Breite 0, einschließlich der neuen Führung bis an den Rundfuß
+        wall(div['guide_centerline_xy'], bounce=0.3)
         px, py = div['post_xy']
         wall(circle(px, py, div['post_radius_we']), bounce=0.4, eps=0.0)
         # Innenwand der Ausgasse ab Ende des Führungsblechs bis zum Abfluss (unter den Flippern)
-        cl = div['guide_centerline_xy']
-        end_y = cl[-1][1]
+        # Ausgassen-Innenwand ab dem alten Führungsende (R03 y 14,807)
+        end_y = 14.807
         wall([p for p in out_inner if p[1] >= end_y - 0.05])
-        in_a, in_b = halves(lanes[f'{side}_IN']['corridor_polygon_xy'])
-        # Innenkante = Seite zur Schleuder: links die zweite Hälfte, rechts die erste
-        inner_edge = in_b if side == 'L' else in_a
-        relief = next(w for w in d['wall_relief_windows'] if w['lane'] == f'{side}_IN')
-        lo, hi = relief['y_we']
-        if relief['side'] == 'inner':
-            wall([p for p in inner_edge if hi <= p[1] <= INNER_END])
-        else:
-            # gespiegelt zur linken Seite: Innenwand erst unter der Schleuderspitze (y 12,52) beginnen,
-            # sonst klemmt die Kugel zwischen Wandanfang und Schleuder (Probelauf 1: Hänger bei 6,99/12,45)
-            start = next(w for w in d['wall_relief_windows'] if w['lane'] == 'L_IN')['y_we'][1]
-            wall([p for p in inner_edge if start <= p[1] <= INNER_END])
-
-    # --- Ergänzung Claude zu R03: Gassenführung bis an den runden Flipperfuß (r 0,2) verlängern.
-    # Endpunkt 0,25 von der Achse unter −0,55 rad vom Scheitel: links der oberen Fußecke im
-    # angehobenen Zustand (−0,45 rad), also nie im Schwenkbereich, und auf Scheitelhöhe (keine Mulde).
-    for div in d['lane_dividers']:
-        ex, ey = div['guide_centerline_xy'][-1]
-        piv = next(f['pivot'] for f in fl if (f['dir'] > 0) == (div['side'] == 'L'))
-        sgn = 1 if div['side'] == 'L' else -1
-        phi = -0.55
-        end = (piv[0] + sgn * 0.25 * math.sin(phi), piv[1] - 0.25 * math.cos(phi))
-        wall([(ex, ey), end], eps=0.0)
+        # Innenwand der Rücklaufgasse mit Schleuderbrücke (R04 return_guidance)
+        br = next(x for x in d['return_guidance']['bridges'] if x['side'] == side)
+        wall(br['full_connected_inner_wall_xy'])
 
     # --- Rampenstützen als feste Pfosten
+    # nur Bodenstützen; Wandhalter (wall_mounted_supports) haben laut R04 keinen Bodenkörper
     for s in d['supports']:
         wall(circle(s['xy'][0], s['xy'][1], s['radius']), bounce=0.3, visible=False, eps=0.0)
 
@@ -156,14 +142,14 @@ def main():
     fl = [f for f in d['flippers']]
     lines = []
     w = lines.append
-    w('// GENERIERT von tool/neonstadt_v10_gen.py aus tool/data/neonstadt_v10_r03.json – nicht von Hand ändern.')
-    w('// Neonstadt V10 (Laufplan P2 R03), Probelauf der Engine mit Platzhaltergrafik.')
+    w('// GENERIERT von tool/neonstadt_v10_gen.py aus tool/data/neonstadt_v10_r04.json – nicht von Hand ändern.')
+    w('// Neonstadt V10 (Laufplan P2 R04), Probelauf der Engine mit Platzhaltergrafik.')
     w('// ignore_for_file: always_specify_types, lines_longer_than_80_chars')
     w("import 'dart:ui' show Color;")
     w('')
     w("import 'pinball_layout.dart';")
     w('')
-    w('/// Kern-Auswurf laut Laufplan: 11° nach links, 4 WE/s.')
+    w('/// Kern-Auswurf laut Laufplan: 9,5° nach links, 4 WE/s.')
     vx, vy = core['velocity_we_s']
     mouth_y = cy + core['body_radius'] + 0.22 + 0.01
     w(f'const neonV10CoreEject = ({vx:.4f}, {vy:.4f});')

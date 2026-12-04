@@ -160,17 +160,15 @@ void main() {
     final h = inlaneFeed(true);
     h.press(left: true, down: true);
     trace('Gasse links, Flipper gehalten', h, 3);
-    for (final c in [0.35, 0.4, 0.5]) {
-      final t = PinballTable(rng: Random(2), spec: spec);
-      t.charge = c;
-      t.launch();
-      trace('Abschuss $c', t, 4);
-    }
+    final t2 = PinballTable(rng: Random(2), spec: spec);
+    t2.charge = 0.5;
+    t2.launch();
+    trace('Abschuss 0.5', t2, 3);
   });
 
-  for (final fixed in [false, true]) {
+  for (final fixed in [false]) {
   final table = fixed ? withoutSupports() : spec;
-  final tag = fixed ? ' [ohne Stützen]' : ' [R03 + Fußanschluss]';
+  const tag = ' [R04]';
   test('V10 Schussfenster aus dem echten Flipper$tag', () {
     final hit = <String, Set<String>>{'L': {}, 'R': {}};
     for (final left in [true, false]) {
@@ -224,6 +222,53 @@ void main() {
   });
   }
 
+  test('V10 Halten: Kugel aus der Rücklaufgasse auf gehaltenem Flipper', () {
+    var held = 0, n = 0;
+    final out = <String>[];
+    for (final left in [true, false]) {
+      for (var k = 0; k < 40; k++) {
+        final rng = Random(700 + k);
+        final t = inlaneFeed(left, speed: 1.5 + rng.nextDouble() * 3, along: rng.nextDouble() * 1.2, seed: k);
+        t.press(left: left, down: true);
+        var lost = false;
+        for (var i = 0; i < 4 / dt; i++) {
+          t.step(dt);
+          t.events.clear();
+          final p = t.ball;
+          if (p == null || t.ballInLane || p.y > 16.0) {
+            lost = true;
+            break;
+          }
+        }
+        final p = t.ball;
+        final calm = !lost && t.ballSpeed < 0.3;
+        n++;
+        if (calm) held++;
+        if (out.length < 12 && !calm) out.add('${left ? 'L' : 'R'} $k: ${lost ? 'verloren' : 'rollt noch'}${p == null ? '' : ' (${f2(p.x)}, ${f2(p.y)})'}');
+        // Loslassen: Kugel muss vom Flipper abrollen (keine Mulde)
+        if (calm) {
+          t.press(left: left, down: false);
+          var gone = false;
+          for (var i = 0; i < 3 / dt; i++) {
+            t.step(dt);
+            t.events.clear();
+            final q = t.ball;
+            if (q == null || t.ballInLane || q.y > 16.0) {
+              gone = true;
+              break;
+            }
+          }
+          if (!gone) out.add('${left ? 'L' : 'R'} $k: nach Loslassen liegt sie bei (${f2(t.ball!.x)}, ${f2(t.ball!.y)})');
+        }
+      }
+    }
+    print('V10|Halten: $held von $n ruhig im Halt');
+    for (final o in out) {
+      print('V10|  $o');
+    }
+    expect(held / n, greaterThanOrEqualTo(0.95));
+  });
+
   test('V10 Kernauswurf ≥ 95 % zum linken Flipper', () {
     String eject(double speed, double deg, {bool verbose = false}) {
       final a = deg * pi / 180;
@@ -255,10 +300,10 @@ void main() {
     var ok = 0, n = 0;
     for (final s in [0.9, 0.95, 1.0, 1.05, 1.1]) {
       for (final d in [-2.0, -1.0, 0.0, 1.0, 2.0]) {
-        final r = eject(4 * s, 11 + d);
+        final r = eject(4 * s, 9.5 + d);
         n++;
         if (r.startsWith('OK')) ok++;
-        grid.add('${(4 * s).toStringAsFixed(1)}/${(11 + d).toStringAsFixed(0)}°: $r');
+        grid.add('${(4 * s).toStringAsFixed(1)}/${(9.5 + d).toStringAsFixed(1)}°: $r');
       }
     }
     print('V10|Kern Raster 25: $ok OK');
@@ -270,7 +315,7 @@ void main() {
     for (var k = 0; k < 240; k++) {
       final rng = Random(9000 + k);
       final s = 4 * (0.9 + rng.nextDouble() * 0.2);
-      final d = 11 + (rng.nextDouble() * 4 - 2);
+      final d = 9.5 + (rng.nextDouble() * 4 - 2);
       final r = eject(s, d);
       if (r.startsWith('OK')) {
         ok2++;
@@ -278,8 +323,8 @@ void main() {
         miss.add('${f2(s)}/${d.toStringAsFixed(1)}°: $r');
       }
     }
-    print('V10|Kern Zufall 240: $ok2 OK (${(ok2 / 2.4).toStringAsFixed(1)} %)');
-    for (final nominal in [9.0, 9.5, 10.0, 10.5]) {
+    print('V10|Kern Zufall 240 bei 9,5° (R04): $ok2 OK (${(ok2 / 2.4).toStringAsFixed(1)} %)');
+    for (final nominal in [9.0, 10.0]) {
       var okN = 0;
       for (var k = 0; k < 240; k++) {
         final rng = Random(9000 + k);
@@ -346,6 +391,9 @@ void main() {
       print('V10|  $r');
     }
     print('V10|Längste Pilzzeit beim Abschuss: ${f2(maxBumper)} s');
+    final notG3 = rows.where((r) => !r.contains(': G3')).length;
+    print('V10|Stufen ohne G3: $notG3 von ${rows.length}');
+    expect(notG3, 0);
     expect(stuckChannel, 0);
     expect(maxBumper, lessThan(2));
   });
@@ -390,9 +438,9 @@ void main() {
     expect(bad, 0);
   });
 
-  for (final variant in [0, 1]) {
+  for (final variant in [0]) {
   final spec = variant == 0 ? neonstadtV10Table : withoutSupports();
-  final tag = const ['', ' (Stützen entfernt)'][variant];
+  final tag = const [' R04'][variant];
   test('V10 240 + 240 Starts ohne Hänger, Ausgassen und Ziele$tag', () {
     final stuck = <String>[];
     final escaped = <String>[];
