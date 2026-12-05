@@ -39,10 +39,15 @@ String targetAt(double x, double y) {
 /// R07 = Kontrolle; R09B = Führung R09B; R10A/B = R09B plus neuer L_A-Endpfad. Basis R06 (R05B-K ohne B-Taschen, R_A tangential).
 final variantsR07 = <String, (List<WallSpec>, List<RampSpec>)>{
   'R11A': (neonV10R09BGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
-  'R12A': (neonV10R12AGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
-  'R12B': (neonV10R12BGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
-  'R12C': (neonV10R12CGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
+  'R11A+Dach': (neonV10R09BGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
+  'R13A': (neonV10R13AGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
+  'R13B': (neonV10R13BGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
+  'R13C': (neonV10R13CGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
+  'R12C-L': (neonV10R12CLGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
 };
+
+bool _isOldTrenner(WallSpec w) => w.points.length == 5 && w.points.first.x == 4.935 && w.points.first.y == 0.7 && w.points[1].y == 0.7;
+bool _isOldSchutz(WallSpec w) => w.points.length == 11 && w.points.first.x == 5.015 && w.points.first.y == 0.7 && w.points[1].x == 5.387;
 
 TableSpec variant(String name) {
   final (guides, extra) = variantsR07[name]!;
@@ -54,7 +59,14 @@ TableSpec variant(String name) {
     theme: base.theme,
     walls: [
       for (final w in base.walls)
-        if (!neonV10R04BPockets.contains(w) && !neonV10GuideWalls.contains(w)) w,
+        if (!neonV10R04BPockets.contains(w) && !neonV10GuideWalls.contains(w))
+          !name.endsWith('+Dach')
+              ? w
+              : _isOldTrenner(w)
+                  ? neonV10DachG2G3Trenner
+                  : _isOldSchutz(w)
+                      ? neonV10DachG3Schutz
+                      : w,
       ...pockets,
       ...guides,
     ],
@@ -464,8 +476,14 @@ void main() {
   });
 
 
-  test('G2/G3-Altfehler: Start 1933 reproduzieren (R11A)', () {
-    final spec = variant('R11A');
+  test('G2/G3-Altfehler: Start 1933, R11A gegen R11A+Dach', () {
+   for (final vname in ['R11A', 'R11A+Dach']) {
+    final spec = variant(vname);
+    var replaced = 0;
+    for (final w in spec.walls) {
+      if (identical(w, neonV10DachG2G3Trenner) || identical(w, neonV10DachG3Schutz)) replaced++;
+    }
+    print('G23|$vname: ersetzte Dachwände $replaced, alte Trenner ${spec.walls.where(_isOldTrenner).length}, alte Schutz ${spec.walls.where(_isOldSchutz).length}');
     final trial = 1933;
     final rng = Random(trial);
     final t = PinballTable(rng: rng, spec: spec);
@@ -482,7 +500,7 @@ void main() {
     } while ((x - 4.625) * (x - 4.625) + (y - 5.62) * (y - 5.62) < 0.8 * 0.8);
     final vx0 = (rng.nextDouble() - 0.5) * 6;
     t.debugPlaceBall(x, y, vx0, 0);
-    print('G23|Start 1933: Abschussstärke ${charge.toStringAsFixed(6)}, nach 30 Schritten gesetzt auf (${x.toStringAsFixed(6)}, ${y.toStringAsFixed(6)}) v (${vx0.toStringAsFixed(6)}, 0), Modus 1 (Flipper 0,14 s bei y > 14,2)');
+    print('G23|$vname Start 1933: Abschussstärke ${charge.toStringAsFixed(6)}, nach 30 Schritten gesetzt auf (${x.toStringAsFixed(6)}, ${y.toStringAsFixed(6)}) v (${vx0.toStringAsFixed(6)}, 0), Modus 1 (Flipper 0,14 s bei y > 14,2)');
     var hold = 0.0, left = true, slow = 0.0, time = 0.0;
     final out = <String>[];
     for (var i = 0; i < 12 / dt; i++) {
@@ -519,7 +537,133 @@ void main() {
       }
     }
     for (final o in out) {
-      print('G23T|$o');
+      print('G23T|$vname|$o');
+    }
+   }
+  });
+
+  test('Dach: 2400 Starts gepaart R11A gegen R11A+Dach', () {
+    for (final name in ['R11A', 'R11A+Dach']) {
+      final spec = variant(name);
+      var stuck = 0, escaped = 0, drains = 0, withRide = 0;
+      final first = <String, int>{}, follow = <String, int>{};
+      final stuckAt = <String>[];
+      for (var trial = 0; trial < 2400; trial++) {
+        final rng = Random(trial);
+        final t = PinballTable(rng: rng, spec: spec);
+        t.charge = 0.2 + rng.nextDouble() * 0.8;
+        t.launch();
+        if (trial.isOdd) {
+          for (var i = 0; i < 30; i++) {
+            t.step(dt);
+          }
+          var x = 0.0, y = 0.0;
+          do {
+            x = 1.2 + rng.nextDouble() * 6.8;
+            y = 5 + rng.nextDouble() * 4;
+          } while ((x - 4.625) * (x - 4.625) + (y - 5.62) * (y - 5.62) < 0.8 * 0.8);
+          t.debugPlaceBall(x, y, (rng.nextDouble() - 0.5) * 6, 0);
+        }
+        final mode = trial % 3;
+        var hold = 0.0, left = true, slow = 0.0;
+        var rides = 0;
+        String? riding;
+        var end = 'Zeit';
+        final gl = <String>[];
+        for (var i = 0; i < 12 / dt && !t.gameOver; i++) {
+          final p = t.ball;
+          if (p == null) break;
+          if (mode != 0 && p.y > 14.2 && p.x > 2.2 && p.x < 7.0 && hold <= 0) {
+            hold = mode == 1 ? 0.14 : 0.3;
+            left = p.x < 4.625;
+          }
+          hold -= dt;
+          t.leftPressed = hold > 0 && left;
+          t.rightPressed = hold > 0 && !left;
+          t.step(dt);
+          for (final e in t.events) {
+            if (e.kind == PinballEventKind.lane && e.y < 2.5) gl.add(e.x < 4.275 ? 'G1' : e.x < 4.975 ? 'G2' : 'G3');
+          }
+          t.events.clear();
+          // Fang = Beginn einer Rampenfahrt
+          final cur = t.balls.isEmpty ? null : t.balls.first.ramp?.spec.id;
+          if (cur != null && riding == null) {
+            final code = rampCode[cur]!;
+            if (rides == 0) {
+              first[code] = (first[code] ?? 0) + 1;
+            } else {
+              follow[code] = (follow[code] ?? 0) + 1;
+            }
+            rides++;
+          }
+          riding = cur;
+          if (t.ballInLane) {
+            end = 'verloren';
+            drains++;
+            break;
+          }
+          for (final b in t.balls) {
+            final bp = b.pos;
+            if (b.body != null && (bp.x < -0.1 || bp.x > PinballTable.width + 0.1 || bp.y < -0.1)) escaped++;
+          }
+          final body = t.balls.first.body;
+          if (body != null && t.ballSpeed < 0.25 && !t.leftPressed && !t.rightPressed && body.position.x < PinballTable.fieldRight) {
+            slow += dt;
+          } else {
+            slow = 0;
+          }
+          if (slow > 1.5) {
+            stuck++;
+            end = 'HÄNGT (${f2(p.x)}, ${f2(p.y)})';
+            stuckAt.add('Start $trial (Modus $mode): (${f2(p.x)}, ${f2(p.y)}), Fahrten bis dahin $rides');
+            break;
+          }
+        }
+        if (rides > 0) withRide++;
+        print('Z|$name|$trial|$end|$rides|${gl.join('')}');
+      }
+      String fmt(Map<String, int> m) => ['L_A', 'L_B', 'R_B', 'R_A'].map((k) => '$k ${m[k] ?? 0}').join(', ');
+      print('VB|2400 Starts $name: Hänger $stuck, raus $escaped, verloren $drains, Starts mit Rampenfahrt $withRide | Erstfang: ${fmt(first)} | Folgefahrten: ${fmt(follow)} | Hängerorte: ${stuckAt.join('; ')}');
+    }
+  });
+
+  test('Dach: Abschussreihe 0,20–1,00 ohne Flipper, Skillgassen', () {
+    for (final name in ['R11A', 'R11A+Dach']) {
+      final spec = variant(name);
+      for (var c = 20; c <= 100; c++) {
+        final t = PinballTable(rng: Random(c), spec: spec);
+        t.charge = c / 100;
+        t.launch();
+        final gl = <String>[];
+        var end = 'nach 8 s im Feld';
+        var slow = 0.0, minY = 99.0, roof = 0.0;
+        for (var i = 0; i < 8 / dt; i++) {
+          t.step(dt);
+          for (final e in t.events) {
+            if (e.kind == PinballEventKind.lane && e.y < 2.5) gl.add(e.x < 4.275 ? 'G1' : e.x < 4.975 ? 'G2' : 'G3');
+          }
+          t.events.clear();
+          final p = t.ball;
+          if (p == null) break;
+          minY = min(minY, p.y);
+          if (p.x > 4.9 && p.x < 5.6 && p.y < 0.75) roof += dt;
+          if (t.ballInLane) {
+            end = 'verloren nach ${f2(i * dt)} s';
+            break;
+          }
+          final body = t.balls.first.body;
+          if (body != null && t.ballSpeed < 0.25 && body.position.x < PinballTable.fieldRight) {
+            slow += dt;
+          } else {
+            slow = 0;
+          }
+          if (slow > 1.5) {
+            end = 'HÄNGT bei (${f3(p.x)}, ${f3(p.y)})';
+            break;
+          }
+        }
+        print('PL|$name|${f2(c / 100)}|${gl.join('')}|min y ${f2(minY)}|Dachzone ${f2(roof)} s|$end');
+      }
     }
   });
 

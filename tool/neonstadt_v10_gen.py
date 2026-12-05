@@ -325,6 +325,32 @@ def main():
                 w('')
                 w(f'/// {k12}: Gassen-Innenwand lokal eingeschoben (Cortana R12), Führung R09B, sonst R11A.')
                 w(f'const neonV10{k12}GuideWalls = [' + ', '.join(r12) + '];')
+                if k12 == 'R12C':
+                    # Diagnosearm: R12C nur links, rechte Innenwand wie R11A
+                    w('')
+                    w('/// R12C-L: Innenwand R12C nur links (Diagnose R13), rechts R11A.')
+                    w('const neonV10R12CLGuideWalls = [' + ', '.join(r09[:2] + [wl(lr, 0.35, True), r09[3]]) + '];')
+            g13 = json.load(open(os.path.join(ROOT, 'tool', 'data', 'neonstadt_v10_r13_walls.json')))
+            for k13 in ('R13A', 'R13B', 'R13C'):
+                lw = [tuple(q[:2]) for q in g13['variants'][k13]['left_wall_raw_xy']]
+                rw = [(9.25 - x, y) for x, y in lw]
+                lr, rr_ = rdp(lw, 0.006), rdp(rw, 0.006)
+                ref = [tuple(q) for q in g13['variants'][k13]['left_wall_rdp_exact_xy']]
+                refr = [tuple(q) for q in g13['variants'][k13]['right_wall_rdp_rounded_xy']]
+                same = len(ref) == len(lr) and all(abs(a[0]-b[0]) < 1e-9 and abs(a[1]-b[1]) < 1e-9 for a, b in zip(ref, lr))
+                dr = max(max(abs(a[0]-b[0]), abs(a[1]-b[1])) for a, b in zip(refr, rr_)) if len(refr) == len(rr_) else None
+                print(k13, 'RDP-Punkte', len(lr), 'gleich Cortana' if same else 'ABWEICHUNG zu Cortana', 'rechts max', dr)
+                r13 = r09[:2] + [wl(lr, 0.35, True), wl(rr_, 0.35, True)]
+                w('')
+                w(f'/// {k13}: Gassen-Innenwand früher/begrenzt (Cortana R13), Führung R09B, sonst R11A.')
+                w(f'const neonV10{k13}GuideWalls = [' + ', '.join(r13) + '];')
+            roof = g13['independent_G2G3_roof_trial']
+            tr = [tuple(q[:2]) for q in roof['replace_only_G2G3_trenner_block']]
+            gd = [tuple(q[:2]) for q in roof['replace_only_G3_schutzdreieck']]
+            w('')
+            w('/// G2/G3-Dachkandidat (Cortana R13, unabhängig): Trennerblock und G3-Schutzdreieck mit Gefälle nach G2.')
+            w(f'const neonV10DachG2G3Trenner = {wl(tr, 0.4, True)};')
+            w(f'const neonV10DachG3Schutz = {wl(gd, 0.4, True)};')
     open(OUT, 'w').write('\n'.join(lines) + '\n')
     print('geschrieben', OUT, len(walls), 'Wände')
 

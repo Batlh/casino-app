@@ -15,9 +15,10 @@ const base = neonstadtV10Table;
 /// R07 = Kontrolle; R09B = Führung R09B; R10A/B = R09B plus neuer L_A-Endpfad. Basis R06 (R05B-K ohne B-Taschen, R_A tangential).
 final variantsR07 = <String, (List<WallSpec>, List<RampSpec>)>{
   'R11A': (neonV10R09BGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
-  'R12A': (neonV10R12AGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
-  'R12B': (neonV10R12BGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
-  'R12C': (neonV10R12CGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
+  'R13A': (neonV10R13AGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
+  'R13B': (neonV10R13BGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
+  'R13C': (neonV10R13CGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
+  'R12C-L': (neonV10R12CLGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
 };
 const rampCode = {'links': 'L_A', 'links_innen': 'L_B', 'rechts_innen': 'R_B', 'rechts': 'R_A'};
 const targetNames = {
@@ -272,7 +273,7 @@ void main() {
   setUpAll(() => PinballTable.debugContact = (t, c, i) => current?.onContact(t, c, i));
   tearDownAll(() => PinballTable.debugContact = null);
 
-  test('R12 Halten nach echter Rampenfahrt, Austritt 2,5/3,0/3,5', () {
+  test('R13 Halten nach echter Rampenfahrt, Austritt 2,5/3,0/3,5 (4 s fest, 12 s zusätzlich)', () {
     for (final name in variantsR07.keys) {
       final base0 = variant(name);
       for (final r0 in base0.ramps) {
@@ -302,11 +303,11 @@ void main() {
             parts.add('${f2(ex)}: kein Fang');
             continue;
           }
-          final res = hold(t, left, guidesOf(name));
-          if (res.held) held++;
-          parts.add('${f2(ex)}: Ankunft ${f2(res.arrival)}, ${res.outcome}');
+          final res = hold(t, left, guidesOf(name), seconds: 12);
+          if (res.held && res.heldAt <= 4.0) held++;
+          parts.add('${f2(ex)}: Ankunft ${f2(res.arrival)}, ${res.outcome}${res.held ? ' nach ${f2(res.heldAt)} s' : ''}');
         }
-        print('HS|Rampe $name ${rampCode[r0.id]} → ${left ? 'L' : 'R'}: $held von 3 | ${parts.join(' || ')}');
+        print('HS|Rampe $name ${rampCode[r0.id]} → ${left ? 'L' : 'R'}: $held von 3 (bis 4 s) | ${parts.join(' || ')}');
       }
     }
   });
@@ -334,98 +335,106 @@ void main() {
     }
   });
 
-  test('R07 Loslassen und gezielter Schuss aus echtem Halt', () {
-    for (final name in variantsR07.keys) {
-      final spec = variant(name);
-      for (final left in [true, false]) {
-        // erste Saat, die hält
-        int? seed;
-        double sp = 0, al = 0;
-        for (var k = 0; k < 40 && seed == null; k++) {
-          final rng = Random(700 + k);
-          final speed = 1.5 + rng.nextDouble() * 3, along = rng.nextDouble() * 1.2;
-          if (hold(inlaneFeed(spec, left, speed, along, k), left, guidesOf(name)).held) {
-            seed = k;
-            sp = speed;
-            al = along;
-          }
-        }
-        if (seed == null) {
-          print('HS|Schuss aus Halt $name ${left ? 'L' : 'R'}: kein Halt gefunden');
-          continue;
-        }
-        // Loslassen ohne Druck: wohin rollt die Kugel?
-        final t0 = inlaneFeed(spec, left, sp, al, seed);
-        hold(t0, left, guidesOf(name));
-        t0.press(left: left, down: false);
-        var where = 'liegt nach 3 s noch';
-        for (var i = 0; i < 3 / dt; i++) {
-          t0.step(dt);
-          t0.events.clear();
-          final p = t0.ball;
-          if (p == null || t0.ballInLane || p.y > 16.3) {
-            where = 'ins Aus nach ${f2(i * dt)} s';
+  test('R13 Schussfenster aus echtem Halt, gleiche Halte-Saaten in allen Armen', () {
+    // Saaten, die in ALLEN Armen bis 4 s halten (je Seite die ersten drei aus k 0–39)
+    final common = <bool, List<(int, double, double)>>{true: [], false: []};
+    for (final left in [true, false]) {
+      for (var k = 0; k < 40 && common[left]!.length < 3; k++) {
+        final rng = Random(700 + k);
+        final speed = 1.5 + rng.nextDouble() * 3, along = rng.nextDouble() * 1.2;
+        var all = true;
+        for (final name in variantsR07.keys) {
+          final r = hold(inlaneFeed(variant(name), left, speed, along, k), left, guidesOf(name));
+          if (!r.held) {
+            all = false;
             break;
           }
         }
-        // Raster: nach dem Halt loslassen, nach d erneut drücken (0–1,4 s: die Kugel rollt vom Fuß erst langsam an)
-        final win = <String, int>{};
-        final longest = <String, int>{};
-        var last = '';
-        var run = 0;
-        for (var k = 0; k <= 280; k++) {
-          final d = k * 0.005;
-          final t = inlaneFeed(spec, left, sp, al, seed);
-          hold(t, left, guidesOf(name));
-          t.press(left: left, down: false);
-          var time = 0.0;
-          var pressed = false, released = false, wentUp = false;
-          var res = 'NICHTS';
-          for (var i = 0; i < (d + 4) / dt; i++) {
-            if (!pressed && time >= d) {
-              t.press(left: left, down: true);
-              pressed = true;
-            }
-            if (pressed && !released && time >= d + 0.35) {
-              t.press(left: left, down: false);
-              released = true;
-            }
-            t.step(dt);
-            time += dt;
-            final b = t.balls.first;
-            final evs = [...t.events];
-            t.events.clear();
-            if (b.ramp != null) {
-              res = rampCode[b.ramp!.spec.id]!;
+        if (all) common[left]!.add((k, speed, along));
+      }
+      print('HS|Gemeinsame Halte-Saaten ${left ? 'L' : 'R'}: ${common[left]!.map((c) => c.$1).join(', ')}');
+    }
+    for (final name in variantsR07.keys) {
+      final spec = variant(name);
+      for (final left in [true, false]) {
+        for (final (seed, sp, al) in common[left]!) {
+          // Loslassen ohne Druck: wohin rollt die Kugel?
+          final t0 = inlaneFeed(spec, left, sp, al, seed);
+          hold(t0, left, guidesOf(name));
+          t0.press(left: left, down: false);
+          var where = 'liegt nach 3 s noch';
+          for (var i = 0; i < 3 / dt; i++) {
+            t0.step(dt);
+            t0.events.clear();
+            final p = t0.ball;
+            if (p == null || t0.ballInLane || p.y > 16.3) {
+              where = 'ins Aus nach ${f2(i * dt)} s';
               break;
             }
-            final e = evs.where((e) => e.kind == PinballEventKind.saucer || e.kind == PinballEventKind.target).toList();
-            if (e.isNotEmpty) {
-              res = e.first.kind == PinballEventKind.saucer ? 'CORE' : targetAt(e.first.x, e.first.y);
-              break;
-            }
-            final p = t.ball;
-            if (p == null || t.ballInLane || p.y > 16.3) {
-              res = 'AUS';
-              break;
-            }
-            final v = b.body?.linearVelocity;
-            if (pressed && p.y < 12.5) wentUp = true;
-            if (wentUp && v != null && p.y > 13.8 && v.y > 0) break;
           }
-          win[res] = (win[res] ?? 0) + 1;
-          run = res == last ? run + 1 : 1;
-          last = res;
-          longest[res] = max(longest[res] ?? 0, run);
+          // Raster: nach dem Halt loslassen, nach d erneut drücken (0–1,4 s: die Kugel rollt vom Fuß erst langsam an)
+          final win = <String, int>{};
+          final longest = <String, int>{};
+          var last = '';
+          var run = 0;
+          for (var k = 0; k <= 280; k++) {
+            final d = k * 0.005;
+            final t = inlaneFeed(spec, left, sp, al, seed);
+            if (!hold(t, left, guidesOf(name)).held) {
+              win['kein Halt'] = (win['kein Halt'] ?? 0) + 1;
+              continue;
+            }
+            t.press(left: left, down: false);
+            var time = 0.0;
+            var pressed = false, released = false, wentUp = false;
+            var res = 'NICHTS';
+            for (var i = 0; i < (d + 4) / dt; i++) {
+              if (!pressed && time >= d) {
+                t.press(left: left, down: true);
+                pressed = true;
+              }
+              if (pressed && !released && time >= d + 0.35) {
+                t.press(left: left, down: false);
+                released = true;
+              }
+              t.step(dt);
+              time += dt;
+              final b = t.balls.first;
+              final evs = [...t.events];
+              t.events.clear();
+              if (b.ramp != null) {
+                res = rampCode[b.ramp!.spec.id]!;
+                break;
+              }
+              final e = evs.where((e) => e.kind == PinballEventKind.saucer || e.kind == PinballEventKind.target).toList();
+              if (e.isNotEmpty) {
+                res = e.first.kind == PinballEventKind.saucer ? 'CORE' : targetAt(e.first.x, e.first.y);
+                break;
+              }
+              final p = t.ball;
+              if (p == null || t.ballInLane || p.y > 16.3) {
+                res = 'AUS';
+                break;
+              }
+              final v = b.body?.linearVelocity;
+              if (pressed && p.y < 12.5) wentUp = true;
+              if (wentUp && v != null && p.y > 13.8 && v.y > 0) break;
+            }
+            win[res] = (win[res] ?? 0) + 1;
+            run = res == last ? run + 1 : 1;
+            last = res;
+            longest[res] = max(longest[res] ?? 0, run);
+          }
+          final e = win.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
+          print('HS|Schuss aus Halt $name ${left ? 'L' : 'R'} (Saat $seed): Loslassen ohne Druck → $where | ${e.map((x) => '${x.key} ${x.value * 5} ms (am Stück ${longest[x.key]! * 5})').join(', ')}');
+
         }
-        final e = win.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
-        print('HS|Schuss aus Halt $name ${left ? 'L' : 'R'} (Saat $seed): Loslassen ohne Druck → $where | ${e.map((x) => '${x.key} ${x.value * 5} ms (am Stück ${longest[x.key]! * 5})').join(', ')}');
       }
     }
   });
 
 
-  test('R12 gepaart: 800 Gassenstarts je Variante (Saaten 700+k, k 0–399)', () {
+  test('R13 gepaart: 800 Gassenstarts je Variante (Saaten 700+k, k 0–399), 12 s', () {
     String n3(double? v) => v == null ? '' : v.toStringAsFixed(3);
     for (final name in variantsR07.keys) {
       final spec = variant(name);
@@ -435,7 +444,7 @@ void main() {
           final rng = Random(700 + k);
           final speed = 1.5 + rng.nextDouble() * 3, along = rng.nextDouble() * 1.2;
           final t = inlaneFeed(spec, left, speed, along, k);
-          final r = hold(t, left, guidesOf(name));
+          final r = hold(t, left, guidesOf(name), seconds: 12);
           final iF = r.hits.indexWhere((h) => h.kind.startsWith('Flipper') || h.kind.startsWith('Fuß'));
           final before = iF < 0 ? r.hits : r.hits.sublist(0, iF);
           final inner = before.where((h) => h.kind == 'Innenwand').toList();
