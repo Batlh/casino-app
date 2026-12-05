@@ -39,15 +39,9 @@ String targetAt(double x, double y) {
 
 /// R07 = Kontrolle; R09B = Führung R09B; R10A/B = R09B plus neuer L_A-Endpfad. Basis R06 (R05B-K ohne B-Taschen, R_A tangential).
 final variantsR07 = <String, (List<WallSpec>, List<RampSpec>)>{
-  'R13A': (neonV10R13AGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
-  'R13A+DachO2': (neonV10R13AGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
-  'R13A+DachO3Oben02': (neonV10R13AGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
-  'R13A+DachO3Oben04': (neonV10R13AGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
-  'R13A+DachO3Unten02': (neonV10R13AGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
-  'R13A+DachO3Unten04': (neonV10R13AGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
-  'R13A+DachO4': (neonV10R13AGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
-  'R13A+DiagRev': (neonV10R13AGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
-  'R13A+DiagO2Fuell': (neonV10R13AGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
+  // R13A = Kontrolle, R13A+DachO4 = Arbeitsbasis (Nutzerfreigabe 05.12.2026)
+  'R13A': (neonV10ArbeitsbasisGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
+  'R13A+DachO4': (neonV10ArbeitsbasisGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
 };
 
 bool _isOldTrenner(WallSpec w) => w.points.length == 5 && w.points.first.x == 4.935 && w.points.first.y == 0.7 && w.points[1].y == 0.7;
@@ -65,7 +59,7 @@ bool _isOldSchutz(WallSpec w) => w.points.length == 11 && w.points.first.x == 5.
     'DachO3Oben04' => (neonV10DachG2G3Trenner, neonV10DachO3Oben04Schutz),
     'DachO3Unten02' => (neonV10DachG2G3Trenner, neonV10DachO3Unten02Schutz),
     'DachO3Unten04' => (neonV10DachG2G3Trenner, neonV10DachO3Unten04Schutz),
-    'DachO4' => (neonV10DachO4Zug, null),
+    'DachO4' => (neonV10ArbeitsbasisDach, null),
     'DiagRev' => (neonV10DiagTrennerRev, neonV10DiagSchutzRev),
     'DiagO2Fuell' => (neonV10DachG2G3Trenner, neonV10DiagO2Fuell),
     _ => null,

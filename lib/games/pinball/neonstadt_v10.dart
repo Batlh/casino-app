@@ -156,6 +156,11 @@ const neonV10DachO3Unten02Schutz = WallSpec([Pt(5.015, 0.685), Pt(5.474152, 0.60
 const neonV10DachO3Unten04Schutz = WallSpec([Pt(5.015, 0.685), Pt(5.460305, 0.623861)], bounce: 0.4);
 /// Dach-O4: Trenner und Dachkante als ein zusammenhängender Zug, ohne Trenner-Senkrechte x 5,015 (bounce 0,40 wie beide Teile).
 const neonV10DachO4Zug = WallSpec([Pt(5.015, 1.7), Pt(4.935, 1.7), Pt(4.935, 0.7), Pt(5.015, 0.685), Pt(5.488, 0.595)], bounce: 0.4);
+
+/// Arbeitsbasis auf dem Testzweig (Nutzerfreigabe 05.12.2026): Innenwände R13A, Rampen R11A, G2/G3-Dach O4.
+/// Der Dachzug ersetzt den alten Trennerblock; das alte Schutzdreieck entfällt.
+const neonV10ArbeitsbasisGuideWalls = neonV10R13AGuideWalls;
+const neonV10ArbeitsbasisDach = neonV10DachO4Zug;
 /// Diagnose: R13A-Geometrie, Trenner und Schutzdreieck in umgekehrter Punktreihenfolge (gleiche Kanten, andere Fixture-Reihenfolge).
 const neonV10DiagTrennerRev = WallSpec([Pt(4.935, 0.7), Pt(4.935, 1.7), Pt(5.015, 1.7), Pt(5.015, 0.7), Pt(4.935, 0.7)], bounce: 0.4);
 const neonV10DiagSchutzRev = WallSpec([Pt(5.015, 0.7), Pt(5.015, 1.7), Pt(5.021, 1.564), Pt(5.039, 1.428), Pt(5.068, 1.298), Pt(5.11, 1.167), Pt(5.163, 1.041), Pt(5.228, 0.92), Pt(5.303, 0.806), Pt(5.387, 0.7), Pt(5.015, 0.7)], bounce: 0.4);
