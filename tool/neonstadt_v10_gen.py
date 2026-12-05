@@ -351,6 +351,12 @@ def main():
             w('/// G2/G3-Dachkandidat (Cortana R13, unabhängig): Trennerblock und G3-Schutzdreieck mit Gefälle nach G2.')
             w(f'const neonV10DachG2G3Trenner = {wl(tr, 0.4, True)};')
             w(f'const neonV10DachG3Schutz = {wl(gd, 0.4, True)};')
+            # Dach-Nachtrag R13: O = offener Zug ohne Schienenkanten, B = geschlossen mit bounce 0,35
+            w('')
+            w('/// Dach-O (Cortana R13-Nachtrag): offener Zug (5,015/1,7) → (5,015/0,685) → (5,488/0,595), keine Kante auf der Skill-Schiene.')
+            w(f'const neonV10DachOSchutz = {wl([gd[-2], gd[0], gd[1]], 0.4, True)};')
+            w('/// Dach-B (Cortana R13-Nachtrag, Diagnose): bisheriges geschlossenes Schutzdreieck, bounce 0,35 wie die Schiene.')
+            w(f'const neonV10DachBSchutz = {wl(gd, 0.35, True)};')
     open(OUT, 'w').write('\n'.join(lines) + '\n')
     print('geschrieben', OUT, len(walls), 'Wände')
 

@@ -15,11 +15,33 @@ const base = neonstadtV10Table;
 /// R07 = Kontrolle; R09B = Führung R09B; R10A/B = R09B plus neuer L_A-Endpfad. Basis R06 (R05B-K ohne B-Taschen, R_A tangential).
 final variantsR07 = <String, (List<WallSpec>, List<RampSpec>)>{
   'R11A': (neonV10R09BGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
+  'R11A+Dach': (neonV10R09BGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
+  'R11A+DachO': (neonV10R09BGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
+  'R11A+DachB': (neonV10R09BGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
   'R13A': (neonV10R13AGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
-  'R13B': (neonV10R13BGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
-  'R13C': (neonV10R13CGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
-  'R12C-L': (neonV10R12CLGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
+  'R13A+DachO': (neonV10R13AGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
+  'R13A+DachB': (neonV10R13AGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
 };
+
+bool _isOldTrenner(WallSpec w) => w.points.length == 5 && w.points.first.x == 4.935 && w.points.first.y == 0.7 && w.points[1].y == 0.7;
+bool _isOldSchutz(WallSpec w) => w.points.length == 11 && w.points.first.x == 5.015 && w.points.first.y == 0.7 && w.points[1].x == 5.387;
+
+/// Dacharme: '+Dach' (R13-Kandidat), '+DachO' (offener Zug), '+DachB' (geschlossen, bounce 0,35).
+(WallSpec, WallSpec)? roofFor(String name) => name.endsWith('+DachO')
+    ? (neonV10DachG2G3Trenner, neonV10DachOSchutz)
+    : name.endsWith('+DachB')
+        ? (neonV10DachG2G3Trenner, neonV10DachBSchutz)
+        : name.endsWith('+Dach')
+            ? (neonV10DachG2G3Trenner, neonV10DachG3Schutz)
+            : null;
+
+WallSpec roofSwap(String name, WallSpec w) {
+  final r = roofFor(name);
+  if (r == null) return w;
+  if (_isOldTrenner(w)) return r.$1;
+  if (_isOldSchutz(w)) return r.$2;
+  return w;
+}
 const rampCode = {'links': 'L_A', 'links_innen': 'L_B', 'rechts_innen': 'R_B', 'rechts': 'R_A'};
 const targetNames = {
   'L1': Pt(1.830, 7.200),
@@ -56,7 +78,7 @@ TableSpec variant(String name) {
     theme: base.theme,
     walls: [
       for (final w in base.walls)
-        if (!neonV10R04BPockets.contains(w) && !neonV10GuideWalls.contains(w)) w,
+        if (!neonV10R04BPockets.contains(w) && !neonV10GuideWalls.contains(w)) roofSwap(name, w),
       ...pockets,
       ...guides,
     ],
@@ -434,13 +456,13 @@ void main() {
   });
 
 
-  test('R13 gepaart: 800 Gassenstarts je Variante (Saaten 700+k, k 0–399), 12 s', () {
+  test('Dach-Nachtrag: H7 gepaart (Saaten 700+k, k 0–39 je Seite), 12 s', () {
     String n3(double? v) => v == null ? '' : v.toStringAsFixed(3);
     for (final name in variantsR07.keys) {
       final spec = variant(name);
       for (final left in [true, false]) {
         final e = UpperEdge(left);
-        for (var k = 0; k < 400; k++) {
+        for (var k = 0; k < 40; k++) {
           final rng = Random(700 + k);
           final speed = 1.5 + rng.nextDouble() * 3, along = rng.nextDouble() * 1.2;
           final t = inlaneFeed(spec, left, speed, along, k);

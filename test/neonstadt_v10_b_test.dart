@@ -4,6 +4,7 @@
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:forge2d/forge2d.dart';
 import 'package:gluckspfennig/games/pinball/neonstadt_v10.dart';
 import 'package:gluckspfennig/games/pinball/pinball_layout.dart';
 import 'package:gluckspfennig/games/pinball/pinball_table.dart';
@@ -40,14 +41,108 @@ String targetAt(double x, double y) {
 final variantsR07 = <String, (List<WallSpec>, List<RampSpec>)>{
   'R11A': (neonV10R09BGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
   'R11A+Dach': (neonV10R09BGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
+  'R11A+DachO': (neonV10R09BGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
+  'R11A+DachB': (neonV10R09BGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
   'R13A': (neonV10R13AGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
-  'R13B': (neonV10R13BGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
-  'R13C': (neonV10R13CGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
-  'R12C-L': (neonV10R12CLGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
+  'R13A+DachO': (neonV10R13AGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
+  'R13A+DachB': (neonV10R13AGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
 };
 
 bool _isOldTrenner(WallSpec w) => w.points.length == 5 && w.points.first.x == 4.935 && w.points.first.y == 0.7 && w.points[1].y == 0.7;
 bool _isOldSchutz(WallSpec w) => w.points.length == 11 && w.points.first.x == 5.015 && w.points.first.y == 0.7 && w.points[1].x == 5.387;
+
+/// Dacharme: '+Dach' (R13-Kandidat), '+DachO' (offener Zug), '+DachB' (geschlossen, bounce 0,35).
+(WallSpec, WallSpec)? roofFor(String name) => name.endsWith('+DachO')
+    ? (neonV10DachG2G3Trenner, neonV10DachOSchutz)
+    : name.endsWith('+DachB')
+        ? (neonV10DachG2G3Trenner, neonV10DachBSchutz)
+        : name.endsWith('+Dach')
+            ? (neonV10DachG2G3Trenner, neonV10DachG3Schutz)
+            : null;
+
+WallSpec roofSwap(String name, WallSpec w) {
+  final r = roofFor(name);
+  if (r == null) return w;
+  if (_isOldTrenner(w)) return r.$1;
+  if (_isOldSchutz(w)) return r.$2;
+  return w;
+}
+
+/// Kontaktprotokoll der Dachzone (x 4,85–5,75, y < 1,8): Kanten je Schritt, Doppelkontakte.
+class RoofLog {
+  final _step = <(Fixture, double, double, double, double)>[];
+  final counts = <String, int>{};
+  final doubles = <String, int>{};
+  final events = <String>[];
+  var doubleSteps = 0, roofSteps = 0;
+  String _last = '';
+  bool record = false;
+
+  static String _key(double ax, double ay, double bx, double by, double b) {
+    final s1 = '(${ax.toStringAsFixed(3)}, ${ay.toStringAsFixed(3)})', s2 = '(${bx.toStringAsFixed(3)}, ${by.toStringAsFixed(3)})';
+    return '${s1.compareTo(s2) < 0 ? '$s1–$s2' : '$s2–$s1'} bounce ${b.toStringAsFixed(2)}';
+  }
+
+  void onContact(PinballTable t, Contact c, ContactImpulse imp) {
+    final Fixture edge, other;
+    if (c.fixtureA.shape is EdgeShape) {
+      edge = c.fixtureA;
+      other = c.fixtureB;
+    } else if (c.fixtureB.shape is EdgeShape) {
+      edge = c.fixtureB;
+      other = c.fixtureA;
+    } else {
+      return;
+    }
+    if (other.body.bodyType != BodyType.dynamic || other.shape is! CircleShape) return;
+    final e = edge.shape as EdgeShape;
+    final v1 = e.vertex1, v2 = e.vertex2;
+    if (min(v1.x, v2.x) < 4.85 || max(v1.x, v2.x) > 5.75 || min(v1.y, v2.y) > 1.8) return;
+    if (_step.any((q) => identical(q.$1, edge))) return;
+    _step.add((edge, v1.x, v1.y, v2.x, v2.y));
+  }
+
+  void endStep(PinballTable t, double time) {
+    final keys = [for (final q in _step) _key(q.$2, q.$3, q.$4, q.$5, q.$1.restitution)];
+    for (final k in keys) {
+      counts[k] = (counts[k] ?? 0) + 1;
+    }
+    // Doppelkontakt: zwei verschiedene Kanten, nahezu kollinear (< 8°) und deckungsgleich (< 0,01)
+    var dbl = false;
+    for (var i = 0; i < _step.length; i++) {
+      for (var j = i + 1; j < _step.length; j++) {
+        final a = _step[i], b = _step[j];
+        final ax = a.$4 - a.$2, ay = a.$5 - a.$3, bx = b.$4 - b.$2, by = b.$5 - b.$3;
+        final la = sqrt(ax * ax + ay * ay), lb = sqrt(bx * bx + by * by);
+        if (la == 0 || lb == 0) continue;
+        final sinA = (ax * by - ay * bx).abs() / (la * lb);
+        final mx = (b.$2 + b.$4) / 2, my = (b.$3 + b.$5) / 2;
+        final dist = ((mx - a.$2) * ay - (my - a.$3) * ax).abs() / la;
+        if (sinA < 0.14 && dist < 0.01) {
+          dbl = true;
+          final k = '${keys[i]}  +  ${keys[j]}';
+          doubles[k] = (doubles[k] ?? 0) + 1;
+        }
+      }
+    }
+    if (dbl) doubleSteps++;
+    if (_step.any((q) => max(q.$3, q.$5) <= 0.701 && min(q.$2, q.$4) >= 4.93 && max(q.$2, q.$4) <= 5.49)) roofSteps++;
+    if (record) {
+      final now = keys.join(' | ');
+      if (now != _last) {
+        final p = t.ball;
+        events.add('${time.toStringAsFixed(3)}|${p == null ? '' : '${p.x.toStringAsFixed(3)}|${p.y.toStringAsFixed(3)}'}|${t.ballSpeed.toStringAsFixed(3)}|${now.isEmpty ? 'frei' : now}${dbl ? ' | DOPPELT' : ''}');
+        _last = now;
+      }
+    }
+    _step.clear();
+  }
+
+  String summary() => 'Doppelkontakt-Schritte $doubleSteps, Dachkontakt-Schritte $roofSteps; Kanten: ${(counts.entries.toList()..sort((a, b) => b.value.compareTo(a.value))).map((e) => '${e.key}: ${e.value}').join('; ')}'
+      '${doubles.isEmpty ? '' : ' || Doppelt: ${doubles.entries.map((e) => '${e.key}: ${e.value}').join('; ')}'}';
+}
+
+RoofLog? roofLog;
 
 TableSpec variant(String name) {
   final (guides, extra) = variantsR07[name]!;
@@ -59,14 +154,7 @@ TableSpec variant(String name) {
     theme: base.theme,
     walls: [
       for (final w in base.walls)
-        if (!neonV10R04BPockets.contains(w) && !neonV10GuideWalls.contains(w))
-          !name.endsWith('+Dach')
-              ? w
-              : _isOldTrenner(w)
-                  ? neonV10DachG2G3Trenner
-                  : _isOldSchutz(w)
-                      ? neonV10DachG3Schutz
-                      : w,
+        if (!neonV10R04BPockets.contains(w) && !neonV10GuideWalls.contains(w)) roofSwap(name, w),
       ...pockets,
       ...guides,
     ],
@@ -476,14 +564,16 @@ void main() {
   });
 
 
-  test('G2/G3-Altfehler: Start 1933, R11A gegen R11A+Dach', () {
-   for (final vname in ['R11A', 'R11A+Dach']) {
+  test('G2/G3-Altfehler: Start 1933, alle Dacharme', () {
+   PinballTable.debugContact = (t, c, i) => roofLog?.onContact(t, c, i);
+   for (final vname in variantsR07.keys) {
+    roofLog = RoofLog()..record = true;
     final spec = variant(vname);
     var replaced = 0;
     for (final w in spec.walls) {
-      if (identical(w, neonV10DachG2G3Trenner) || identical(w, neonV10DachG3Schutz)) replaced++;
+      if (identical(w, neonV10DachG2G3Trenner) || identical(w, neonV10DachG3Schutz) || identical(w, neonV10DachOSchutz) || identical(w, neonV10DachBSchutz)) replaced++;
     }
-    print('G23|$vname: ersetzte Dachwände $replaced, alte Trenner ${spec.walls.where(_isOldTrenner).length}, alte Schutz ${spec.walls.where(_isOldSchutz).length}');
+    print('G23|$vname: ersetzte Dachwände $replaced (${spec.walls.where((w) => identical(w, neonV10DachOSchutz)).isNotEmpty ? 'Schutz offen' : spec.walls.where((w) => identical(w, neonV10DachBSchutz)).isNotEmpty ? 'Schutz bounce 0,35' : spec.walls.where((w) => identical(w, neonV10DachG3Schutz)).isNotEmpty ? 'Schutz R13' : 'alt'}), alte Trenner ${spec.walls.where(_isOldTrenner).length}, alte Schutz ${spec.walls.where(_isOldSchutz).length}');
     final trial = 1933;
     final rng = Random(trial);
     final t = PinballTable(rng: rng, spec: spec);
@@ -515,6 +605,7 @@ void main() {
       t.rightPressed = hold > 0 && !left;
       t.step(dt);
       time += dt;
+      roofLog!.endStep(t, time);
       final evs = t.events.map((e) => e.kind.name).toSet().join('+');
       t.events.clear();
       final b = t.balls.first.body;
@@ -539,16 +630,25 @@ void main() {
     for (final o in out) {
       print('G23T|$vname|$o');
     }
+    for (final e in roofLog!.events) {
+      print('G23K|$vname|$e');
+    }
+    print('G23S|$vname|${roofLog!.summary()}');
    }
+   PinballTable.debugContact = null;
+   roofLog = null;
   });
 
-  test('Dach: 2400 Starts gepaart R11A gegen R11A+Dach', () {
-    for (final name in ['R11A', 'R11A+Dach']) {
+  test('Dach: 2400 Starts gepaart, alle Dacharme', () {
+    PinballTable.debugContact = (t, c, i) => roofLog?.onContact(t, c, i);
+    for (final name in variantsR07.keys) {
+      roofLog = RoofLog();
       final spec = variant(name);
       var stuck = 0, escaped = 0, drains = 0, withRide = 0;
       final first = <String, int>{}, follow = <String, int>{};
       final stuckAt = <String>[];
       for (var trial = 0; trial < 2400; trial++) {
+        final d0 = roofLog!.doubleSteps, r0 = roofLog!.roofSteps;
         final rng = Random(trial);
         final t = PinballTable(rng: rng, spec: spec);
         t.charge = 0.2 + rng.nextDouble() * 0.8;
@@ -556,6 +656,7 @@ void main() {
         if (trial.isOdd) {
           for (var i = 0; i < 30; i++) {
             t.step(dt);
+            roofLog!.endStep(t, 0);
           }
           var x = 0.0, y = 0.0;
           do {
@@ -581,6 +682,7 @@ void main() {
           t.leftPressed = hold > 0 && left;
           t.rightPressed = hold > 0 && !left;
           t.step(dt);
+          roofLog!.endStep(t, 0);
           for (final e in t.events) {
             if (e.kind == PinballEventKind.lane && e.y < 2.5) gl.add(e.x < 4.275 ? 'G1' : e.x < 4.975 ? 'G2' : 'G3');
           }
@@ -620,17 +722,23 @@ void main() {
           }
         }
         if (rides > 0) withRide++;
-        print('Z|$name|$trial|$end|$rides|${gl.join('')}');
+        print('Z|$name|$trial|$end|$rides|${gl.join('')}|${roofLog!.doubleSteps - d0}|${roofLog!.roofSteps - r0}');
       }
       String fmt(Map<String, int> m) => ['L_A', 'L_B', 'R_B', 'R_A'].map((k) => '$k ${m[k] ?? 0}').join(', ');
+      print('VS|2400 $name|${roofLog!.summary()}');
       print('VB|2400 Starts $name: Hänger $stuck, raus $escaped, verloren $drains, Starts mit Rampenfahrt $withRide | Erstfang: ${fmt(first)} | Folgefahrten: ${fmt(follow)} | Hängerorte: ${stuckAt.join('; ')}');
     }
+    PinballTable.debugContact = null;
+    roofLog = null;
   });
 
   test('Dach: Abschussreihe 0,20–1,00 ohne Flipper, Skillgassen', () {
-    for (final name in ['R11A', 'R11A+Dach']) {
+    PinballTable.debugContact = (t, c, i) => roofLog?.onContact(t, c, i);
+    for (final name in variantsR07.keys) {
+      roofLog = RoofLog();
       final spec = variant(name);
       for (var c = 20; c <= 100; c++) {
+        final d0 = roofLog!.doubleSteps;
         final t = PinballTable(rng: Random(c), spec: spec);
         t.charge = c / 100;
         t.launch();
@@ -639,6 +747,7 @@ void main() {
         var slow = 0.0, minY = 99.0, roof = 0.0;
         for (var i = 0; i < 8 / dt; i++) {
           t.step(dt);
+          roofLog!.endStep(t, 0);
           for (final e in t.events) {
             if (e.kind == PinballEventKind.lane && e.y < 2.5) gl.add(e.x < 4.275 ? 'G1' : e.x < 4.975 ? 'G2' : 'G3');
           }
@@ -662,9 +771,12 @@ void main() {
             break;
           }
         }
-        print('PL|$name|${f2(c / 100)}|${gl.join('')}|min y ${f2(minY)}|Dachzone ${f2(roof)} s|$end');
+        print('PL|$name|${f2(c / 100)}|${gl.join('')}|min y ${f2(minY)}|Dachzone ${f2(roof)} s|$end|doppelt ${roofLog!.doubleSteps - d0}');
       }
+      print('PS|$name|${roofLog!.summary()}');
     }
+    PinballTable.debugContact = null;
+    roofLog = null;
   });
 
 }

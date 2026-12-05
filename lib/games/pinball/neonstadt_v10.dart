@@ -139,3 +139,8 @@ const neonV10R13CGuideWalls = [WallSpec([Pt(0.768, 12.656), Pt(0.783, 12.806), P
 /// G2/G3-Dachkandidat (Cortana R13, unabhängig): Trennerblock und G3-Schutzdreieck mit Gefälle nach G2.
 const neonV10DachG2G3Trenner = WallSpec([Pt(4.935, 0.700), Pt(5.015, 0.685), Pt(5.015, 1.700), Pt(4.935, 1.700), Pt(4.935, 0.700)], bounce: 0.4);
 const neonV10DachG3Schutz = WallSpec([Pt(5.015, 0.685), Pt(5.488, 0.595), Pt(5.393, 0.694), Pt(5.387, 0.700), Pt(5.303, 0.806), Pt(5.228, 0.920), Pt(5.163, 1.041), Pt(5.110, 1.167), Pt(5.068, 1.298), Pt(5.039, 1.428), Pt(5.021, 1.564), Pt(5.015, 1.700), Pt(5.015, 0.685)], bounce: 0.4);
+
+/// Dach-O (Cortana R13-Nachtrag): offener Zug (5,015/1,7) → (5,015/0,685) → (5,488/0,595), keine Kante auf der Skill-Schiene.
+const neonV10DachOSchutz = WallSpec([Pt(5.015, 1.700), Pt(5.015, 0.685), Pt(5.488, 0.595)], bounce: 0.4);
+/// Dach-B (Cortana R13-Nachtrag, Diagnose): bisheriges geschlossenes Schutzdreieck, bounce 0,35 wie die Schiene.
+const neonV10DachBSchutz = WallSpec([Pt(5.015, 0.685), Pt(5.488, 0.595), Pt(5.393, 0.694), Pt(5.387, 0.700), Pt(5.303, 0.806), Pt(5.228, 0.920), Pt(5.163, 1.041), Pt(5.110, 1.167), Pt(5.068, 1.298), Pt(5.039, 1.428), Pt(5.021, 1.564), Pt(5.015, 1.700), Pt(5.015, 0.685)]);
