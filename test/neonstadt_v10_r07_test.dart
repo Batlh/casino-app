@@ -14,8 +14,10 @@ const dt = 1 / 120;
 const base = neonstadtV10Table;
 /// R07 = Kontrolle; R09B = Führung R09B; R10A/B = R09B plus neuer L_A-Endpfad. Basis R06 (R05B-K ohne B-Taschen, R_A tangential).
 final variantsR07 = <String, (List<WallSpec>, List<RampSpec>)>{
-  'R10A': (neonV10R09BGuideWalls, const [neonV10R10ARampLA]),
   'R11A': (neonV10R09BGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
+  'R12A': (neonV10R12AGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
+  'R12B': (neonV10R12BGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
+  'R12C': (neonV10R12CGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
 };
 const rampCode = {'links': 'L_A', 'links_innen': 'L_B', 'rechts_innen': 'R_B', 'rechts': 'R_A'};
 const targetNames = {
@@ -270,57 +272,25 @@ void main() {
   setUpAll(() => PinballTable.debugContact = (t, c, i) => current?.onContact(t, c, i));
   tearDownAll(() => PinballTable.debugContact = null);
 
-  test('R07 Halten aus der Rücklaufgasse (40 je Seite, Saaten wie R04–R06)', () {
+  test('R12 Halten nach echter Rampenfahrt, Austritt 2,5/3,0/3,5', () {
     for (final name in variantsR07.keys) {
-      final spec = variant(name);
-      for (final left in [true, false]) {
-        var held = 0, upper = 0;
-        final bands = <String, List<int>>{};
-        final fam = <String, List<double>>{};
-        final innerCnt = <String, List<int>>{};
-        for (var k = 0; k < 40; k++) {
-          final rng = Random(700 + k);
-          final speed = 1.5 + rng.nextDouble() * 3, along = rng.nextDouble() * 1.2;
-          final t = inlaneFeed(spec, left, speed, along, k);
-          final r = hold(t, left, guidesOf(name));
-          if (r.held) held++;
-          if (r.upperFirst) upper++;
-          final band = r.arrival < 3.5 ? '<3,5' : (r.arrival < 5 ? '3,5–5' : (r.arrival < 7 ? '5–7' : '≥7'));
-          bands.putIfAbsent(band, () => [0, 0]);
-          bands[band]![1]++;
-          if (r.held) bands[band]![0]++;
-          final key = '$band ${r.held ? 'gehalten' : 'verloren'}';
-          if (r.vxLastGuide != null) fam.putIfAbsent(key, () => []).add(r.vxLastGuide!);
-          innerCnt.putIfAbsent(key, () => [0, 0]);
-          innerCnt[key]![1]++;
-          if (r.inner) innerCnt[key]![0]++;
-          const lx = 1.15, ly = 11.4, len = 4.215;
-          const ux = (2.994462 - lx) / len, uy = (15.19 - ly) / len;
-          final inj = 'x ${(left ? lx + ux * along : 9.25 - lx - ux * along).toStringAsFixed(6)} y ${(ly + uy * along).toStringAsFixed(6)} '
-              'vx ${((left ? ux : -ux) * speed).toStringAsFixed(6)} vy ${(uy * speed).toStringAsFixed(6)}';
-          print('H7|$name|${left ? 'L' : 'R'}|$k|Start ${f2(speed)}/${f2(along)} [$inj]|Ankunft ${f2(r.arrival)} an ${r.firstFlipper}|${r.outcome}|Erster Flipperkontakt: ${r.firstDetail}|${r.path}|${r.log.join(' ; ')}');
-        }
-        double med(List<double> v) => (v..sort())[v.length ~/ 2];
-        print('HS|Halten $name ${left ? 'L' : 'R'}: $held von 40 | erster Flipperkontakt an oberer Kante: $upper | nach Ankunftstempo: ${bands.entries.map((e) => '${e.key}: ${e.value[0]}/${e.value[1]}').join(', ')}'
-            ' | |vx| vor letzter Führung (Median): ${fam.entries.map((e) => '${e.key} ${f2(med(e.value))}').join(', ')}'
-            ' | mit Innenwand: ${innerCnt.entries.map((e) => '${e.key} ${e.value[0]}/${e.value[1]}').join(', ')}');
-      }
-    }
-  });
-
-  test('R07 Halten nach echter Rampenfahrt', () {
-    for (final name in variantsR07.keys) {
-      final spec = variant(name);
-      for (final r in spec.ramps) {
-        final left = r.id == 'links' || r.id == 'links_innen';
+      final base0 = variant(name);
+      for (final r0 in base0.ramps) {
+        final left = r0.id == 'links' || r0.id == 'links_innen';
         final parts = <String>[];
         var held = 0;
-        for (final entry in [11.0, 12.0, 13.0]) {
+        for (final ex in [2.5, 3.0, 3.5]) {
+          final v0 = sqrt(r0.vx * r0.vx + r0.vy * r0.vy);
+          final r = RampSpec(r0.id, r0.a, r0.b, r0.dx, r0.dy, r0.path, r0.vx / v0 * ex, r0.vy / v0 * ex,
+              points: r0.points, minSpeed: r0.minSpeed, name: r0.name);
+          final spec = TableSpec(id: base0.id, name: base0.name, blurb: base0.blurb, theme: base0.theme, walls: base0.walls,
+              flippers: base0.flippers, bumpers: base0.bumpers, slings: base0.slings, lanes: base0.lanes, targets: base0.targets,
+              saucers: base0.saucers, ramps: [for (final x in base0.ramps) x.id == r.id ? r : x], missions: base0.missions,
+              locksForMultiball: 99);
           final t = PinballTable(rng: Random(4), spec: spec);
           final mx = (r.a.x + r.b.x) / 2, my = (r.a.y + r.b.y) / 2;
           final d = sqrt(r.dx * r.dx + r.dy * r.dy);
-          t.debugPlaceBall(mx - r.dx / d * 0.3, my - r.dy / d * 0.3, r.dx / d * entry, r.dy / d * entry);
-          // fahren lassen bis zur Ausfahrt
+          t.debugPlaceBall(mx - r.dx / d * 0.3, my - r.dy / d * 0.3, r.dx / d * 12, r.dy / d * 12);
           var rode = false;
           for (var i = 0; i < 6 / dt; i++) {
             t.step(dt);
@@ -329,17 +299,18 @@ void main() {
             if (rode && t.balls.first.ramp == null) break;
           }
           if (!rode) {
-            parts.add('${f2(entry)}: kein Fang');
+            parts.add('${f2(ex)}: kein Fang');
             continue;
           }
           final res = hold(t, left, guidesOf(name));
           if (res.held) held++;
-          parts.add('${f2(entry)}: Ankunft ${f2(res.arrival)} an ${res.firstFlipper}, ${res.outcome} [${res.log.take(4).join(' ; ')}]');
+          parts.add('${f2(ex)}: Ankunft ${f2(res.arrival)}, ${res.outcome}');
         }
-        print('HS|Rampe $name ${rampCode[r.id]} → ${left ? 'L' : 'R'}: $held von 3 | ${parts.join(' || ')}');
+        print('HS|Rampe $name ${rampCode[r0.id]} → ${left ? 'L' : 'R'}: $held von 3 | ${parts.join(' || ')}');
       }
     }
   });
+
 
   test('R07 Halten nach Tempo und Startversatz', () {
     for (final name in variantsR07.keys) {
@@ -454,50 +425,33 @@ void main() {
   });
 
 
-  test('R12-Export: Gassenstarts R11A mit Kontakten (400 je Seite)', () {
-    final spec = variant('R11A');
-    String n4(double? v) => v == null ? '' : v.toStringAsFixed(4);
-    print('CSV12|seite;saat;start_tempo;start_versatz;x0;y0;vx0;vy0;ankunft;band;ergebnis;kontakte_bis_flipper;innenwand;'
-        'erste_fuehrung_t;erste_fuehrung_x;erste_fuehrung_y;erste_fuehrung_vx_vor;erste_fuehrung_vy_vor;erste_fuehrung_vx_nach;erste_fuehrung_vy_nach;'
-        'innenwand_t;innenwand_x;innenwand_y;innenwand_vx_vor;innenwand_vy_vor;innenwand_vx_nach;innenwand_vy_nach;'
-        'letzte_fuehrung_t;letzte_fuehrung_x;letzte_fuehrung_y;letzte_fuehrung_vx_vor;letzte_fuehrung_vy_vor;letzte_fuehrung_vx_nach;letzte_fuehrung_vy_nach;'
-        'flipper_t;flipper_x;flipper_y;flipper_vx;flipper_vy;flipper_omega;flipper_s;flipper_tang;flipper_norm;flipper_alpha;flipper_vx_nach;flipper_vy_nach;'
-        'zweiter_flipper_s;zweiter_flipper_tang;zweiter_flipper_norm');
-    for (final left in [true, false]) {
-      final e = UpperEdge(left);
-      for (var k = 0; k < 400; k++) {
-        final rng = Random(700 + k);
-        final speed = 1.5 + rng.nextDouble() * 3, along = rng.nextDouble() * 1.2;
-        const lx = 1.15, ly = 11.4, len = 4.215;
-        const ux = (2.994462 - lx) / len, uy = (15.19 - ly) / len;
-        final x0 = left ? lx + ux * along : 9.25 - lx - ux * along, y0 = ly + uy * along;
-        final vx0 = (left ? ux : -ux) * speed, vy0 = uy * speed;
-        final t = inlaneFeed(spec, left, speed, along, k);
-        final r = hold(t, left, guidesOf('R11A'));
-        final iF = r.hits.indexWhere((h) => h.kind.startsWith('Flipper') || h.kind.startsWith('Fuß'));
-        final before = iF < 0 ? r.hits : r.hits.sublist(0, iF);
-        final guides = before.where((h) => h.kind == 'Führung').toList();
-        final inner = before.where((h) => h.kind == 'Innenwand').toList();
-        final flips = r.hits.where((h) => h.kind.startsWith('Flipper')).toList();
-        String hitCols(Hit? h) => h == null
-            ? ';;;;;;'
-            : '${n4(h.time)};${n4(h.px)};${n4(h.py)};${n4(h.vx)};${n4(h.vy)};${n4(h.ax)};${n4(h.ay)}';
-        String flipCols(Hit? h) {
-          if (h == null) return ';;;;;;;;;;;';
-          final tg = h.vx * e.tx + h.vy * e.ty, nn = -(h.vx * e.nx + h.vy * e.ny);
-          final sAl = (h.px - e.ax) * e.tx + (h.py - e.ay) * e.ty;
-          return '${n4(h.time)};${n4(h.px)};${n4(h.py)};${n4(h.vx)};${n4(h.vy)};${n4(h.omega)};${n4(sAl)};${n4(tg)};${n4(nn)};${n4(atan2(nn, tg) * 180 / pi)};${n4(h.ax)};${n4(h.ay)}';
+  test('R12 gepaart: 800 Gassenstarts je Variante (Saaten 700+k, k 0–399)', () {
+    String n3(double? v) => v == null ? '' : v.toStringAsFixed(3);
+    for (final name in variantsR07.keys) {
+      final spec = variant(name);
+      for (final left in [true, false]) {
+        final e = UpperEdge(left);
+        for (var k = 0; k < 400; k++) {
+          final rng = Random(700 + k);
+          final speed = 1.5 + rng.nextDouble() * 3, along = rng.nextDouble() * 1.2;
+          final t = inlaneFeed(spec, left, speed, along, k);
+          final r = hold(t, left, guidesOf(name));
+          final iF = r.hits.indexWhere((h) => h.kind.startsWith('Flipper') || h.kind.startsWith('Fuß'));
+          final before = iF < 0 ? r.hits : r.hits.sublist(0, iF);
+          final inner = before.where((h) => h.kind == 'Innenwand').toList();
+          final guides = before.where((h) => h.kind == 'Führung').toList();
+          final f = r.hits.where((h) => h.kind.startsWith('Flipper')).toList();
+          final h = f.isEmpty ? null : f.first;
+          final tg = h == null ? null : h.vx * e.tx + h.vy * e.ty;
+          final nn = h == null ? null : -(h.vx * e.nx + h.vy * e.ny);
+          final sg = left ? 1.0 : -1.0;
+          final lg = guides.isEmpty ? null : guides.last;
+          print('P12|$name|${left ? 'L' : 'R'}|$k|${r.held ? 'H' : '-'}|${n3(r.arrival)}|${r.held ? n3(r.heldAt) : ''}|'
+              '${inner.isEmpty ? 'nein' : 'ja'}|${inner.isEmpty ? '' : n3(inner.first.py)}|${inner.isEmpty ? '' : n3(inner.last.py)}|'
+              '${inner.isEmpty ? '' : n3(inner.first.vx * sg)}|${inner.isEmpty ? '' : n3(inner.first.vy)}|'
+              '${inner.isEmpty || inner.first.ax == null ? '' : n3(inner.first.ax! * sg)}|${inner.isEmpty || inner.first.ay == null ? '' : n3(inner.first.ay)}|'
+              '${lg == null ? '' : n3(lg.vx * sg)}|${lg == null || lg.ax == null ? '' : n3(lg.ax! * sg)}|${n3(tg)}|${n3(nn)}|${r.outcome}');
         }
-        String flip2(Hit? h) {
-          if (h == null) return ';;';
-          final tg = h.vx * e.tx + h.vy * e.ty, nn = -(h.vx * e.nx + h.vy * e.ny);
-          return '${n4((h.px - e.ax) * e.tx + (h.py - e.ay) * e.ty)};${n4(tg)};${n4(nn)}';
-        }
-        final band = r.arrival < 3.5 ? '<3,5' : (r.arrival < 5 ? '3,5–5' : (r.arrival < 7 ? '5–7' : '≥7'));
-        print('CSV12|${left ? 'L' : 'R'};$k;${n4(speed)};${n4(along)};${x0.toStringAsFixed(6)};${y0.toStringAsFixed(6)};${vx0.toStringAsFixed(6)};${vy0.toStringAsFixed(6)};'
-            '${n4(r.arrival)};$band;${r.held ? 'Halt' : r.outcome};${before.length};${inner.isEmpty ? 'nein' : 'ja'};'
-            '${hitCols(guides.isEmpty ? null : guides.first)};${hitCols(inner.isEmpty ? null : inner.first)};${hitCols(guides.isEmpty ? null : guides.last)};'
-            '${flipCols(flips.isEmpty ? null : flips.first)};${flip2(flips.length > 1 ? flips[1] : null)}');
       }
     }
   });

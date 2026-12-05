@@ -312,6 +312,19 @@ def main():
         w('')
         w(f'/// {label}: lokale Außenführung +0,09 (Cortana R09), Endbogen und Innenwand wie R07.')
         w(f'const neonV10{label}GuideWalls = [' + ', '.join(r09) + '];')
+        if label == 'R09B':
+            g12 = json.load(open(os.path.join(ROOT, 'tool', 'data', 'neonstadt_v10_r12_walls.json')))
+            for k12 in ('R12A', 'R12B', 'R12C'):
+                lw = [tuple(q[:2]) for q in g12['variants'][k12]['left_wall_raw_xy']]
+                rw = [(9.25 - x, y) for x, y in lw]
+                lr, rr_ = rdp(lw, 0.006), rdp(rw, 0.006)
+                ref = [tuple(q) for q in g12['variants'][k12]['left_wall_rdp_exact_xy']]
+                same = len(ref) == len(lr) and all(abs(a[0]-b[0]) < 1e-9 and abs(a[1]-b[1]) < 1e-9 for a, b in zip(ref, lr))
+                print(k12, 'RDP-Punkte', len(lr), 'gleich Cortana' if same else 'ABWEICHUNG zu Cortana')
+                r12 = r09[:2] + [wl(lr, 0.35, True), wl(rr_, 0.35, True)]
+                w('')
+                w(f'/// {k12}: Gassen-Innenwand lokal eingeschoben (Cortana R12), Führung R09B, sonst R11A.')
+                w(f'const neonV10{k12}GuideWalls = [' + ', '.join(r12) + '];')
     open(OUT, 'w').write('\n'.join(lines) + '\n')
     print('geschrieben', OUT, len(walls), 'Wände')
 

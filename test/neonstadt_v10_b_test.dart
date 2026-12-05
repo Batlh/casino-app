@@ -38,8 +38,10 @@ String targetAt(double x, double y) {
 
 /// R07 = Kontrolle; R09B = Führung R09B; R10A/B = R09B plus neuer L_A-Endpfad. Basis R06 (R05B-K ohne B-Taschen, R_A tangential).
 final variantsR07 = <String, (List<WallSpec>, List<RampSpec>)>{
-  'R10A': (neonV10R09BGuideWalls, const [neonV10R10ARampLA]),
   'R11A': (neonV10R09BGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
+  'R12A': (neonV10R12AGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
+  'R12B': (neonV10R12BGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
+  'R12C': (neonV10R12CGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
 };
 
 TableSpec variant(String name) {
@@ -462,80 +464,62 @@ void main() {
   });
 
 
-  test('R11A: 2400 Starts gepaart, Erstfang und Folgefahrten je Rampe', () {
-    for (final name in variantsR07.keys) {
-      final spec = variant(name);
-      var stuck = 0, escaped = 0, drains = 0, withRide = 0;
-      final first = <String, int>{}, follow = <String, int>{};
-      final stuckAt = <String>[];
-      for (var trial = 0; trial < 2400; trial++) {
-        final rng = Random(trial);
-        final t = PinballTable(rng: rng, spec: spec);
-        t.charge = 0.2 + rng.nextDouble() * 0.8;
-        t.launch();
-        if (trial.isOdd) {
-          for (var i = 0; i < 30; i++) {
-            t.step(dt);
-          }
-          var x = 0.0, y = 0.0;
-          do {
-            x = 1.2 + rng.nextDouble() * 6.8;
-            y = 5 + rng.nextDouble() * 4;
-          } while ((x - 4.625) * (x - 4.625) + (y - 5.62) * (y - 5.62) < 0.8 * 0.8);
-          t.debugPlaceBall(x, y, (rng.nextDouble() - 0.5) * 6, 0);
-        }
-        final mode = trial % 3;
-        var hold = 0.0, left = true, slow = 0.0;
-        var rides = 0;
-        String? riding;
-        for (var i = 0; i < 12 / dt && !t.gameOver; i++) {
-          final p = t.ball;
-          if (p == null) break;
-          if (mode != 0 && p.y > 14.2 && p.x > 2.2 && p.x < 7.0 && hold <= 0) {
-            hold = mode == 1 ? 0.14 : 0.3;
-            left = p.x < 4.625;
-          }
-          hold -= dt;
-          t.leftPressed = hold > 0 && left;
-          t.rightPressed = hold > 0 && !left;
-          t.step(dt);
-          t.events.clear();
-          // Fang = Beginn einer Rampenfahrt
-          final cur = t.balls.isEmpty ? null : t.balls.first.ramp?.spec.id;
-          if (cur != null && riding == null) {
-            final code = rampCode[cur]!;
-            if (rides == 0) {
-              first[code] = (first[code] ?? 0) + 1;
-            } else {
-              follow[code] = (follow[code] ?? 0) + 1;
-            }
-            rides++;
-          }
-          riding = cur;
-          if (t.ballInLane) {
-            drains++;
-            break;
-          }
-          for (final b in t.balls) {
-            final bp = b.pos;
-            if (b.body != null && (bp.x < -0.1 || bp.x > PinballTable.width + 0.1 || bp.y < -0.1)) escaped++;
-          }
-          final body = t.balls.first.body;
-          if (body != null && t.ballSpeed < 0.25 && !t.leftPressed && !t.rightPressed && body.position.x < PinballTable.fieldRight) {
-            slow += dt;
-          } else {
-            slow = 0;
-          }
-          if (slow > 1.5) {
-            stuck++;
-            stuckAt.add('Start $trial (Modus $mode): (${f2(p.x)}, ${f2(p.y)}), Fahrten bis dahin $rides');
-            break;
-          }
-        }
-        if (rides > 0) withRide++;
+  test('G2/G3-Altfehler: Start 1933 reproduzieren (R11A)', () {
+    final spec = variant('R11A');
+    final trial = 1933;
+    final rng = Random(trial);
+    final t = PinballTable(rng: rng, spec: spec);
+    t.charge = 0.2 + rng.nextDouble() * 0.8;
+    final charge = t.charge;
+    t.launch();
+    for (var i = 0; i < 30; i++) {
+      t.step(dt);
+    }
+    var x = 0.0, y = 0.0;
+    do {
+      x = 1.2 + rng.nextDouble() * 6.8;
+      y = 5 + rng.nextDouble() * 4;
+    } while ((x - 4.625) * (x - 4.625) + (y - 5.62) * (y - 5.62) < 0.8 * 0.8);
+    final vx0 = (rng.nextDouble() - 0.5) * 6;
+    t.debugPlaceBall(x, y, vx0, 0);
+    print('G23|Start 1933: Abschussstärke ${charge.toStringAsFixed(6)}, nach 30 Schritten gesetzt auf (${x.toStringAsFixed(6)}, ${y.toStringAsFixed(6)}) v (${vx0.toStringAsFixed(6)}, 0), Modus 1 (Flipper 0,14 s bei y > 14,2)');
+    var hold = 0.0, left = true, slow = 0.0, time = 0.0;
+    final out = <String>[];
+    for (var i = 0; i < 12 / dt; i++) {
+      final p = t.ball;
+      if (p == null) break;
+      if (p.y > 14.2 && p.x > 2.2 && p.x < 7.0 && hold <= 0) {
+        hold = 0.14;
+        left = p.x < 4.625;
       }
-      String fmt(Map<String, int> m) => ['L_A', 'L_B', 'R_B', 'R_A'].map((k) => '$k ${m[k] ?? 0}').join(', ');
-      print('VB|2400 Starts $name: Hänger $stuck, raus $escaped, verloren $drains, Starts mit Rampenfahrt $withRide | Erstfang: ${fmt(first)} | Folgefahrten: ${fmt(follow)} | Hängerorte: ${stuckAt.join('; ')}');
+      hold -= dt;
+      t.leftPressed = hold > 0 && left;
+      t.rightPressed = hold > 0 && !left;
+      t.step(dt);
+      time += dt;
+      final evs = t.events.map((e) => e.kind.name).toSet().join('+');
+      t.events.clear();
+      final b = t.balls.first.body;
+      final q = t.ball!;
+      if (i % 6 == 0 || evs.isNotEmpty) {
+        out.add('${time.toStringAsFixed(3)}|${q.x.toStringAsFixed(3)}|${q.y.toStringAsFixed(3)}|${b == null ? '' : b.linearVelocity.x.toStringAsFixed(3)}|${b == null ? '' : b.linearVelocity.y.toStringAsFixed(3)}|$evs');
+      }
+      if (b != null && t.ballSpeed < 0.25 && !t.leftPressed && !t.rightPressed && b.position.x < PinballTable.fieldRight) {
+        slow += dt;
+      } else {
+        slow = 0;
+      }
+      if (slow > 1.5) {
+        out.add('HÄNGT bei (${q.x.toStringAsFixed(4)}, ${q.y.toStringAsFixed(4)}) nach ${time.toStringAsFixed(3)} s');
+        break;
+      }
+      if (t.ballInLane) {
+        out.add('verloren');
+        break;
+      }
+    }
+    for (final o in out) {
+      print('G23T|$o');
     }
   });
 
