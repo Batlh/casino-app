@@ -144,3 +144,5 @@ const neonV10DachG3Schutz = WallSpec([Pt(5.015, 0.685), Pt(5.488, 0.595), Pt(5.3
 const neonV10DachOSchutz = WallSpec([Pt(5.015, 1.700), Pt(5.015, 0.685), Pt(5.488, 0.595)], bounce: 0.4);
 /// Dach-B (Cortana R13-Nachtrag, Diagnose): bisheriges geschlossenes Schutzdreieck, bounce 0,35 wie die Schiene.
 const neonV10DachBSchutz = WallSpec([Pt(5.015, 0.685), Pt(5.488, 0.595), Pt(5.393, 0.694), Pt(5.387, 0.700), Pt(5.303, 0.806), Pt(5.228, 0.920), Pt(5.163, 1.041), Pt(5.110, 1.167), Pt(5.068, 1.298), Pt(5.039, 1.428), Pt(5.021, 1.564), Pt(5.015, 1.700), Pt(5.015, 0.685)]);
+/// Dach-O2 (Cortana): nur die Dachkante (5,015/0,685) → (5,488/0,595), Senkrechte nur vom Trenner.
+const neonV10DachO2Schutz = WallSpec([Pt(5.015, 0.685), Pt(5.488, 0.595)], bounce: 0.4);

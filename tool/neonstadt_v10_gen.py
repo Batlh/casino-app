@@ -357,6 +357,8 @@ def main():
             w(f'const neonV10DachOSchutz = {wl([gd[-2], gd[0], gd[1]], 0.4, True)};')
             w('/// Dach-B (Cortana R13-Nachtrag, Diagnose): bisheriges geschlossenes Schutzdreieck, bounce 0,35 wie die Schiene.')
             w(f'const neonV10DachBSchutz = {wl(gd, 0.35, True)};')
+            w('/// Dach-O2 (Cortana): nur die Dachkante (5,015/0,685) → (5,488/0,595), Senkrechte nur vom Trenner.')
+            w(f'const neonV10DachO2Schutz = {wl([gd[0], gd[1]], 0.4, True)};')
     open(OUT, 'w').write('\n'.join(lines) + '\n')
     print('geschrieben', OUT, len(walls), 'Wände')
 

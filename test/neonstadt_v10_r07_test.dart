@@ -15,19 +15,19 @@ const base = neonstadtV10Table;
 /// R07 = Kontrolle; R09B = Führung R09B; R10A/B = R09B plus neuer L_A-Endpfad. Basis R06 (R05B-K ohne B-Taschen, R_A tangential).
 final variantsR07 = <String, (List<WallSpec>, List<RampSpec>)>{
   'R11A': (neonV10R09BGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
-  'R11A+Dach': (neonV10R09BGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
-  'R11A+DachO': (neonV10R09BGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
-  'R11A+DachB': (neonV10R09BGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
+  'R11A+DachO2': (neonV10R09BGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
   'R13A': (neonV10R13AGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
   'R13A+DachO': (neonV10R13AGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
-  'R13A+DachB': (neonV10R13AGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
+  'R13A+DachO2': (neonV10R13AGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
 };
 
 bool _isOldTrenner(WallSpec w) => w.points.length == 5 && w.points.first.x == 4.935 && w.points.first.y == 0.7 && w.points[1].y == 0.7;
 bool _isOldSchutz(WallSpec w) => w.points.length == 11 && w.points.first.x == 5.015 && w.points.first.y == 0.7 && w.points[1].x == 5.387;
 
 /// Dacharme: '+Dach' (R13-Kandidat), '+DachO' (offener Zug), '+DachB' (geschlossen, bounce 0,35).
-(WallSpec, WallSpec)? roofFor(String name) => name.endsWith('+DachO')
+(WallSpec, WallSpec)? roofFor(String name) => name.endsWith('+DachO2')
+    ? (neonV10DachG2G3Trenner, neonV10DachO2Schutz)
+    : name.endsWith('+DachO')
     ? (neonV10DachG2G3Trenner, neonV10DachOSchutz)
     : name.endsWith('+DachB')
         ? (neonV10DachG2G3Trenner, neonV10DachBSchutz)
@@ -484,6 +484,40 @@ void main() {
               '${lg == null ? '' : n3(lg.vx * sg)}|${lg == null || lg.ax == null ? '' : n3(lg.ax! * sg)}|${n3(tg)}|${n3(nn)}|${r.outcome}');
         }
       }
+    }
+  });
+
+
+  test('R32-Diagnose: Wiederholungen und kleine symmetrische Störungen', () {
+    String n4(double? v) => v == null ? '' : v.toStringAsFixed(4);
+    final rng = Random(700 + 32);
+    final speed = 1.5 + rng.nextDouble() * 3, along = rng.nextDouble() * 1.2;
+    print('R32|Grundzustand: Seite R, Tempo ${n4(speed)}, Versatz ${n4(along)}');
+    for (final name in variantsR07.keys) {
+      final spec = variant(name);
+      final e = UpperEdge(false);
+      String one(double sp, double al) {
+        final t = inlaneFeed(spec, false, sp, al, 32);
+        final r = hold(t, false, guidesOf(name), seconds: 12);
+        final f = r.hits.where((h) => h.kind.startsWith('Flipper')).toList();
+        final h = f.isEmpty ? null : f.first;
+        final tg = h == null ? null : h.vx * e.tx + h.vy * e.ty;
+        final held4 = r.held && r.heldAt <= 4.0;
+        return '${held4 ? 'H' : r.held ? 'h' : '-'} Ank ${n4(r.arrival)} t ${n4(tg)} ${r.held ? 'Halt ${n4(r.heldAt)} s' : r.outcome}';
+      }
+      final reps = [for (var i = 0; i < 3; i++) one(speed, along)];
+      print('R32|$name|Wiederholung 3×: ${reps.toSet().length == 1 ? 'identisch' : 'ABWEICHEND'} | ${reps.first}');
+      var held = 0, n = 0;
+      final parts = <String>[];
+      for (final d in [1e-5, 1e-4, 1e-3]) {
+        for (final (ds, da, lab) in [(d, 0.0, 'Tempo+'), (-d, 0.0, 'Tempo−'), (0.0, d, 'Versatz+'), (0.0, -d, 'Versatz−')]) {
+          final r = one(speed + ds, along + da);
+          n++;
+          if (r.startsWith('H')) held++;
+          parts.add('${d.toStringAsExponential(0)} $lab: $r');
+        }
+      }
+      print('R32|$name|Störungen: $held von $n gehalten | ${parts.join(' || ')}');
     }
   });
 
