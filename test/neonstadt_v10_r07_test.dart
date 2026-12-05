@@ -258,6 +258,7 @@ class HoldResult {
 HoldResult hold(PinballTable t, bool left, List<WallSpec> guides, {double seconds = 4, void Function(PinballTable)? afterSetup}) {
   final rec = Recorder(t, guides, left);
   current = rec;
+  lastRec = rec;
   t.press(left: left, down: true);
   final r = HoldResult();
   var calm = 0.0;
@@ -324,6 +325,7 @@ PinballTable inlaneFeed(TableSpec spec, bool left, double speed, double along, i
 List<WallSpec> guidesOf(String name) => variantsR07[name]!.$1;
 
 Recorder? current;
+Recorder? lastRec;
 
 void main() {
   // Der Listener wird beim Bau eines Tisches angehängt; darum vor allen Tischen setzen.
@@ -602,7 +604,7 @@ void main() {
           const lx = 1.15, ly = 11.4, ex = 2.994462, ey = 15.19, len = 4.215;
           final p0 = Pt(left ? lx + (ex - lx) / len * along : 9.25 - lx - (ex - lx) / len * along, ly + (ey - ly) / len * along);
           final r = hold(t, left, guidesOf(name), seconds: 12);
-          final rec = current!;
+          final rec = lastRec!;
           final iF = r.hits.indexWhere((h) => h.kind.startsWith('Flipper') || h.kind.startsWith('Fuß'));
           final before = iF < 0 ? r.hits : r.hits.sublist(0, iF);
           final guides = before.where((h) => h.kind == 'Führung').toList();
