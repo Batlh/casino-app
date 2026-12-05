@@ -128,6 +128,16 @@ class Recorder {
   final bool left;
   final List<Hit> hits = [];
   final Map<Fixture, double> lastSeen = {};
+  // R14: kleinster Abstand Kugelrand–Innenwand bis zum ersten Flipperkontakt
+  double minGap = 99, minTime = 0, minBx = 0, minBy = 0, minNx = 0, minNy = 0;
+  late final List<Pt> innerPts = (() {
+    for (final g in guides) {
+      if (g.bounce == 0.3) continue;
+      final mx = g.points.map((p) => p.x).reduce((a, b) => a + b) / g.points.length;
+      if ((mx < 4.625) == left) return g.points;
+    }
+    return <Pt>[];
+  })();
   double time = 0;
   Vector2 prevV = Vector2.zero();
   double prevOmega = 0;
@@ -190,6 +200,25 @@ class Recorder {
     prevV = b.linearVelocity.clone();
     prevOmega = b.angularVelocity;
     time += dt;
+    if (!hits.any((h) => h.kind.startsWith('Flipper') || h.kind.startsWith('Fuß'))) {
+      final px = b.position.x, py = b.position.y;
+      for (var i = 0; i + 1 < innerPts.length; i++) {
+        final a = innerPts[i], c = innerPts[i + 1];
+        final dx = c.x - a.x, dy = c.y - a.y;
+        final l2 = dx * dx + dy * dy;
+        final u = l2 == 0 ? 0.0 : (((px - a.x) * dx + (py - a.y) * dy) / l2).clamp(0.0, 1.0);
+        final qx = a.x + u * dx, qy = a.y + u * dy;
+        final g = sqrt((px - qx) * (px - qx) + (py - qy) * (py - qy)) - 0.22;
+        if (g < minGap) {
+          minGap = g;
+          minTime = time;
+          minBx = px;
+          minBy = py;
+          minNx = qx;
+          minNy = qy;
+        }
+      }
+    }
   }
 
   String describe(Hit h) {
@@ -547,6 +576,45 @@ void main() {
             }
           }
           print('PT|$name|${left ? 'L' : 'R'}|$k|${base ? 'H' : '-'}|$pat');
+        }
+      }
+    }
+  });
+
+
+  test('R14-Export: 800 Gassenstarts, R13A und Arbeitsbasis R13A+O4', () {
+    String n4(double? v) => v == null ? '' : v.toStringAsFixed(4);
+    String hitStr(Hit? h, double sg) {
+      if (h == null) return ';;;;;;;;';
+      final sp = sqrt(h.vx * h.vx + h.vy * h.vy);
+      final inc = sp == 0 ? 0.0 : asin(((h.vx * h.nx + h.vy * h.ny).abs() / sp).clamp(0.0, 1.0)) * 180 / pi;
+      return '${n4(h.time)};${n4(h.px)};${n4(h.py)};${n4(h.vx * sg)};${n4(h.vy)};${n4(h.ax == null ? null : h.ax! * sg)};${n4(h.ay)};${n4(inc)};${n4(h.nx * sg)},${n4(h.ny)}';
+    }
+    for (final name in variantsR07.keys) {
+      final spec = variant(name);
+      for (final left in [true, false]) {
+        final e = UpperEdge(left);
+        final sg = left ? 1.0 : -1.0;
+        for (var k = 0; k < 400; k++) {
+          final rng = Random(700 + k);
+          final speed = 1.5 + rng.nextDouble() * 3, along = rng.nextDouble() * 1.2;
+          final t = inlaneFeed(spec, left, speed, along, k);
+          final p0 = t.ball!;
+          final r = hold(t, left, guidesOf(name), seconds: 12);
+          final rec = current!;
+          final iF = r.hits.indexWhere((h) => h.kind.startsWith('Flipper') || h.kind.startsWith('Fuß'));
+          final before = iF < 0 ? r.hits : r.hits.sublist(0, iF);
+          final guides = before.where((h) => h.kind == 'Führung').toList();
+          final inner = before.where((h) => h.kind == 'Innenwand').toList();
+          final fh = iF < 0 ? null : r.hits[iF];
+          final fs = fh == null ? null : (fh.px - e.ax) * e.tx + (fh.py - e.ay) * e.ty;
+          final ft = fh == null ? null : fh.vx * e.tx + fh.vy * e.ty;
+          final fn = fh == null ? null : -(fh.vx * e.nx + fh.vy * e.ny);
+          print('X14|$name;${left ? 'L' : 'R'};$k;${n4(speed)};${n4(along)};${n4(p0.x)};${n4(p0.y)};'
+              '${r.held && r.heldAt <= 4.0 ? 'H' : r.held ? 'h' : '-'};${r.held ? n4(r.heldAt) : ''};${n4(r.arrival)};${r.outcome};'
+              '${guides.length};${hitStr(guides.isEmpty ? null : guides.first, sg)};${hitStr(guides.isEmpty ? null : guides.last, sg)};'
+              '${inner.length};${n4(rec.minGap)};${n4(rec.minTime)};${n4(rec.minBx)};${n4(rec.minBy)};${n4(rec.minNx)};${n4(rec.minNy)};'
+              '${fh?.kind ?? ''};${n4(fs)};${n4(ft)};${n4(fn)}');
         }
       }
     }
