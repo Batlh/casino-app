@@ -461,22 +461,6 @@ void main() {
     }
   });
 
-}
-
-String _gateLine(Shot s, String want) {
-  final g = s.gates[want]!;
-  return g.data.isEmpty ? '$want;;;;;' : g.data;
-}
-
-String? _reason(Shot s, String gl, String want) {
-  if (s.outcome == want) return null;
-  if (s.liftoff.isEmpty) return 'kein Abflug (${s.outcome})';
-  final g = s.gates[want]!;
-  if (g.best > 1e8) return 'nicht im Gate-Band (erstes Teil ${s.firstPart})';
-  if (g.best > 0.8) return 'weit vorbei (erstes Teil ${s.firstPart})';
-  if (g.off.abs() > 0.31) return 'nah: seitlich verfehlt';
-  if (g.along < g.minSpeed) return 'nah: zu langsam';
-  return 'nah: im Gate, kein Fang';
 
   test('R11A: 2400 Starts gepaart, Erstfang und Folgefahrten je Rampe', () {
     for (final name in variantsR07.keys) {
@@ -552,5 +536,22 @@ String? _reason(Shot s, String gl, String want) {
       print('VB|2400 Starts $name: Hänger $stuck, raus $escaped, verloren $drains, Starts mit Rampenfahrt $withRide | Erstfang: ${fmt(first)} | Folgefahrten: ${fmt(follow)}');
     }
   });
+
+}
+
+String _gateLine(Shot s, String want) {
+  final g = s.gates[want]!;
+  return g.data.isEmpty ? '$want;;;;;' : g.data;
+}
+
+String? _reason(Shot s, String gl, String want) {
+  if (s.outcome == want) return null;
+  if (s.liftoff.isEmpty) return 'kein Abflug (${s.outcome})';
+  final g = s.gates[want]!;
+  if (g.best > 1e8) return 'nicht im Gate-Band (erstes Teil ${s.firstPart})';
+  if (g.best > 0.8) return 'weit vorbei (erstes Teil ${s.firstPart})';
+  if (g.off.abs() > 0.31) return 'nah: seitlich verfehlt';
+  if (g.along < g.minSpeed) return 'nah: zu langsam';
+  return 'nah: im Gate, kein Fang';
 
 }
