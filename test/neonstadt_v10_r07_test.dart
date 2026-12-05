@@ -16,6 +16,7 @@ const base = neonstadtV10Table;
 final variantsR07 = <String, (List<WallSpec>, List<RampSpec>)>{
   'R07': (neonV10R07GuideWalls, const []),
   'R10A': (neonV10R09BGuideWalls, const [neonV10R10ARampLA]),
+  'R11A': (neonV10R09BGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
 };
 const rampCode = {'links': 'L_A', 'links_innen': 'L_B', 'rechts_innen': 'R_B', 'rechts': 'R_A'};
 const targetNames = {
@@ -452,7 +453,7 @@ void main() {
   });
 
 
-  test('R11 Diagnose: L_B/R_B-Rücklauf zeitaufgelöst, Spiegelarm, Austrittstempi', () {
+  test('R11A: L_B/R_B-Rücklauf zeitaufgelöst und Austrittstempi', () {
     final spec = variant('R10A');
     RampSpec rampOf(TableSpec t, String id) => t.ramps.firstWhere((r) => r.id == id);
     final lb = rampOf(spec, 'links_innen'), rb = rampOf(spec, 'rechts_innen');
@@ -478,10 +479,11 @@ void main() {
     final rbEnd = rb.path.last;
     final mirror = copy(lb, path: [...lb.path, Pt(9.25 - rbEnd.x, rbEnd.y)], vx: -rb.vx, vy: rb.vy);
     print('R11|Ausfahrt L_B: Punkt (${lb.path.last.x}, ${lb.path.last.y}) v (${lb.vx}, ${lb.vy}) | R_B: (${rbEnd.x}, ${rbEnd.y}) v (${rb.vx}, ${rb.vy}) | Spiegelarm L_B: (${9.25 - rbEnd.x}, ${rbEnd.y}) v (${-rb.vx}, ${rb.vy})');
+    final s11 = variant('R11A');
     final arms = <String, (TableSpec, RampSpec, bool)>{
       'L_B R10A': (spec, lb, true),
       'R_B R10A': (spec, rb, false),
-      'L_B Spiegelarm (R_B-Ausfahrt gespiegelt)': (withRamp(mirror), mirror, true),
+      'L_B R11A': (s11, rampOf(s11, 'links_innen'), true),
     };
     for (final e in arms.entries) {
       final (s2, r, left) = e.value;

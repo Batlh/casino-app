@@ -38,10 +38,8 @@ String targetAt(double x, double y) {
 
 /// R07 = Kontrolle; R09B = Führung R09B; R10A/B = R09B plus neuer L_A-Endpfad. Basis R06 (R05B-K ohne B-Taschen, R_A tangential).
 final variantsR07 = <String, (List<WallSpec>, List<RampSpec>)>{
-  'R07': (neonV10R07GuideWalls, const []),
-  'R09B': (neonV10R09BGuideWalls, const []),
   'R10A': (neonV10R09BGuideWalls, const [neonV10R10ARampLA]),
-  'R10B': (neonV10R09BGuideWalls, const [neonV10R10BRampLA]),
+  'R11A': (neonV10R09BGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
 };
 
 TableSpec variant(String name) {

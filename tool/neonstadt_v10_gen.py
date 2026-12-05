@@ -296,6 +296,15 @@ def main():
         w('')
         w(f'/// {label}: L_A-Endpfad mit Einmündung in L_IN und analytischer Austrittstangente (Cortana R10), Fanglinie wie R04.')
         w(f'const neonV10{label}RampLA = {ramp_line(la, 5)};')
+    g11 = json.load(open(os.path.join(ROOT, 'tool', 'data', 'neonstadt_v10_r11a_lb.json')))
+    ctrl_lb = next(v for v in r06['variants']['R06_control_R05B_no_pocket'] if v['id'] == 'L_B')
+    rr = dict(routes['L_B'])
+    rr.update(g11['replace_LB_route_fields_only'])
+    _, lb11 = make_ramp(rr, gate=ctrl_lb['entry_gate_xy'], unit=ctrl_lb['entry_unit_vector_xy'], path_src=rr['path_xyz'],
+                        exit_unit=g11['replace_LB_route_fields_only']['exit_unit_vector_xy'])
+    w('')
+    w('/// R11A: L_B-Pfadende mit stetiger Ausfahrt auf der L_IN-Mittellinie (Cortana), Fanglinie und minSpeed wie R10A.')
+    w(f"const neonV10R11ARampLB = {ramp_line(lb11, ctrl_lb['minSpeed_along_we_s'])};")
     for key, label in (('R09A_preferred', 'R09A'), ('R09B_diagnostic_only', 'R09B')):
         r09 = [wl(rdp([tuple(q[:2]) for q in div['guide_centerline_xy']], 0.006), 0.3, True)
                for div in g9['variants'][key]['replace_lane_dividers_only']]
