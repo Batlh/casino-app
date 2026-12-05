@@ -39,33 +39,45 @@ String targetAt(double x, double y) {
 
 /// R07 = Kontrolle; R09B = Führung R09B; R10A/B = R09B plus neuer L_A-Endpfad. Basis R06 (R05B-K ohne B-Taschen, R_A tangential).
 final variantsR07 = <String, (List<WallSpec>, List<RampSpec>)>{
-  'R11A': (neonV10R09BGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
-  'R11A+DachO2': (neonV10R09BGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
   'R13A': (neonV10R13AGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
-  'R13A+DachO': (neonV10R13AGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
   'R13A+DachO2': (neonV10R13AGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
+  'R13A+DachO3Oben02': (neonV10R13AGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
+  'R13A+DachO3Oben04': (neonV10R13AGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
+  'R13A+DachO3Unten02': (neonV10R13AGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
+  'R13A+DachO3Unten04': (neonV10R13AGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
+  'R13A+DachO4': (neonV10R13AGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
+  'R13A+DiagRev': (neonV10R13AGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
+  'R13A+DiagO2Fuell': (neonV10R13AGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
 };
 
 bool _isOldTrenner(WallSpec w) => w.points.length == 5 && w.points.first.x == 4.935 && w.points.first.y == 0.7 && w.points[1].y == 0.7;
 bool _isOldSchutz(WallSpec w) => w.points.length == 11 && w.points.first.x == 5.015 && w.points.first.y == 0.7 && w.points[1].x == 5.387;
 
-/// Dacharme: '+Dach' (R13-Kandidat), '+DachO' (offener Zug), '+DachB' (geschlossen, bounce 0,35).
-(WallSpec, WallSpec)? roofFor(String name) => name.endsWith('+DachO2')
-    ? (neonV10DachG2G3Trenner, neonV10DachO2Schutz)
-    : name.endsWith('+DachO')
-    ? (neonV10DachG2G3Trenner, neonV10DachOSchutz)
-    : name.endsWith('+DachB')
-        ? (neonV10DachG2G3Trenner, neonV10DachBSchutz)
-        : name.endsWith('+Dach')
-            ? (neonV10DachG2G3Trenner, neonV10DachG3Schutz)
-            : null;
+/// Dacharme nach Namenszusatz: (Ersatz für alten Trenner, Ersatz für altes Schutzdreieck); null = Wand entfällt.
+(WallSpec?, WallSpec?)? roofFor(String name) {
+  final suffix = name.contains('+') ? name.substring(name.indexOf('+') + 1) : '';
+  return switch (suffix) {
+    'Dach' => (neonV10DachG2G3Trenner, neonV10DachG3Schutz),
+    'DachO' => (neonV10DachG2G3Trenner, neonV10DachOSchutz),
+    'DachB' => (neonV10DachG2G3Trenner, neonV10DachBSchutz),
+    'DachO2' => (neonV10DachG2G3Trenner, neonV10DachO2Schutz),
+    'DachO3Oben02' => (neonV10DachG2G3Trenner, neonV10DachO3Oben02Schutz),
+    'DachO3Oben04' => (neonV10DachG2G3Trenner, neonV10DachO3Oben04Schutz),
+    'DachO3Unten02' => (neonV10DachG2G3Trenner, neonV10DachO3Unten02Schutz),
+    'DachO3Unten04' => (neonV10DachG2G3Trenner, neonV10DachO3Unten04Schutz),
+    'DachO4' => (neonV10DachO4Zug, null),
+    'DiagRev' => (neonV10DiagTrennerRev, neonV10DiagSchutzRev),
+    'DiagO2Fuell' => (neonV10DachG2G3Trenner, neonV10DiagO2Fuell),
+    _ => null,
+  };
+}
 
-WallSpec roofSwap(String name, WallSpec w) {
+List<WallSpec> roofSwap(String name, WallSpec w) {
   final r = roofFor(name);
-  if (r == null) return w;
-  if (_isOldTrenner(w)) return r.$1;
-  if (_isOldSchutz(w)) return r.$2;
-  return w;
+  if (r == null) return [w];
+  if (_isOldTrenner(w)) return [if (r.$1 != null) r.$1!];
+  if (_isOldSchutz(w)) return [if (r.$2 != null) r.$2!];
+  return [w];
 }
 
 /// Kontaktprotokoll der Dachzone (x 4,85–5,75, y < 1,8): Kanten je Schritt, Doppelkontakte.
@@ -165,7 +177,7 @@ TableSpec variant(String name) {
     theme: base.theme,
     walls: [
       for (final w in base.walls)
-        if (!neonV10R04BPockets.contains(w) && !neonV10GuideWalls.contains(w)) roofSwap(name, w),
+        if (!neonV10R04BPockets.contains(w) && !neonV10GuideWalls.contains(w)) ...roofSwap(name, w),
       ...pockets,
       ...guides,
     ],
@@ -580,11 +592,16 @@ void main() {
    for (final vname in variantsR07.keys) {
     roofLog = RoofLog()..record = true;
     final spec = variant(vname);
-    var replaced = 0;
-    for (final w in spec.walls) {
-      if (identical(w, neonV10DachG2G3Trenner) || identical(w, neonV10DachG3Schutz) || identical(w, neonV10DachOSchutz) || identical(w, neonV10DachO2Schutz) || identical(w, neonV10DachBSchutz)) replaced++;
+    // Dachzonen-Wände nach Import: Index in der Wandliste (= Reihenfolge der Fixtures), Kantenzahl, bounce, Punkte
+    var edgesBefore = 2; // Abschussbahn: zwei Einzelkanten vor den Tischwänden
+    for (var wi = 0; wi < spec.walls.length; wi++) {
+      final w = spec.walls[wi];
+      if (w.points.every((p) => p.x >= 4.9 && p.x <= 5.6 && p.y <= 1.75)) {
+        print('G23W|$vname|Wand $wi, Fixtures ${edgesBefore + 1}–${edgesBefore + w.points.length - 1} (${w.points.length - 1} Kanten), bounce ${w.bounce} | ${w.points.map((p) => '(${p.x}, ${p.y})').join(' → ')}');
+      }
+      edgesBefore += w.points.length - 1;
     }
-    print('G23|$vname: ersetzte Dachwände $replaced (${spec.walls.where((w) => identical(w, neonV10DachO2Schutz)).isNotEmpty ? 'Schutz nur Dachkante' : spec.walls.where((w) => identical(w, neonV10DachOSchutz)).isNotEmpty ? 'Schutz offen' : spec.walls.where((w) => identical(w, neonV10DachBSchutz)).isNotEmpty ? 'Schutz bounce 0,35' : spec.walls.where((w) => identical(w, neonV10DachG3Schutz)).isNotEmpty ? 'Schutz R13' : 'alt'}), alte Trenner ${spec.walls.where(_isOldTrenner).length}, alte Schutz ${spec.walls.where(_isOldSchutz).length}');
+    print('G23W|$vname|Kantenfixtures gesamt aus Wänden: $edgesBefore');
     final trial = 1933;
     final rng = Random(trial);
     final t = PinballTable(rng: rng, spec: spec);

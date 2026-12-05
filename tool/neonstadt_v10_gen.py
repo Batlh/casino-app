@@ -359,6 +359,24 @@ def main():
             w(f'const neonV10DachBSchutz = {wl(gd, 0.35, True)};')
             w('/// Dach-O2 (Cortana): nur die Dachkante (5,015/0,685) → (5,488/0,595), Senkrechte nur vom Trenner.')
             w(f'const neonV10DachO2Schutz = {wl([gd[0], gd[1]], 0.4, True)};')
+            # Dach-O3: Endpunkt auf der Schiene um 0,02/0,04 verschoben (oben = Richtung (5,591/0,506), unten = Richtung (5,393/0,694)),
+            # volle Genauigkeit, damit der Punkt auf der Schienenlinie liegt (Abstand ≤ 1,4e-7).
+            import math as _m
+            _V, _A, _B = (5.488, 0.595), (5.591, 0.506), (5.393, 0.694)
+            def _al(P, Q, d):
+                L = _m.hypot(Q[0] - P[0], Q[1] - P[1])
+                return (round(P[0] + (Q[0] - P[0]) / L * d, 6), round(P[1] + (Q[1] - P[1]) / L * d, 6))
+            for _lab, _Q, _d in (('O3Oben02', _A, 0.02), ('O3Oben04', _A, 0.04), ('O3Unten02', _B, 0.02), ('O3Unten04', _B, 0.04)):
+                _P = _al(_V, _Q, _d)
+                w(f'/// Dach-{_lab}: nur Dachkante (5,015/0,685) → ({_P[0]}/{_P[1]}), Endpunkt auf der Schiene verschoben.')
+                w(f'const neonV10Dach{_lab}Schutz = WallSpec([Pt(5.015, 0.685), Pt({_P[0]}, {_P[1]})], bounce: 0.4);')
+            w('/// Dach-O4: Trenner und Dachkante als ein zusammenhängender Zug, ohne Trenner-Senkrechte x 5,015 (bounce 0,40 wie beide Teile).')
+            w('const neonV10DachO4Zug = WallSpec([Pt(5.015, 1.7), Pt(4.935, 1.7), Pt(4.935, 0.7), Pt(5.015, 0.685), Pt(5.488, 0.595)], bounce: 0.4);')
+            w('/// Diagnose: R13A-Geometrie, Trenner und Schutzdreieck in umgekehrter Punktreihenfolge (gleiche Kanten, andere Fixture-Reihenfolge).')
+            w('const neonV10DiagTrennerRev = WallSpec([Pt(4.935, 0.7), Pt(4.935, 1.7), Pt(5.015, 1.7), Pt(5.015, 0.7), Pt(4.935, 0.7)], bounce: 0.4);')
+            w('const neonV10DiagSchutzRev = WallSpec([Pt(5.015, 0.7), Pt(5.015, 1.7), Pt(5.021, 1.564), Pt(5.039, 1.428), Pt(5.068, 1.298), Pt(5.11, 1.167), Pt(5.163, 1.041), Pt(5.228, 0.92), Pt(5.303, 0.806), Pt(5.387, 0.7), Pt(5.015, 0.7)], bounce: 0.4);')
+            w('/// Diagnose: Dach-O2-Geometrie mit 9 unerreichbaren Füllkanten im geschlossenen Inneren, damit Fixture-Zahl und -Lage wie R13A (10 Kanten).')
+            w('const neonV10DiagO2Fuell = WallSpec([Pt(5.015, 0.685), Pt(5.488, 0.595), Pt(5.03, 0.8), Pt(5.05, 0.85), Pt(5.03, 0.9), Pt(5.05, 0.95), Pt(5.03, 1.0), Pt(5.05, 1.05), Pt(5.03, 1.1), Pt(5.05, 1.15), Pt(5.03, 1.2)], bounce: 0.4);')
     open(OUT, 'w').write('\n'.join(lines) + '\n')
     print('geschrieben', OUT, len(walls), 'Wände')
 
