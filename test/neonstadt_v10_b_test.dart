@@ -467,6 +467,7 @@ void main() {
       final spec = variant(name);
       var stuck = 0, escaped = 0, drains = 0, withRide = 0;
       final first = <String, int>{}, follow = <String, int>{};
+      final stuckAt = <String>[];
       for (var trial = 0; trial < 2400; trial++) {
         final rng = Random(trial);
         final t = PinballTable(rng: rng, spec: spec);
@@ -527,13 +528,14 @@ void main() {
           }
           if (slow > 1.5) {
             stuck++;
+            stuckAt.add('Start $trial (Modus $mode): (${f2(p.x)}, ${f2(p.y)}), Fahrten bis dahin $rides');
             break;
           }
         }
         if (rides > 0) withRide++;
       }
       String fmt(Map<String, int> m) => ['L_A', 'L_B', 'R_B', 'R_A'].map((k) => '$k ${m[k] ?? 0}').join(', ');
-      print('VB|2400 Starts $name: Hänger $stuck, raus $escaped, verloren $drains, Starts mit Rampenfahrt $withRide | Erstfang: ${fmt(first)} | Folgefahrten: ${fmt(follow)}');
+      print('VB|2400 Starts $name: Hänger $stuck, raus $escaped, verloren $drains, Starts mit Rampenfahrt $withRide | Erstfang: ${fmt(first)} | Folgefahrten: ${fmt(follow)} | Hängerorte: ${stuckAt.join('; ')}');
     }
   });
 
