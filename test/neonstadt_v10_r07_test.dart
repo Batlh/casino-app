@@ -599,7 +599,8 @@ void main() {
           final rng = Random(700 + k);
           final speed = 1.5 + rng.nextDouble() * 3, along = rng.nextDouble() * 1.2;
           final t = inlaneFeed(spec, left, speed, along, k);
-          final p0 = t.ball!;
+          const lx = 1.15, ly = 11.4, ex = 2.994462, ey = 15.19, len = 4.215;
+          final p0 = Pt(left ? lx + (ex - lx) / len * along : 9.25 - lx - (ex - lx) / len * along, ly + (ey - ly) / len * along);
           final r = hold(t, left, guidesOf(name), seconds: 12);
           final rec = current!;
           final iF = r.hits.indexWhere((h) => h.kind.startsWith('Flipper') || h.kind.startsWith('Fuß'));
