@@ -477,4 +477,80 @@ String? _reason(Shot s, String gl, String want) {
   if (g.off.abs() > 0.31) return 'nah: seitlich verfehlt';
   if (g.along < g.minSpeed) return 'nah: zu langsam';
   return 'nah: im Gate, kein Fang';
+
+  test('R11A: 2400 Starts gepaart, Erstfang und Folgefahrten je Rampe', () {
+    for (final name in variantsR07.keys) {
+      final spec = variant(name);
+      var stuck = 0, escaped = 0, drains = 0, withRide = 0;
+      final first = <String, int>{}, follow = <String, int>{};
+      for (var trial = 0; trial < 2400; trial++) {
+        final rng = Random(trial);
+        final t = PinballTable(rng: rng, spec: spec);
+        t.charge = 0.2 + rng.nextDouble() * 0.8;
+        t.launch();
+        if (trial.isOdd) {
+          for (var i = 0; i < 30; i++) {
+            t.step(dt);
+          }
+          var x = 0.0, y = 0.0;
+          do {
+            x = 1.2 + rng.nextDouble() * 6.8;
+            y = 5 + rng.nextDouble() * 4;
+          } while ((x - 4.625) * (x - 4.625) + (y - 5.62) * (y - 5.62) < 0.8 * 0.8);
+          t.debugPlaceBall(x, y, (rng.nextDouble() - 0.5) * 6, 0);
+        }
+        final mode = trial % 3;
+        var hold = 0.0, left = true, slow = 0.0;
+        var rides = 0;
+        String? riding;
+        for (var i = 0; i < 12 / dt && !t.gameOver; i++) {
+          final p = t.ball;
+          if (p == null) break;
+          if (mode != 0 && p.y > 14.2 && p.x > 2.2 && p.x < 7.0 && hold <= 0) {
+            hold = mode == 1 ? 0.14 : 0.3;
+            left = p.x < 4.625;
+          }
+          hold -= dt;
+          t.leftPressed = hold > 0 && left;
+          t.rightPressed = hold > 0 && !left;
+          t.step(dt);
+          t.events.clear();
+          // Fang = Beginn einer Rampenfahrt
+          final cur = t.balls.isEmpty ? null : t.balls.first.ramp?.spec.id;
+          if (cur != null && riding == null) {
+            final code = rampCode[cur]!;
+            if (rides == 0) {
+              first[code] = (first[code] ?? 0) + 1;
+            } else {
+              follow[code] = (follow[code] ?? 0) + 1;
+            }
+            rides++;
+          }
+          riding = cur;
+          if (t.ballInLane) {
+            drains++;
+            break;
+          }
+          for (final b in t.balls) {
+            final bp = b.pos;
+            if (b.body != null && (bp.x < -0.1 || bp.x > PinballTable.width + 0.1 || bp.y < -0.1)) escaped++;
+          }
+          final body = t.balls.first.body;
+          if (body != null && t.ballSpeed < 0.25 && !t.leftPressed && !t.rightPressed && body.position.x < PinballTable.fieldRight) {
+            slow += dt;
+          } else {
+            slow = 0;
+          }
+          if (slow > 1.5) {
+            stuck++;
+            break;
+          }
+        }
+        if (rides > 0) withRide++;
+      }
+      String fmt(Map<String, int> m) => ['L_A', 'L_B', 'R_B', 'R_A'].map((k) => '$k ${m[k] ?? 0}').join(', ');
+      print('VB|2400 Starts $name: Hänger $stuck, raus $escaped, verloren $drains, Starts mit Rampenfahrt $withRide | Erstfang: ${fmt(first)} | Folgefahrten: ${fmt(follow)}');
+    }
+  });
+
 }
