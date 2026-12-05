@@ -15,9 +15,7 @@ const base = neonstadtV10Table;
 /// R07 = Kontrolle; R09B = Führung R09B; R10A/B = R09B plus neuer L_A-Endpfad. Basis R06 (R05B-K ohne B-Taschen, R_A tangential).
 final variantsR07 = <String, (List<WallSpec>, List<RampSpec>)>{
   'R07': (neonV10R07GuideWalls, const []),
-  'R09B': (neonV10R09BGuideWalls, const []),
   'R10A': (neonV10R09BGuideWalls, const [neonV10R10ARampLA]),
-  'R10B': (neonV10R09BGuideWalls, const [neonV10R10BRampLA]),
 };
 const rampCode = {'links': 'L_A', 'links_innen': 'L_B', 'rechts_innen': 'R_B', 'rechts': 'R_A'};
 const targetNames = {
@@ -450,6 +448,105 @@ void main() {
         final e = win.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
         print('HS|Schuss aus Halt $name ${left ? 'L' : 'R'} (Saat $seed): Loslassen ohne Druck → $where | ${e.map((x) => '${x.key} ${x.value * 5} ms (am Stück ${longest[x.key]! * 5})').join(', ')}');
       }
+    }
+  });
+
+
+  test('R11 Diagnose: L_B/R_B-Rücklauf zeitaufgelöst, Spiegelarm, Austrittstempi', () {
+    final spec = variant('R10A');
+    RampSpec rampOf(TableSpec t, String id) => t.ramps.firstWhere((r) => r.id == id);
+    final lb = rampOf(spec, 'links_innen'), rb = rampOf(spec, 'rechts_innen');
+    TableSpec withRamp(RampSpec r) => TableSpec(
+          id: spec.id,
+          name: spec.name,
+          blurb: spec.blurb,
+          theme: spec.theme,
+          walls: spec.walls,
+          flippers: spec.flippers,
+          bumpers: spec.bumpers,
+          slings: spec.slings,
+          lanes: spec.lanes,
+          targets: spec.targets,
+          saucers: spec.saucers,
+          ramps: [for (final x in spec.ramps) x.id == r.id ? r : x],
+          missions: spec.missions,
+          locksForMultiball: 99,
+        );
+    RampSpec copy(RampSpec r, {List<Pt>? path, double? vx, double? vy}) => RampSpec(r.id, r.a, r.b, r.dx, r.dy, path ?? r.path,
+        vx ?? r.vx, vy ?? r.vy, points: r.points, minSpeed: r.minSpeed, name: r.name);
+    // Diagnosearm: R_B-Ausfahrt gespiegelt (x' = 9,25 − x) an das Ende des L_B-Pfads angehängt
+    final rbEnd = rb.path.last;
+    final mirror = copy(lb, path: [...lb.path, Pt(9.25 - rbEnd.x, rbEnd.y)], vx: -rb.vx, vy: rb.vy);
+    print('R11|Ausfahrt L_B: Punkt (${lb.path.last.x}, ${lb.path.last.y}) v (${lb.vx}, ${lb.vy}) | R_B: (${rbEnd.x}, ${rbEnd.y}) v (${rb.vx}, ${rb.vy}) | Spiegelarm L_B: (${9.25 - rbEnd.x}, ${rbEnd.y}) v (${-rb.vx}, ${rb.vy})');
+    final arms = <String, (TableSpec, RampSpec, bool)>{
+      'L_B R10A': (spec, lb, true),
+      'R_B R10A': (spec, rb, false),
+      'L_B Spiegelarm (R_B-Ausfahrt gespiegelt)': (withRamp(mirror), mirror, true),
+    };
+    for (final e in arms.entries) {
+      final (s2, r, left) = e.value;
+      // zeitaufgelöst: echte Fahrt derselben Kugel, Flipper gehalten
+      final t = PinballTable(rng: Random(4), spec: s2);
+      final mx = (r.a.x + r.b.x) / 2, my = (r.a.y + r.b.y) / 2;
+      final d = sqrt(r.dx * r.dx + r.dy * r.dy);
+      t.debugPlaceBall(mx - r.dx / d * 0.3, my - r.dy / d * 0.3, r.dx / d * 12, r.dy / d * 12);
+      var rode = false;
+      for (var i = 0; i < 6 / dt; i++) {
+        t.step(dt);
+        t.events.clear();
+        if (t.balls.first.ramp != null) rode = true;
+        if (rode && t.balls.first.ramp == null) break;
+      }
+      final rec = Recorder(t, guidesOf('R10A'), left);
+      current = rec;
+      t.press(left: left, down: true);
+      var calm = 0.0;
+      var end = 'nach 2,5 s noch in Bewegung';
+      for (var i = 0; i < 2.5 / dt; i++) {
+        final n0 = rec.hits.length;
+        t.step(dt);
+        t.events.clear();
+        rec.afterStep();
+        final b = t.balls.first.body;
+        final p = t.ball;
+        if (p == null || b == null || t.ballInLane || p.y > 16.0) {
+          end = 'verloren bei (${p == null ? '-' : '${f3(p.x)}, ${f3(p.y)}'})';
+          break;
+        }
+        final v = b.linearVelocity;
+        final newHits = rec.hits.sublist(n0).map((h) => h.kind).toSet().join('+');
+        if (i % 2 == 0 || newHits.isNotEmpty) {
+          print('R11T|${e.key}|${f3(rec.time)}|${f3(p.x)}|${f3(p.y)}|${f3(v.x)}|${f3(v.y)}|${f2(b.angularVelocity)}|$newHits');
+        }
+        calm = t.ballSpeed < 0.3 ? calm + dt : 0;
+        if (calm >= 0.5) {
+          end = 'Halt bei (${f3(p.x)}, ${f3(p.y)})';
+          break;
+        }
+      }
+      current = null;
+      print('R11|${e.key}|Ergebnis: $end|Kontakte: ${rec.hits.take(10).map(rec.describe).join(' ; ')}');
+      // Austrittstempi als getrennte Diagnose (Richtung fest)
+      final parts = <String>[];
+      for (final speed in [2.0, 2.5, 3.0, 3.5, 4.0]) {
+        final v0 = sqrt(r.vx * r.vx + r.vy * r.vy);
+        final r2 = copy(r, vx: r.vx / v0 * speed, vy: r.vy / v0 * speed);
+        final t2 = PinballTable(rng: Random(4), spec: TableSpec(
+          id: s2.id, name: s2.name, blurb: s2.blurb, theme: s2.theme, walls: s2.walls, flippers: s2.flippers,
+          bumpers: s2.bumpers, slings: s2.slings, lanes: s2.lanes, targets: s2.targets, saucers: s2.saucers,
+          ramps: [for (final x in s2.ramps) x.id == r.id ? r2 : x], missions: s2.missions, locksForMultiball: 99));
+        t2.debugPlaceBall(mx - r.dx / d * 0.3, my - r.dy / d * 0.3, r.dx / d * 12, r.dy / d * 12);
+        var rode2 = false;
+        for (var i = 0; i < 6 / dt; i++) {
+          t2.step(dt);
+          t2.events.clear();
+          if (t2.balls.first.ramp != null) rode2 = true;
+          if (rode2 && t2.balls.first.ramp == null) break;
+        }
+        final res = hold(t2, left, guidesOf('R10A'));
+        parts.add('${speed.toStringAsFixed(1)} WE/s: Ankunft ${f2(res.arrival)}, ${res.outcome}, erster Flipperkontakt ${res.firstDetail.split(' ;; ').first}');
+      }
+      print('R11|${e.key}|Austrittstempi: ${parts.join(' || ')}');
     }
   });
 
