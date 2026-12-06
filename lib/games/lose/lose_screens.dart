@@ -10,6 +10,7 @@ import '../../core/theme.dart';
 import '../../core/wallet.dart';
 import '../../ui/guide.dart';
 import '../../ui/widgets.dart';
+import '../slots/art_kit.dart' show strokeOf;
 import 'lose_art.dart';
 import 'lose_engine.dart';
 
