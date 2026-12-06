@@ -14,8 +14,11 @@ const dt = 1 / 120;
 const base = neonstadtV10Table;
 /// R07 = Kontrolle; R09B = Führung R09B; R10A/B = R09B plus neuer L_A-Endpfad. Basis R06 (R05B-K ohne B-Taschen, R_A tangential).
 final variantsR07 = <String, (List<WallSpec>, List<RampSpec>)>{
-  // R13A+DachO4 = Arbeitsbasis (Kontrolle), R16A/B = W25/W26 Punkte 18/19 (Cortana R16), R15B = Diagnosevergleich
+  // R13A+DachO4 = Arbeitsbasis (Kontrolle), R17A/B/C isoliert (Cortana R17), R16A/B Kandidaten, R15B Diagnose
   'R13A+DachO4': (neonV10ArbeitsbasisGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
+  'R17A+DachO4': (neonV10R17AGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
+  'R17B+DachO4': (neonV10R17BGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
+  'R17C+DachO4': (neonV10R17CGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
   'R16A+DachO4': (neonV10R16AGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
   'R16B+DachO4': (neonV10R16BGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
   'R15B+DachO4': (neonV10R15BGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
