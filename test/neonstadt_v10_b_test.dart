@@ -39,9 +39,10 @@ String targetAt(double x, double y) {
 
 /// R07 = Kontrolle; R09B = Führung R09B; R10A/B = R09B plus neuer L_A-Endpfad. Basis R06 (R05B-K ohne B-Taschen, R_A tangential).
 final variantsR07 = <String, (List<WallSpec>, List<RampSpec>)>{
-  // R13A = Kontrolle, R13A+DachO4 = Arbeitsbasis (Nutzerfreigabe 05.12.2026)
-  'R13A': (neonV10ArbeitsbasisGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
+  // R13A+DachO4 = Arbeitsbasis (Kontrolle), R15A/B = Außenführung W25/W26 Punkte 17–19 (Cortana R15)
   'R13A+DachO4': (neonV10ArbeitsbasisGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
+  'R15A+DachO4': (neonV10R15AGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
+  'R15B+DachO4': (neonV10R15BGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
 };
 
 bool _isOldTrenner(WallSpec w) => w.points.length == 5 && w.points.first.x == 4.935 && w.points.first.y == 0.7 && w.points[1].y == 0.7;
@@ -76,6 +77,9 @@ List<WallSpec> roofSwap(String name, WallSpec w) {
 
 /// Kontaktprotokoll der Dachzone (x 4,85–5,75, y < 1,8): Kanten je Schritt, Doppelkontakte.
 class RoofLog {
+  RoofLog({this.zone});
+  /// Zonenfilter (Standard: Dachzone x 4,85–5,75, y < 1,8)
+  final bool Function(double x1, double y1, double x2, double y2)? zone;
   final _step = <(Fixture, double, double, double, double)>[];
   final counts = <String, int>{};
   final doubles = <String, int>{};
@@ -104,7 +108,11 @@ class RoofLog {
     if (other.body.bodyType != BodyType.dynamic || other.shape is! CircleShape) return;
     final e = edge.shape as EdgeShape;
     final v1 = e.vertex1, v2 = e.vertex2;
-    if (min(v1.x, v2.x) < 4.85 || max(v1.x, v2.x) > 5.75 || min(v1.y, v2.y) > 1.8) return;
+    if (zone != null) {
+      if (!zone!(v1.x, v1.y, v2.x, v2.y)) return;
+    } else if (min(v1.x, v2.x) < 4.85 || max(v1.x, v2.x) > 5.75 || min(v1.y, v2.y) > 1.8) {
+      return;
+    }
     if (_step.any((q) => identical(q.$1, edge))) return;
     _step.add((edge, v1.x, v1.y, v2.x, v2.y));
   }
@@ -160,6 +168,11 @@ class RoofLog {
 }
 
 RoofLog? roofLog;
+RoofLog? guideLog;
+
+/// Untere Führungszone beider Seiten (Außenführung, Innenwand, Apron, Schleuder)
+bool guideZone(double x1, double y1, double x2, double y2) =>
+    min(y1, y2) > 12.3 && max(y1, y2) < 15.3 && ((max(x1, x2) < 3.4) || (min(x1, x2) > 5.85));
 
 TableSpec variant(String name) {
   final (guides, extra) = variantsR07[name]!;
@@ -662,9 +675,13 @@ void main() {
   });
 
   test('Dach: 2400 Starts gepaart, alle Dacharme', () {
-    PinballTable.debugContact = (t, c, i) => roofLog?.onContact(t, c, i);
+    PinballTable.debugContact = (t, c, i) {
+      roofLog?.onContact(t, c, i);
+      guideLog?.onContact(t, c, i);
+    };
     for (final name in variantsR07.keys) {
       roofLog = RoofLog();
+      guideLog = RoofLog(zone: guideZone);
       final spec = variant(name);
       var stuck = 0, escaped = 0, drains = 0, withRide = 0;
       final first = <String, int>{}, follow = <String, int>{};
@@ -679,6 +696,7 @@ void main() {
           for (var i = 0; i < 30; i++) {
             t.step(dt);
             roofLog!.endStep(t, 0);
+            guideLog!.endStep(t, 0);
           }
           var x = 0.0, y = 0.0;
           do {
@@ -705,6 +723,7 @@ void main() {
           t.rightPressed = hold > 0 && !left;
           t.step(dt);
           roofLog!.endStep(t, 0);
+          guideLog!.endStep(t, 0);
           for (final e in t.events) {
             if (e.kind == PinballEventKind.lane && e.y < 2.5) gl.add(e.x < 4.275 ? 'G1' : e.x < 4.975 ? 'G2' : 'G3');
           }
@@ -748,10 +767,12 @@ void main() {
       }
       String fmt(Map<String, int> m) => ['L_A', 'L_B', 'R_B', 'R_A'].map((k) => '$k ${m[k] ?? 0}').join(', ');
       print('VS|2400 $name|${roofLog!.summary()}');
+      print('VF|2400 $name|${guideLog!.summary()}');
       print('VB|2400 Starts $name: Hänger $stuck, raus $escaped, verloren $drains, Starts mit Rampenfahrt $withRide | Erstfang: ${fmt(first)} | Folgefahrten: ${fmt(follow)} | Hängerorte: ${stuckAt.join('; ')}');
     }
     PinballTable.debugContact = null;
     roofLog = null;
+    guideLog = null;
   });
 
   test('Dach: Abschussreihe 0,20–1,00 ohne Flipper, Skillgassen', () {

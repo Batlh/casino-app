@@ -14,9 +14,10 @@ const dt = 1 / 120;
 const base = neonstadtV10Table;
 /// R07 = Kontrolle; R09B = Führung R09B; R10A/B = R09B plus neuer L_A-Endpfad. Basis R06 (R05B-K ohne B-Taschen, R_A tangential).
 final variantsR07 = <String, (List<WallSpec>, List<RampSpec>)>{
-  // R13A = Kontrolle, R13A+DachO4 = Arbeitsbasis (Nutzerfreigabe 05.12.2026)
-  'R13A': (neonV10ArbeitsbasisGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
+  // R13A+DachO4 = Arbeitsbasis (Kontrolle), R15A/B = Außenführung W25/W26 Punkte 17–19 (Cortana R15)
   'R13A+DachO4': (neonV10ArbeitsbasisGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
+  'R15A+DachO4': (neonV10R15AGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
+  'R15B+DachO4': (neonV10R15BGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
 };
 
 bool _isOldTrenner(WallSpec w) => w.points.length == 5 && w.points.first.x == 4.935 && w.points.first.y == 0.7 && w.points[1].y == 0.7;
