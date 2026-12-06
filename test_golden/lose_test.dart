@@ -51,6 +51,30 @@ void main() {
     await tester.pump(const Duration(seconds: 4));
   });
 
+  testWidgets('Rubbellose neu (Cortana)', (tester) async {
+    await tester.runAsync(loadFonts);
+    await start(tester, const RubbelScreen(seed: 23));
+    for (final name in ['Sternenreihe', 'Zahlenduell', 'Würfelwerk', 'Wortschatz', 'Rasterfund', 'Kristallpfad']) {
+      for (var k = 0; k < 2; k++) {
+        await tester.tap(find.textContaining(name).first);
+        await tester.pump();
+        await tester.tap(find.textContaining('Los kaufen:'));
+        await tester.pump();
+        if (k == 0) {
+          final area = tester.getCenter(find.byType(CustomPaint).last);
+          await tester.dragFrom(area - const Offset(120, 0), const Offset(240, 40));
+          await tester.pump();
+          await snap('rubbel_neu_${name}_halb');
+        }
+        await tester.tap(find.text('Alles aufrubbeln'));
+        await tester.pump(const Duration(milliseconds: 300));
+        await snap('rubbel_neu_${name}_offen_$k');
+      }
+    }
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 4));
+  });
+
   testWidgets('Pull-Tabs', (tester) async {
     await tester.runAsync(loadFonts);
     await start(tester, const PullTabScreen(seed: 5));

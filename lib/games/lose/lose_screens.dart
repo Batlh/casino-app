@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:math' show min;
 
 import 'package:flutter/material.dart';
 
@@ -13,6 +14,26 @@ import 'lose_art.dart';
 import 'lose_engine.dart';
 
 String _odds(List<LosPrize> t) => '1 zu ${(1 / winChance(t)).toStringAsFixed(1).replaceAll('.', ',')}';
+String _oneIn(double c) => c <= 0 ? '–' : '1 zu ${1 / c >= 100 ? losAmount((1 / c).round()) : (1 / c).toStringAsFixed(1).replaceAll('.', ',')}';
+
+/// Seitenverhältnis (Höhe/Breite) der Spielfläche je Sorte.
+double rubbelAspect(RubbelKind k) => switch (k) {
+      RubbelKind.gewinnzahlen => 0.95,
+      RubbelKind.sternenreihe => 1.05,
+      RubbelKind.zahlenduell => 0.95,
+      RubbelKind.wuerfelwerk => 1.05,
+      RubbelKind.wortschatz => 1.15,
+      RubbelKind.rasterfund => 1.25,
+      RubbelKind.kristallpfad => 1.12,
+      _ => 0.8,
+    };
+
+/// Teil der Spielfläche unter der Rubbelschicht (Anteile von Breite/Höhe). Wörter bzw. Karte bleiben sichtbar.
+Rect rubbelCover(RubbelKind k) => switch (k) {
+      RubbelKind.wortschatz => const Rect.fromLTRB(0, 0.43, 1, 1),
+      RubbelKind.rasterfund => const Rect.fromLTRB(0, 0.6, 1, 1),
+      _ => const Rect.fromLTRB(0, 0, 1, 1),
+    };
 
 GameGuide rubbelGuide() => GameGuide('Rubbellose', [
       const GuideSection(
@@ -24,13 +45,20 @@ GameGuide rubbelGuide() => GameGuide('Rubbellose', [
       const GuideSection(
         'Zufall',
         'Jedes Los wird erst beim Kauf ausgewürfelt. Es gibt keinen Stapel, der leer wird: Die Chancen sind bei jedem Los gleich, '
-            'egal wie viele vorher gekauft wurden. Bei einer Niete sieht man manchmal zwei Gleiche, aber nie drei.',
+            'egal wie viele vorher gekauft wurden. Bei einer Niete sieht man manchmal zwei Gleiche, aber nie drei. '
+            'Die neuen Sorten ziehen den Gewinn aus genau 100.000 gleich wahrscheinlichen Einheiten.',
+      ),
+      const GuideSection(
+        'Gewinn oder Einsatz zurück',
+        'Die Gewinnchance zählt jede Auszahlung. Ist die Auszahlung genau der Lospreis, bekommst du nur deinen Einsatz zurück; '
+            'das steht dann auch so da. Wie oft du mehr als den Einsatz bekommst, steht bei jeder Sorte extra.',
       ),
       for (final s in rubbelSorten)
         GuideSection(
           '${s.name} (${losAmount(s.price)})',
-          '${s.rule} Gewinnchance ${_odds(s.table)}, Hauptgewinn ${losAmount(s.topPrize)}. '
-              'Gewinne: ${[for (final p in s.table) '${losAmount(p.amount)} (1 zu ${losAmount(p.oneIn)})'].join(', ')}.',
+          '${s.rule} Gewinnchance ${_odds(s.table)}, mehr als der Einsatz ${_oneIn(netWinChance(s.table, s.price))}, '
+              'Hauptgewinn ${losAmount(s.topPrize)}, Ausschüttung ${(expectedPayout(s.table) / s.price * 100).toStringAsFixed(1).replaceAll('.', ',')} %. '
+              'Gewinne: ${[for (final p in s.table) '${losAmount(p.amount)} (${_oneIn(p.chance)})'].join(', ')}.',
         ),
     ]);
 
@@ -149,17 +177,21 @@ class _RubbelScreenState extends State<RubbelScreen> {
   void _rub(Offset p, Size size) {
     if (!_active) return;
     final n = Offset(p.dx / size.width, p.dy / size.height);
+    final cover = rubbelCover(_los!.sorte.kind);
+    var inCover = 0;
     setState(() {
       _scratch.add(n);
       for (var gx = 0; gx < _grid; gx++) {
         for (var gy = 0; gy < _grid; gy++) {
           final c = Offset((gx + 0.5) / _grid, (gy + 0.5) / _grid);
+          if (!cover.contains(c)) continue;
+          inCover++;
           final d = Offset((c.dx - n.dx), (c.dy - n.dy) * size.height / size.width);
           if (d.distance < _radius) _cells.add(gx * _grid + gy);
         }
       }
     });
-    if (_cells.length > _grid * _grid * 0.7) _reveal();
+    if (_cells.length > inCover * 0.7) _reveal();
   }
 
   void _reveal() {
@@ -170,8 +202,12 @@ class _RubbelScreenState extends State<RubbelScreen> {
     debugLog.info('lose', '${los.sorte.name} für ${los.sorte.price}: ${los.prize > 0 ? 'Gewinn ${los.prize}' : 'Niete'} · Stand ${wallet.balance}');
     setState(() {
       _revealed = true;
-      _big = los.prize > 0;
-      _message = los.prize > 0 ? 'Gewonnen: +${formatCoins(los.prize)}' : 'Leider eine Niete';
+      _big = los.prize > los.sorte.price;
+      _message = los.prize > los.sorte.price
+          ? 'Gewonnen: +${formatCoins(los.prize)}'
+          : los.prize > 0
+              ? 'Einsatz zurück: +${formatCoins(los.prize)}'
+              : 'Leider eine Niete';
     });
     _app.sfx.play(los.prize >= los.sorte.price * 10 ? Sound.bigWin : (los.prize > 0 ? Sound.win : Sound.lose));
     wallet.refillIfBroke(min: _sorte.price);
@@ -219,12 +255,14 @@ class _RubbelScreenState extends State<RubbelScreen> {
                   Text(s.name, style: const TextStyle(fontFamily: displayFont, fontSize: 30, color: Colors.white, shadows: [Shadow(blurRadius: 4)])),
                   Text('Hauptgewinn ${losAmount(s.topPrize)} · Los ${losAmount(s.price)}',
                       style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 15)),
+                  Text('Gewinnchance ${_odds(s.table)} · mehr als Einsatz ${_oneIn(netWinChance(s.table, s.price))}',
+                      style: const TextStyle(color: Colors.white70, fontSize: 12.5)),
                   const SizedBox(height: 4),
                   Text(s.rule, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 14)),
                   const SizedBox(height: 10),
                   LayoutBuilder(
                     builder: (context, box) {
-                      final size = Size(box.maxWidth, box.maxWidth * (s.kind == RubbelKind.gewinnzahlen ? 0.95 : 0.8));
+                      final size = Size(box.maxWidth, box.maxWidth * rubbelAspect(s.kind));
                       return GestureDetector(
                         onPanStart: (d) => _rub(d.localPosition, size),
                         onPanUpdate: (d) => _rub(d.localPosition, size),
@@ -294,6 +332,25 @@ class _RubbelPainter extends CustomPainter {
       }
     }
 
+    void mark(Rect r) {
+      canvas.drawRRect(RRect.fromRectAndRadius(r, const Radius.circular(8)), Paint()..color = const Color(0x55FFC107));
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(r, const Radius.circular(8)),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3
+          ..color = gold,
+      );
+    }
+
+    void valueStrip(Rect r, int amount, bool won) {
+      final b = r.deflate(4);
+      if (won) mark(b);
+      canvas.drawLine(Offset(8, r.top), Offset(size.width - 8, r.top), Paint()..color = const Color(0x33241410));
+      losText(canvas, Rect.fromLTWH(b.left, b.top, b.width * 0.45, b.height), 'LOSGEWINN', const Color(0xFF6D4C41), size: 0.36);
+      losText(canvas, Rect.fromLTWH(b.left + b.width * 0.45, b.top, b.width * 0.55, b.height), losAmount(amount), ink, size: 0.5);
+    }
+
     switch (l.sorte.kind) {
       case RubbelKind.dreiGleiche:
         final cw = size.width / 3, ch = size.height / 2;
@@ -320,20 +377,126 @@ class _RubbelPainter extends CustomPainter {
         for (var i = 0; i < 9; i++) {
           field(Rect.fromLTWH((i % 3) * cw, (i ~/ 3) * ch, cw, ch).deflate(3), l.fields[i]);
         }
+      case RubbelKind.sternenreihe:
+        final gh = size.height * 0.8;
+        final cw = size.width / 3, ch = gh / 3;
+        final win = covered ? <int>{} : {for (final li in sternenLinien) if (li.every((i) => l.grid[i] == 'Stern')) ...li};
+        for (var i = 0; i < 9; i++) {
+          final r = Rect.fromLTWH((i % 3) * cw, (i ~/ 3) * ch, cw, ch).deflate(4);
+          if (win.contains(i)) mark(r);
+          paintLosSymbol(canvas, r.deflate(r.shortestSide * 0.06), l.grid[i]);
+        }
+        valueStrip(Rect.fromLTWH(0, gh, size.width, size.height - gh), l.value, win.isNotEmpty);
+      case RubbelKind.zahlenduell:
+        final hh = size.height * 0.12;
+        final cols = [0.0, 0.3, 0.38, 0.68, 1.0];
+        losText(canvas, Rect.fromLTWH(0, 0, size.width * 0.3, hh), 'DEINE ZAHL', const Color(0xFF7F0E22), size: 0.45);
+        losText(canvas, Rect.fromLTWH(size.width * 0.38, 0, size.width * 0.3, hh), 'GEGNER', const Color(0xFF7F0E22), size: 0.45);
+        losText(canvas, Rect.fromLTWH(size.width * 0.68, 0, size.width * 0.32, hh), 'BETRAG', const Color(0xFF7F0E22), size: 0.45);
+        final rh = (size.height - hh) / 4;
+        for (var i = 0; i < 4; i++) {
+          final row = l.rows[i];
+          final y = hh + i * rh;
+          if (!covered && row.a > row.b) mark(Rect.fromLTWH(0, y, size.width, rh).deflate(2));
+          losText(canvas, Rect.fromLTWH(size.width * cols[0], y, size.width * 0.3, rh), '${row.a}', ink, size: 0.55);
+          losText(canvas, Rect.fromLTWH(size.width * cols[1], y, size.width * 0.08, rh), 'gegen', const Color(0xFF8D6E63), size: 0.2, weight: FontWeight.w600);
+          losText(canvas, Rect.fromLTWH(size.width * cols[2], y, size.width * 0.3, rh), '${row.b}', ink, size: 0.55);
+          losText(canvas, Rect.fromLTWH(size.width * cols[3], y, size.width * 0.32, rh), losAmount(row.amount), const Color(0xFF6D4C41), size: 0.4);
+          if (i > 0) canvas.drawLine(Offset(8, y), Offset(size.width - 8, y), Paint()..color = const Color(0x22241410));
+        }
+      case RubbelKind.wuerfelwerk:
+        final th = size.height * 0.22;
+        losText(canvas, Rect.fromLTWH(0, 0, size.width * 0.55, th), 'ZIELSUMME', const Color(0xFF0B3C40), size: 0.3);
+        final tc = Offset(size.width * 0.72, th / 2);
+        canvas.drawCircle(tc, th * 0.42, Paint()..color = const Color(0xFFFFCC80));
+        canvas.drawCircle(tc, th * 0.42, strokeOf(const Color(0xFFB87333), 2));
+        losText(canvas, Rect.fromCircle(center: tc, radius: th * 0.42), '${l.target}', ink, size: 0.6);
+        final rh = (size.height - th) / 4;
+        for (var i = 0; i < 4; i++) {
+          final row = l.rows[i];
+          final y = th + i * rh;
+          if (!covered && row.a + row.b == l.target) mark(Rect.fromLTWH(0, y, size.width, rh).deflate(2));
+          paintWuerfel(canvas, Rect.fromLTWH(size.width * 0.06, y, size.width * 0.2, rh), row.a);
+          paintWuerfel(canvas, Rect.fromLTWH(size.width * 0.28, y, size.width * 0.2, rh), row.b);
+          losText(canvas, Rect.fromLTWH(size.width * 0.52, y, size.width * 0.46, rh), losAmount(row.amount), const Color(0xFF6D4C41), size: 0.42);
+        }
+      case RubbelKind.wortschatz:
+        final wh = size.height * 0.43;
+        final set = l.letters.toSet();
+        for (var i = 0; i < 6; i++) {
+          final r = Rect.fromLTWH((i % 2) * size.width / 2, (i ~/ 2) * wh / 3, size.width / 2, wh / 3).deflate(3);
+          final done = !covered && wortVollstaendig(l.words[i], set);
+          if (done) mark(r);
+          final word = l.words[i];
+          final bw = min(r.width / word.length, r.height * 0.8);
+          final x0 = r.center.dx - bw * word.length / 2;
+          for (var j = 0; j < word.length; j++) {
+            final b = Rect.fromLTWH(x0 + j * bw, r.center.dy - bw / 2, bw, bw).deflate(1.5);
+            final have = !covered && set.contains(word[j]);
+            canvas.drawRect(b, Paint()..color = have ? const Color(0xFFC8E6C9) : Colors.white);
+            canvas.drawRect(b, strokeOf(const Color(0x55241410), 1));
+            losText(canvas, b, word[j], ink, size: 0.7);
+          }
+        }
+        losText(canvas, Rect.fromLTWH(0, wh, size.width, size.height * 0.07), 'DEINE BUCHSTABEN', const Color(0xFF1E4D2B), size: 0.7);
+        final ly = wh + size.height * 0.07;
+        final lh = size.height * 0.34 / 2;
+        for (var i = 0; i < 14; i++) {
+          final r = Rect.fromLTWH((i % 7) * size.width / 7, ly + (i ~/ 7) * lh, size.width / 7, lh).deflate(4);
+          canvas.drawCircle(r.center, r.shortestSide / 2, Paint()..color = const Color(0xFFFFF59D));
+          losText(canvas, r, l.letters[i], ink, size: 0.6);
+        }
+        valueStrip(Rect.fromLTWH(0, ly + 2 * lh, size.width, size.height - ly - 2 * lh), l.value,
+            !covered && l.words.where((w) => wortVollstaendig(w, set)).length >= 3);
+      case RubbelKind.rasterfund:
+        final kh = size.height * 0.6;
+        final cw = size.width / 4, ch = kh / 4;
+        final called = covered ? <int>{} : l.calls.toSet();
+        final line = covered ? <int>{} : {for (final li in rasterLinien) if (li.every((i) => called.contains(l.card[i]))) ...li};
+        for (var i = 0; i < 16; i++) {
+          final r = Rect.fromLTWH((i % 4) * cw, (i ~/ 4) * ch, cw, ch).deflate(3);
+          canvas.drawRect(r, Paint()..color = line.contains(i) ? const Color(0x55FFC107) : const Color(0x14241410));
+          if (called.contains(l.card[i])) canvas.drawCircle(r.center, r.shortestSide * 0.42, strokeOf(const Color(0xFF0097A7), 3));
+          losText(canvas, r, '${l.card[i]}', ink, size: 0.5);
+        }
+        if (line.isNotEmpty) canvas.drawRect(Rect.fromLTWH(0, 0, size.width, kh).deflate(1), strokeOf(gold, 3));
+        losText(canvas, Rect.fromLTWH(0, kh, size.width, size.height * 0.06), 'ABRUFZAHLEN', const Color(0xFF3A1F6E), size: 0.7);
+        final cy = kh + size.height * 0.06;
+        final nh = size.height * 0.2 / 2;
+        for (var i = 0; i < 10; i++) {
+          final r = Rect.fromLTWH((i % 5) * size.width / 5, cy + (i ~/ 5) * nh, size.width / 5, nh).deflate(3);
+          canvas.drawCircle(r.center, r.shortestSide / 2, Paint()..color = const Color(0xFFB2EBF2));
+          losText(canvas, r, '${l.calls[i]}', ink, size: 0.55);
+        }
+        valueStrip(Rect.fromLTWH(0, cy + 2 * nh, size.width, size.height - cy - 2 * nh), l.value, line.isNotEmpty);
+      case RubbelKind.kristallpfad:
+        final gh = size.height * 0.82;
+        final cw = size.width / 4, ch = gh / 4;
+        final way = covered ? null : kristallWeg(l.grid);
+        final won = way != null && l.grid[way.last] == 'Kristall';
+        for (var i = 0; i < 16; i++) {
+          final r = Rect.fromLTWH((i % 4) * cw, (i ~/ 4) * ch, cw, ch).deflate(3);
+          canvas.drawRect(r, Paint()..color = way != null && way.contains(i) ? (won ? const Color(0x55FFC107) : const Color(0x33B71C1C)) : const Color(0x10241410));
+          paintLosSymbol(canvas, r.deflate(r.shortestSide * 0.1), l.grid[i]);
+          if (i == 0) losText(canvas, Rect.fromLTWH(r.left, r.top, r.width, r.height * 0.24), 'START', const Color(0xFF263238), size: 0.8);
+        }
+        valueStrip(Rect.fromLTWH(0, gh, size.width, size.height - gh), l.value, won);
     }
 
     if (!covered) return;
     // Silberne Rubbelschicht; freigerubbelte Stellen werden ausgestanzt
+    final cf = rubbelCover(l.sorte.kind);
+    final coverRect = Rect.fromLTRB(cf.left * size.width, cf.top * size.height, cf.right * size.width, cf.bottom * size.height);
     canvas.saveLayer(area, Paint());
     canvas.drawRRect(
-      RRect.fromRectAndRadius(area, const Radius.circular(10)),
-      Paint()..shader = const LinearGradient(colors: [Color(0xFFE0E0E0), Color(0xFF9E9E9E), Color(0xFFD6D6D6)], begin: Alignment.topLeft, end: Alignment.bottomRight).createShader(area),
+      RRect.fromRectAndRadius(coverRect, const Radius.circular(10)),
+      Paint()..shader = const LinearGradient(colors: [Color(0xFFE0E0E0), Color(0xFF9E9E9E), Color(0xFFD6D6D6)], begin: Alignment.topLeft, end: Alignment.bottomRight).createShader(coverRect),
     );
     final rng = math.Random(7);
     for (var i = 0; i < 60; i++) {
-      canvas.drawCircle(Offset(rng.nextDouble() * size.width, rng.nextDouble() * size.height), 1.5, Paint()..color = const Color(0x55FFFFFF));
+      canvas.drawCircle(Offset(coverRect.left + rng.nextDouble() * coverRect.width, coverRect.top + rng.nextDouble() * coverRect.height), 1.5, Paint()..color = const Color(0x55FFFFFF));
     }
-    losText(canvas, area, 'HIER RUBBELN', const Color(0x88616161), size: 0.1);
+    losText(canvas, coverRect, 'HIER RUBBELN', const Color(0x88616161), size: 0.1 * size.height / coverRect.height);
     final clear = Paint()..blendMode = BlendMode.clear;
     for (final p in scratch) {
       canvas.drawCircle(Offset(p.dx * size.width, p.dy * size.height), radius * size.width, clear);

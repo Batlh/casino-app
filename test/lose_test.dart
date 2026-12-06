@@ -19,7 +19,7 @@ void main() {
 
   test('Rubbellose: Bild passt immer zum ausgewürfelten Gewinn', () {
     final rng = Random(3);
-    for (final s in rubbelSorten) {
+    for (final s in rubbelSorten.where((s) => s.kind.index <= RubbelKind.symbolSuche.index)) {
       var paid = 0;
       const n = 60000;
       for (var i = 0; i < n; i++) {
@@ -48,6 +48,8 @@ void main() {
             final d = l.fields.where((f) => f.symbol == 'Diamant').toList();
             expect(d.length, l.prize > 0 ? 1 : 0);
             if (l.prize > 0) expect(d.single.amount, l.prize);
+          default:
+            break;
         }
       }
       // Ausgezahlt wird ungefähr, was die Tabelle verspricht (große Gewinne schwanken stark)

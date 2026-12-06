@@ -84,6 +84,75 @@ void paintLosSymbol(Canvas canvas, Rect rect, String name) {
       canvas.drawRRect(body, fillOf(const Color(0xFF5D4037)));
       canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: c, width: w * 0.3, height: w * 0.4), Radius.circular(w * 0.04)), fillOf(const Color(0xFFFFE082)));
       canvas.drawArc(Rect.fromCenter(center: c.translate(0, -w * 0.3), width: w * 0.3, height: w * 0.22), math.pi, math.pi, false, strokeOf(ink, 2));
+    case 'Stern':
+      final star = Path();
+      for (var i = 0; i < 10; i++) {
+        final a = -math.pi / 2 + i * math.pi / 5;
+        final rr = i.isEven ? w * 0.42 : w * 0.18;
+        final pt = c.translate(math.cos(a) * rr, math.sin(a) * rr + w * 0.03);
+        i == 0 ? star.moveTo(pt.dx, pt.dy) : star.lineTo(pt.dx, pt.dy);
+      }
+      shaded(canvas, star..close(), const Color(0xFFFFF176), const Color(0xFFF9A825));
+    case 'Mond':
+      final moon = Path.combine(
+        PathOperation.difference,
+        Path()..addOval(Rect.fromCircle(center: c, radius: w * 0.34)),
+        Path()..addOval(Rect.fromCircle(center: c.translate(w * 0.16, -w * 0.1), radius: w * 0.3)),
+      );
+      shaded(canvas, moon, const Color(0xFFE3F2FD), const Color(0xFF90A4AE));
+    case 'Wolke':
+      final cloud = Path()
+        ..addOval(Rect.fromCircle(center: c.translate(-w * 0.18, w * 0.06), radius: w * 0.17))
+        ..addOval(Rect.fromCircle(center: c.translate(w * 0.02, -w * 0.06), radius: w * 0.22))
+        ..addOval(Rect.fromCircle(center: c.translate(w * 0.22, w * 0.07), radius: w * 0.16))
+        ..addRRect(RRect.fromRectAndRadius(Rect.fromLTRB(c.dx - w * 0.3, c.dy + w * 0.02, c.dx + w * 0.34, c.dy + w * 0.23), Radius.circular(w * 0.1)));
+      canvas.drawPath(cloud, fillOf(const Color(0xFFB0BEC5)));
+      canvas.drawPath(cloud.shift(Offset(-w * 0.02, -w * 0.02)), fillOf(const Color(0xFFF5F5F5)));
+    case 'Ring':
+      canvas.drawCircle(c.translate(0, w * 0.06), w * 0.26, strokeOf(const Color(0xFFFFB300), w * 0.09));
+      canvas.drawCircle(c.translate(0, w * 0.06), w * 0.26, strokeOf(const Color(0x66241410), 1));
+      gem(canvas, Rect.fromCenter(center: c.translate(0, -w * 0.24), width: w * 0.26, height: w * 0.26), const Color(0xFFFCE4EC), const Color(0xFFD81B60), sides: 6);
+    case 'Kristall':
+      gem(canvas, r, const Color(0xFFFFF3E0), const Color(0xFFFF8F00), sides: 6, squash: 1.25);
+      sparkle(canvas, c.translate(-w * 0.12, -w * 0.12), w * 0.08);
+    case 'Fels':
+      shaded(canvas, polygon(c.translate(0, w * 0.05), w * 0.36, 8, squash: 0.72, rotation: 0.2), const Color(0xFF9E9E9E), const Color(0xFF424242));
+    case 'N':
+    case 'O':
+    case 'S':
+    case 'W':
+      final rot = {'N': -math.pi / 2, 'O': 0.0, 'S': math.pi / 2, 'W': math.pi}[name]!;
+      canvas.save();
+      canvas.translate(c.dx, c.dy);
+      canvas.rotate(rot);
+      final arrow = Path()
+        ..moveTo(-w * 0.34, -w * 0.09)
+        ..lineTo(w * 0.06, -w * 0.09)
+        ..lineTo(w * 0.06, -w * 0.24)
+        ..lineTo(w * 0.38, 0)
+        ..lineTo(w * 0.06, w * 0.24)
+        ..lineTo(w * 0.06, w * 0.09)
+        ..lineTo(-w * 0.34, w * 0.09)
+        ..close();
+      shaded(canvas, arrow, const Color(0xFFFFE0B2), const Color(0xFFE65100));
+      canvas.restore();
+  }
+}
+
+/// Würfel mit [n] Augen.
+void paintWuerfel(Canvas canvas, Rect rect, int n) {
+  final r = squareIn(rect).deflate(rect.shortestSide * 0.1);
+  canvas.drawRRect(RRect.fromRectAndRadius(r, Radius.circular(r.width * 0.18)), fillOf(Colors.white));
+  canvas.drawRRect(RRect.fromRectAndRadius(r, Radius.circular(r.width * 0.18)), strokeOf(const Color(0xFF241410), 1.5));
+  final s = r.width * 0.26;
+  final pips = <Offset>[
+    if (n.isOdd) Offset.zero,
+    if (n >= 2) ...[Offset(-s, -s), Offset(s, s)],
+    if (n >= 4) ...[Offset(s, -s), Offset(-s, s)],
+    if (n == 6) ...[Offset(-s, 0), Offset(s, 0)],
+  ];
+  for (final o in pips) {
+    canvas.drawCircle(r.center + o, r.width * 0.09, fillOf(const Color(0xFF241410)));
   }
 }
 
