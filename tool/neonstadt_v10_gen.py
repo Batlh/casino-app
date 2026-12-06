@@ -386,6 +386,17 @@ def main():
                 w('')
                 w(f'/// {k18}: Außenführung W25/W26 nur P18 (Cortana R18), Innenwände R13A.')
                 w(f'const neonV10{k18}GuideWalls = [' + ', '.join(g) + '];')
+            # R20 (Cortana): Zwischenstütze zwischen P17/P18 (R20A) und zwei kollinear geteilte Kontrollen gleicher Segmentzahl
+            g20 = json.load(open(os.path.join(ROOT, 'tool', 'data', 'neonstadt_v10_r20_guides.json')))
+            base20 = all(wl([tuple(q) for q in g20['variants']['base'][wn]], 0.3, True) == r09[i] for i, wn in ((0, 'W25'), (1, 'W26')))
+            r17a20 = all(wl([tuple(q) for q in g20['variants']['R17A'][wn]], 0.3, True) == wl([tuple(q) for q in g17['variants']['R17A'][wn]], 0.3, True) for wn in ('W25', 'W26'))
+            print('R20 Basis W25/W26 gleich R09B-Außenführung:', base20, '| R20-R17A gleich R17A:', r17a20)
+            for k20, c20 in (('R20A', 'R20A'), ('R20_CTRL_BasisSplit', 'R20KBasis'), ('R20_CTRL_R17ASplit', 'R20KR17A')):
+                v20 = g20['variants'][k20]
+                g = [wl([tuple(q) for q in v20['W25']], 0.3, True), wl([tuple(q) for q in v20['W26']], 0.3, True)] + r13a_inner
+                w('')
+                w(f'/// {k20}: Außenführung W25/W26 mit Stützpunkt bei x 2,682 (Cortana R20), Innenwände R13A.')
+                w(f'const neonV10{c20}GuideWalls = [' + ', '.join(g) + '];')
             roof = g13['independent_G2G3_roof_trial']
             tr = [tuple(q[:2]) for q in roof['replace_only_G2G3_trenner_block']]
             gd = [tuple(q[:2]) for q in roof['replace_only_G3_schutzdreieck']]
