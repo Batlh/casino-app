@@ -356,6 +356,16 @@ def main():
                 w('')
                 w(f'/// R15{k15}: Außenführung W25/W26 nur Punkte 17–19 geändert (Cortana R15), Innenwände R13A.')
                 w(f'const neonV10R15{k15}GuideWalls = [' + ', '.join(g) + '];')
+            # R16 (Cortana): nur W25/W26 Punkte 18/19, Segment 16 unverändert
+            g16 = json.load(open(os.path.join(ROOT, 'tool', 'data', 'neonstadt_v10_r16_guides.json')))
+            base16 = all(wl([tuple(q) for q in g16['variants']['base'][wn]], 0.3, True) == r09[i] for i, wn in ((0, 'W25'), (1, 'W26')))
+            print('R16 Basis W25/W26 gleich R09B-Außenführung:', base16)
+            for k16 in ('R16A', 'R16B'):
+                v16 = g16['variants'][k16]
+                g = [wl([tuple(q) for q in v16['W25']], 0.3, True), wl([tuple(q) for q in v16['W26']], 0.3, True)] + r13a_inner
+                w('')
+                w(f'/// {k16}: Außenführung W25/W26 nur Punkte 18/19 geändert (Cortana R16), Innenwände R13A.')
+                w(f'const neonV10{k16}GuideWalls = [' + ', '.join(g) + '];')
             roof = g13['independent_G2G3_roof_trial']
             tr = [tuple(q[:2]) for q in roof['replace_only_G2G3_trenner_block']]
             gd = [tuple(q[:2]) for q in roof['replace_only_G3_schutzdreieck']]
