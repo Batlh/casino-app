@@ -39,14 +39,12 @@ String targetAt(double x, double y) {
 
 /// R07 = Kontrolle; R09B = Führung R09B; R10A/B = R09B plus neuer L_A-Endpfad. Basis R06 (R05B-K ohne B-Taschen, R_A tangential).
 final variantsR07 = <String, (List<WallSpec>, List<RampSpec>)>{
-  // R13A+DachO4 = Arbeitsbasis (Kontrolle), R17A/B/C isoliert (Cortana R17), R16A/B Kandidaten, R15B Diagnose
+  // R13A+DachO4 = Arbeitsbasis (Kontrolle), R18A/B/C = P18-Zwischenstufen (Cortana R18), R17A = Kandidat
   'R13A+DachO4': (neonV10ArbeitsbasisGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
+  'R18A+DachO4': (neonV10R18AGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
+  'R18B+DachO4': (neonV10R18BGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
+  'R18C+DachO4': (neonV10R18CGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
   'R17A+DachO4': (neonV10R17AGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
-  'R17B+DachO4': (neonV10R17BGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
-  'R17C+DachO4': (neonV10R17CGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
-  'R16A+DachO4': (neonV10R16AGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
-  'R16B+DachO4': (neonV10R16BGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
-  'R15B+DachO4': (neonV10R15BGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
 };
 
 bool _isOldTrenner(WallSpec w) => w.points.length == 5 && w.points.first.x == 4.935 && w.points.first.y == 0.7 && w.points[1].y == 0.7;
@@ -88,6 +86,8 @@ class RoofLog {
   final counts = <String, int>{};
   final doubles = <String, int>{};
   final neighbours = <String, int>{};
+  final _nbCur = <String, int>{};
+  final nbMax = <String, int>{};
   final events = <String>[];
   var doubleSteps = 0, roofSteps = 0, adjacentSteps = 0;
   String _last = '';
@@ -153,6 +153,22 @@ class RoofLog {
       }
     }
     if (adj) adjacentSteps++;
+    // längste ununterbrochene Dauer je Nachbarsegment-Paar (Schritte à 1/120 s)
+    final nowNb = <String>{};
+    for (var i = 0; i < _step.length; i++) {
+      for (var j = i + 1; j < _step.length; j++) {
+        final k = '${keys[i]}  +  ${keys[j]}';
+        if (neighbours.containsKey(k)) nowNb.add(k);
+      }
+    }
+    for (final k in _nbCur.keys.toList()) {
+      if (!nowNb.contains(k)) _nbCur.remove(k);
+    }
+    for (final k in nowNb) {
+      final c = (_nbCur[k] ?? 0) + 1;
+      _nbCur[k] = c;
+      if (c > (nbMax[k] ?? 0)) nbMax[k] = c;
+    }
     if (dbl) doubleSteps++;
     if (_step.any((q) => max(q.$3, q.$5) <= 0.701 && min(q.$2, q.$4) >= 4.93 && max(q.$2, q.$4) <= 5.49)) roofSteps++;
     if (record) {
@@ -168,7 +184,7 @@ class RoofLog {
 
   String summary() => 'Schritte mit deckungsgleichem Kantenpaar $doubleSteps, Schritte mit Nachbarsegment-Paar $adjacentSteps, Dachkontakt-Schritte $roofSteps; Kanten: ${(counts.entries.toList()..sort((a, b) => b.value.compareTo(a.value))).map((e) => '${e.key}: ${e.value}').join('; ')}'
       '${doubles.isEmpty ? '' : ' || Deckungsgleich: ${doubles.entries.map((e) => '${e.key}: ${e.value}').join('; ')}'}'
-      '${neighbours.isEmpty ? '' : ' || Nachbarn: ${neighbours.entries.map((e) => '${e.key}: ${e.value}').join('; ')}'}';
+      '${neighbours.isEmpty ? '' : ' || Nachbarn: ${neighbours.entries.map((e) => '${e.key}: ${e.value} (längste Dauer ${((nbMax[e.key] ?? 0) / 120).toStringAsFixed(2)} s)').join('; ')}'}';
 }
 
 RoofLog? roofLog;
