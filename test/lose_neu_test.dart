@@ -1,7 +1,9 @@
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gluckspfennig/core/wallet.dart';
 import 'package:gluckspfennig/games/lose/lose_engine.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// Sollwerte aus RUBBELLOSE_KANDIDATEN_CORTANA (06.12.2026): Ausschüttung, irgendeine Auszahlung, mehr als Einsatz.
 const soll = {
@@ -158,5 +160,29 @@ void main() {
       // Seltene Hauptgewinne schwanken stark; nur grobe Plausibilität, der exakte Nachweis steht oben
       expect(paid / (n * s.price), greaterThan(0.4), reason: s.name);
     }
+  });
+
+  test('Offenes Los: genau eine Gutschrift, auch nach Neustart der App', () async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final w = Wallet(prefs);
+    final start = w.balance;
+    expect(w.spend(250), isTrue);
+    w.holdPending('rubbel', 1250);
+    // Aufdecken: einmal gutschreiben, ein zweiter Aufruf (Doppeltipp, dispose) bewirkt nichts
+    expect(w.settlePending('rubbel', 1250), 1250);
+    expect(w.settlePending('rubbel', 1250), 0);
+    expect(w.balance, start - 250 + 1250);
+    // Abbruch vor dem Aufdecken: der nächste Start schreibt den Gewinn genau einmal gut
+    expect(w.spend(250), isTrue);
+    w.holdPending('rubbel', 500);
+    final vorNeustart = w.balance;
+    final w2 = Wallet(prefs);
+    expect(w2.balance, vorNeustart + 500);
+    final w3 = Wallet(prefs);
+    expect(w3.balance, vorNeustart + 500);
+    // Niete: nichts gutzuschreiben, Merker verschwindet
+    w3.holdPending('rubbel', 0);
+    expect(Wallet(prefs).balance, vorNeustart + 500);
   });
 }

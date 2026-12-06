@@ -14,6 +14,16 @@ class Wallet extends ChangeNotifier {
         tournament = false {
     _balance = prefs.getInt(_balanceKey) ?? startBalance;
     _lastBonus = prefs.getString(_bonusKey);
+    // Offene Lose aus einer abgebrochenen Sitzung (App beendet, bevor aufgedeckt wurde): genau einmal gutschreiben
+    for (final k in prefs.getKeys().where((k) => k.startsWith(_pendingPrefix)).toList()) {
+      final amount = prefs.getInt(k) ?? 0;
+      prefs.remove(k);
+      if (amount > 0) {
+        _balance += amount;
+        prefs.setInt(_balanceKey, _balance);
+        debugLog.info('münzen', 'Offenes Los aus der letzten Sitzung gutgeschrieben: +$amount');
+      }
+    }
   }
 
   /// Turnierchips am Netztisch: nur im Speicher, kein Tagesbonus, kein Nachfüllen (wer pleite ist, ist raus).
@@ -34,6 +44,7 @@ class Wallet extends ChangeNotifier {
   static const minBet = 10;
 
   static const _balanceKey = 'wallet.balance';
+  static const _pendingPrefix = 'wallet.pending.';
   static const _bonusKey = 'wallet.lastBonus';
 
   final SharedPreferences? _prefs;
@@ -80,6 +91,19 @@ class Wallet extends ChangeNotifier {
     _set(_balance + amount);
     _log('Gewinn +$amount');
     onCredit?.call(amount);
+  }
+
+  /// Merkt sich den schon feststehenden Gewinn eines gekauften, noch nicht aufgedeckten Loses ([slot] je Spiel).
+  /// Wird die App vor dem Aufdecken beendet, schreibt der nächste Start ihn genau einmal gut.
+  void holdPending(String slot, int amount) => _prefs?.setInt('$_pendingPrefix$slot', amount);
+
+  /// Schreibt den gemerkten Gewinn gut und löscht den Merker. Ein zweiter Aufruf bewirkt nichts.
+  int settlePending(String slot, int amount) {
+    final key = '$_pendingPrefix$slot';
+    if (_prefs != null && !_prefs.containsKey(key)) return 0;
+    _prefs?.remove(key);
+    credit(amount);
+    return amount;
   }
 
   /// Belohnung (Tagesaufgabe, Erfolg): Münzen dazu, zählt aber nicht als Gewinn eines Spiels.

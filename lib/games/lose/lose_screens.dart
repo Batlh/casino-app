@@ -172,8 +172,10 @@ class _RubbelScreenState extends State<RubbelScreen> {
       return;
     }
     _app.sfx.play(Sound.card);
+    final los = makeRubbelLos(_sorte, _rng);
+    _app.wallet.holdPending('rubbel', los.prize);
     setState(() {
-      _los = makeRubbelLos(_sorte, _rng);
+      _los = los;
       _scratch.clear();
       _cells.clear();
       _revealed = false;
@@ -206,7 +208,7 @@ class _RubbelScreenState extends State<RubbelScreen> {
     final los = _los;
     if (los == null || _revealed) return;
     final wallet = _app.wallet;
-    wallet.credit(los.prize);
+    wallet.settlePending('rubbel', los.prize);
     debugLog.info('lose', '${los.sorte.name} für ${los.sorte.price}: ${los.prize > 0 ? 'Gewinn ${los.prize}' : 'Niete'} · Stand ${wallet.balance}');
     setState(() {
       _revealed = true;
@@ -225,7 +227,7 @@ class _RubbelScreenState extends State<RubbelScreen> {
   void dispose() {
     // Ein angefangenes Los wird beim Verlassen aufgedeckt, der Gewinn geht nicht verloren
     final los = _los;
-    if (los != null && !_revealed) _wallet.credit(los.prize);
+    if (los != null && !_revealed) _wallet.settlePending('rubbel', los.prize);
     super.dispose();
   }
 
