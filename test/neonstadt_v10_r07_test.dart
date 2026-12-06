@@ -119,6 +119,8 @@ class Hit {
   final String kind;
   final double px, py, nx, ny, vx, vy, omega, impulse;
   double? ax, ay; // Geschwindigkeit nach dem Kontakt (nächster Schritt)
+  Fixture? fixture; // berührte Fixture (R14-Nachtrag)
+  double bx = 0, by = 0; // Kugelmittelpunkt beim Kontakt
 }
 
 class Recorder {
@@ -185,7 +187,10 @@ class Recorder {
     final p = wm.points[0];
     final toBall = ballBody.position - p;
     if (n.dot(toBall) < 0) n = -n;
-    hits.add(Hit(time, classify(other, p.x, p.y), p.x, p.y, n.x, n.y, prevV.x, prevV.y, prevOmega, imp.normalImpulses[0]));
+    hits.add(Hit(time, classify(other, p.x, p.y), p.x, p.y, n.x, n.y, prevV.x, prevV.y, prevOmega, imp.normalImpulses[0])
+      ..fixture = other
+      ..bx = ballBody.position.x
+      ..by = ballBody.position.y);
   }
 
   void afterStep() {
@@ -619,6 +624,49 @@ void main() {
               '${inner.length};${n4(rec.minGap)};${n4(rec.minTime)};${n4(rec.minBx)};${n4(rec.minBy)};${n4(rec.minNx)};${n4(rec.minNy)};'
               '${fh?.kind ?? ''};${n4(fs)};${n4(ft)};${n4(fn)}');
         }
+      }
+    }
+  });
+
+
+  test('R14-Nachtrag: die 43 Fälle mit Fixture-ID, Segment, Kugelmitte und Kontaktpunkt', () {
+    const ids = <String>['L9', 'L53', 'L80', 'L94', 'L102', 'L111', 'L146', 'L150', 'L156', 'L246', 'L268', 'L276', 'L278', 'L294', 'L320', 'L329', 'L338', 'L355', 'L370', 'L380', 'L390', 'R9', 'R53', 'R78', 'R80', 'R94', 'R102', 'R111', 'R146', 'R150', 'R156', 'R246', 'R268', 'R276', 'R278', 'R294', 'R320', 'R329', 'R338', 'R355', 'R370', 'R380', 'R390'];
+    String n4(double? v) => v == null ? '' : v.toStringAsFixed(4);
+    for (final name in variantsR07.keys) {
+      final spec = variant(name);
+      for (final id in ids) {
+        final left = id.startsWith('L');
+        final k = int.parse(id.substring(1));
+        final rng = Random(700 + k);
+        final speed = 1.5 + rng.nextDouble() * 3, along = rng.nextDouble() * 1.2;
+        final t = inlaneFeed(spec, left, speed, along, k);
+        final fid = <Fixture, int>{};
+        var n = 0;
+        for (final b in t.debugWorld.bodies) {
+          for (final f in b.fixtures) {
+            fid[f] = n++;
+          }
+        }
+        final r = hold(t, left, guidesOf(name), seconds: 12);
+        final iF = r.hits.indexWhere((h) => h.kind.startsWith('Flipper') || h.kind.startsWith('Fuß'));
+        final before = iF < 0 ? r.hits : r.hits.sublist(0, iF);
+        final guides = before.where((h) => h.kind == 'Führung').toList();
+        String one(String lab, Hit? h) {
+          if (h == null) return '$lab;;;;;;;;;;;';
+          final f = h.fixture!;
+          final sh = f.shape;
+          var seg = '';
+          if (sh is EdgeShape) {
+            seg = '${n4(sh.vertex1.x)};${n4(sh.vertex1.y)};${n4(sh.vertex2.x)};${n4(sh.vertex2.y)}';
+          } else {
+            seg = '${sh.runtimeType};;;';
+          }
+          return '$lab;${fid[f]};$seg;${n4(f.restitution)};${n4(h.time)};${n4(h.bx)};${n4(h.by)};${n4(h.px)};${n4(h.py)}';
+        }
+        for (var gi = 0; gi < guides.length; gi++) {
+          print('N14|$name;$id;${one('Führung ${gi + 1} von ${guides.length}', guides[gi])}');
+        }
+        print('N14|$name;$id;${one('Flipper', iF < 0 ? null : r.hits[iF])}');
       }
     }
   });

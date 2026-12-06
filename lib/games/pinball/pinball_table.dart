@@ -267,6 +267,9 @@ class PinballTable {
 
   final Random _rng;
   final World _world = World(Vector2(0, 9));
+
+  /// Nur für Tests und Maß-Exporte: die Physikwelt (keine Verhaltensänderung).
+  World get debugWorld => _world;
   late final Body _ground;
   Fixture? _gate;
   bool get gateClosed => _gate != null;
