@@ -9,7 +9,9 @@ void main() {
     testWidgets('Neue Rubbellose ohne Layoutfehler: $size', (tester) async {
       for (final name in ['Sternenreihe', 'Zahlenduell', 'Würfelwerk', 'Wortschatz', 'Rasterfund', 'Kristallpfad']) {
         await pumpApp(tester, sizes[size]!, screen: const RubbelScreen(seed: 3));
-        await tester.tap(find.textContaining(name).first, warnIfMissed: false);
+        await tester.ensureVisible(find.textContaining(name).first);
+        await tester.pump();
+        await tester.tap(find.textContaining(name).first);
         await tester.pump();
         await tester.tap(find.textContaining('Los kaufen:'));
         await tester.pump();

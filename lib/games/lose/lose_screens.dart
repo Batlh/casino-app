@@ -114,14 +114,21 @@ class _LosFrame extends StatelessWidget {
   }
 }
 
-Widget _chips<T>(List<T> items, T selected, String Function(T) label, void Function(T)? onSelect) => Wrap(
-      spacing: 8,
-      runSpacing: 6,
-      alignment: WrapAlignment.center,
-      children: [
-        for (final s in items)
-          ChoiceChip(label: Text(label(s)), selected: s == selected, onSelected: onSelect == null ? null : (_) => onSelect(s)),
-      ],
+/// Sortenwahl als eine waagerecht scrollbare Zeile, damit das Los auch auf kleinen Bildschirmen Platz hat.
+Widget _chips<T>(List<T> items, T selected, String Function(T) label, void Function(T)? onSelect) => Center(
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final s in items)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: ChoiceChip(label: Text(label(s)), selected: s == selected, onSelected: onSelect == null ? null : (_) => onSelect(s)),
+              ),
+          ],
+        ),
+      ),
     );
 
 // ================================================================ Rubbellose
@@ -390,19 +397,18 @@ class _RubbelPainter extends CustomPainter {
         valueStrip(Rect.fromLTWH(0, gh, size.width, size.height - gh), l.value, win.isNotEmpty);
       case RubbelKind.zahlenduell:
         final hh = size.height * 0.12;
-        final cols = [0.0, 0.3, 0.38, 0.68, 1.0];
-        losText(canvas, Rect.fromLTWH(0, 0, size.width * 0.3, hh), 'DEINE ZAHL', const Color(0xFF7F0E22), size: 0.45);
-        losText(canvas, Rect.fromLTWH(size.width * 0.38, 0, size.width * 0.3, hh), 'GEGNER', const Color(0xFF7F0E22), size: 0.45);
+        losText(canvas, Rect.fromLTWH(0, 0, size.width * 0.28, hh), 'DEINE ZAHL', const Color(0xFF7F0E22), size: 0.45);
+        losText(canvas, Rect.fromLTWH(size.width * 0.4, 0, size.width * 0.28, hh), 'GEGNER', const Color(0xFF7F0E22), size: 0.45);
         losText(canvas, Rect.fromLTWH(size.width * 0.68, 0, size.width * 0.32, hh), 'BETRAG', const Color(0xFF7F0E22), size: 0.45);
         final rh = (size.height - hh) / 4;
         for (var i = 0; i < 4; i++) {
           final row = l.rows[i];
           final y = hh + i * rh;
           if (!covered && row.a > row.b) mark(Rect.fromLTWH(0, y, size.width, rh).deflate(2));
-          losText(canvas, Rect.fromLTWH(size.width * cols[0], y, size.width * 0.3, rh), '${row.a}', ink, size: 0.55);
-          losText(canvas, Rect.fromLTWH(size.width * cols[1], y, size.width * 0.08, rh), 'gegen', const Color(0xFF8D6E63), size: 0.2, weight: FontWeight.w600);
-          losText(canvas, Rect.fromLTWH(size.width * cols[2], y, size.width * 0.3, rh), '${row.b}', ink, size: 0.55);
-          losText(canvas, Rect.fromLTWH(size.width * cols[3], y, size.width * 0.32, rh), losAmount(row.amount), const Color(0xFF6D4C41), size: 0.4);
+          losText(canvas, Rect.fromLTWH(0, y, size.width * 0.28, rh), '${row.a}', ink, size: 0.55);
+          losText(canvas, Rect.fromLTWH(size.width * 0.28, y, size.width * 0.12, rh), 'gegen', const Color(0xFF8D6E63), size: 0.18, weight: FontWeight.w600);
+          losText(canvas, Rect.fromLTWH(size.width * 0.4, y, size.width * 0.28, rh), '${row.b}', ink, size: 0.55);
+          losText(canvas, Rect.fromLTWH(size.width * 0.68, y, size.width * 0.32, rh), losAmount(row.amount), const Color(0xFF6D4C41), size: 0.4);
           if (i > 0) canvas.drawLine(Offset(8, y), Offset(size.width - 8, y), Paint()..color = const Color(0x22241410));
         }
       case RubbelKind.wuerfelwerk:
@@ -424,9 +430,11 @@ class _RubbelPainter extends CustomPainter {
       case RubbelKind.wortschatz:
         final wh = size.height * 0.43;
         final set = l.letters.toSet();
+        // Gold nur bei echtem Gewinn (mindestens 3 Wörter); bei einer Niete keine Gewinnsignale
+        final wortGewinn = !covered && l.words.where((w) => wortVollstaendig(w, set)).length >= 3;
         for (var i = 0; i < 6; i++) {
           final r = Rect.fromLTWH((i % 2) * size.width / 2, (i ~/ 2) * wh / 3, size.width / 2, wh / 3).deflate(3);
-          final done = !covered && wortVollstaendig(l.words[i], set);
+          final done = wortGewinn && wortVollstaendig(l.words[i], set);
           if (done) mark(r);
           final word = l.words[i];
           final bw = min(r.width / word.length, r.height * 0.8);
@@ -447,8 +455,7 @@ class _RubbelPainter extends CustomPainter {
           canvas.drawCircle(r.center, r.shortestSide / 2, Paint()..color = const Color(0xFFFFF59D));
           losText(canvas, r, l.letters[i], ink, size: 0.6);
         }
-        valueStrip(Rect.fromLTWH(0, ly + 2 * lh, size.width, size.height - ly - 2 * lh), l.value,
-            !covered && l.words.where((w) => wortVollstaendig(w, set)).length >= 3);
+        valueStrip(Rect.fromLTWH(0, ly + 2 * lh, size.width, size.height - ly - 2 * lh), l.value, wortGewinn);
       case RubbelKind.rasterfund:
         final kh = size.height * 0.6;
         final cw = size.width / 4, ch = kh / 4;

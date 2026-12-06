@@ -56,6 +56,8 @@ void main() {
     await start(tester, const RubbelScreen(seed: 23));
     for (final name in ['Sternenreihe', 'Zahlenduell', 'Würfelwerk', 'Wortschatz', 'Rasterfund', 'Kristallpfad']) {
       for (var k = 0; k < 2; k++) {
+        await tester.ensureVisible(find.textContaining(name).first);
+        await tester.pump();
         await tester.tap(find.textContaining(name).first);
         await tester.pump();
         await tester.tap(find.textContaining('Los kaufen:'));
