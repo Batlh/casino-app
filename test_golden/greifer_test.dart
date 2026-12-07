@@ -64,7 +64,7 @@ void main() {
     await snap('greifer3d_start_vorn');
     await tester.tap(find.textContaining('Einsatz:'));
     await tester.pump();
-    final g = await tester.startGesture(tester.getCenter(find.text('rechts ▶')));
+    final g = await tester.startGesture(tester.getCenter(find.text('rechts')));
     await frames(tester, 2.2);
     await g.up();
     await frames(tester, 0.2);
@@ -72,7 +72,7 @@ void main() {
     await tester.tap(find.text('Ansicht: Seite'));
     await tester.pump();
     await snap('greifer3d_zielen_seite');
-    final g2 = await tester.startGesture(tester.getCenter(find.text('hinten ▶')));
+    final g2 = await tester.startGesture(tester.getCenter(find.text('hinten')));
     await frames(tester, 1.0);
     await g2.up();
     await frames(tester, 0.2);

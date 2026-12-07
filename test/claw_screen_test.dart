@@ -32,7 +32,7 @@ void main() {
       await tapText(tester, find.textContaining('Einsatz:'));
       expect(find.text('Absenken'), findsOneWidget);
       // Rechts fahren (gedrückt halten)
-      final g = await hold(tester, 'rechts ▶');
+      final g = await hold(tester, 'rechts');
       await frames(tester, 1.2);
       await g.up();
       // Ohne „Absenken“ passiert nichts, auch nach mehreren Sekunden
@@ -41,8 +41,8 @@ void main() {
       expect(find.textContaining('Zielhilfe'), findsWidgets);
       // Seitenansicht, nach hinten korrigieren
       await tapText(tester, find.text('Ansicht: Seite'));
-      expect(find.text('hinten ▶'), findsOneWidget);
-      final g2 = await hold(tester, 'hinten ▶');
+      expect(find.text('hinten'), findsOneWidget);
+      final g2 = await hold(tester, 'hinten');
       await frames(tester, 0.8);
       await g2.up();
       await tapText(tester, find.text('Ansicht: vorn'));

@@ -17,7 +17,7 @@ import 'claw_screen.dart' show ClawAimSwitch;
 final claw3dGuide = GameGuide('Greifautomat 3D', [
   const GuideSection(
     'So geht es',
-    'Einsatz zahlen. Mit ◀ und ▶ (gedrückt halten) fährt der Greifer entlang der Richtung, die du gerade siehst: '
+    'Einsatz zahlen. Mit den Pfeiltasten (gedrückt halten) fährt der Greifer entlang der Richtung, die du gerade siehst: '
         'von vorn nach links und rechts, von der Seite nach vorn und hinten. Mit „Ansicht“ wechselst du zwischen vorn und '
         'Seite und kannst so lange korrigieren, wie du willst. Erst „Absenken“ lässt den Greifer hinunterfahren und greifen. '
         'Nach 20 Sekunden senkt er sich von selbst. Schafft er den Preis bis in den Schacht vorne links, bekommst du den '
@@ -102,7 +102,7 @@ class _Claw3dScreenState extends State<Claw3dScreen> with SingleTickerProviderSt
       _phase = _Phase.aiming;
       _timer = 20;
       _big = false;
-      _message = 'Zielen: ◀ ▶ halten, Ansicht wechseln, dann „Absenken“';
+      _message = 'Zielen: Pfeiltasten halten, Ansicht wechseln, dann „Absenken“';
     });
     _start();
   }
@@ -266,7 +266,7 @@ class _Claw3dScreenState extends State<Claw3dScreen> with SingleTickerProviderSt
       onPointerCancel: (_) => setState(() => _dir = 0),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 90),
-        width: 92,
+        width: 112,
         height: 56,
         alignment: Alignment.center,
         decoration: BoxDecoration(
@@ -280,7 +280,14 @@ class _Claw3dScreenState extends State<Claw3dScreen> with SingleTickerProviderSt
           ),
           border: Border.all(color: Colors.black54, width: 2),
         ),
-        child: FittedBox(fit: BoxFit.scaleDown, child: Text(label, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 15))),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            if (dir < 0) const Icon(Icons.arrow_left, color: Colors.white, size: 28),
+            Text(label, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 15)),
+            if (dir > 0) const Icon(Icons.arrow_right, color: Colors.white, size: 28),
+          ]),
+        ),
       ),
     );
   }
@@ -310,7 +317,7 @@ class _Claw3dScreenState extends State<Claw3dScreen> with SingleTickerProviderSt
                   Icon(front ? Icons.crop_portrait : Icons.view_sidebar, color: const Color(0xFF80DEEA), size: 18),
                   const SizedBox(width: 6),
                   Flexible(
-                    child: Text(front ? 'Ansicht von vorn: links ↔ rechts' : 'Ansicht von rechts: vorn ↔ hinten',
+                    child: Text(front ? 'Ansicht von vorn: links und rechts' : 'Ansicht von rechts: vorn und hinten',
                         textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFF80DEEA), fontWeight: FontWeight.w700)),
                   ),
                 ],
@@ -361,9 +368,9 @@ class _Claw3dScreenState extends State<Claw3dScreen> with SingleTickerProviderSt
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    _holdButton(-1, front ? '◀ links' : '◀ vorn'),
+                    _holdButton(-1, front ? 'links' : 'vorn'),
                     const SizedBox(width: 16),
-                    _holdButton(1, front ? 'rechts ▶' : 'hinten ▶'),
+                    _holdButton(1, front ? 'rechts' : 'hinten'),
                   ],
                 ),
                 const SizedBox(height: 10),
