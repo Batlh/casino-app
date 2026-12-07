@@ -252,6 +252,11 @@ class PinballTable {
   /// nach dem Lösen mit dem Kontakt und den Impulsen aufgerufen.
   static void Function(PinballTable table, Contact contact, ContactImpulse impulse)? debugContact;
 
+  /// Nur Versuch (Cortana 07.12.2026, Zweig neonstadt-v10-kette): Wandzüge als glatte Kette anlegen.
+  /// Jede Kante bekommt die Nachbarpunkte des Zuges als Ghost-Vertices (wie ChainShape), Fixture-Zahl und -Reihenfolge
+  /// bleiben gleich. Wirkt nur auf Tische, die nach dem Setzen gebaut werden. Standard aus.
+  static bool debugSmoothChains = false;
+
   final TableSpec spec;
 
   static const double width = 9.95;
@@ -349,6 +354,16 @@ class PinballTable {
     walls.add(WallSpec(pts, bounce: bounce, visible: visible));
     for (var i = 0; i + 1 < pts.length; i++) {
       final shape = EdgeShape()..set(Vector2(pts[i].x, pts[i].y), Vector2(pts[i + 1].x, pts[i + 1].y));
+      if (debugSmoothChains) {
+        if (i > 0) {
+          shape.vertex0.setValues(pts[i - 1].x, pts[i - 1].y);
+          shape.hasVertex0 = true;
+        }
+        if (i + 2 < pts.length) {
+          shape.vertex3.setValues(pts[i + 2].x, pts[i + 2].y);
+          shape.hasVertex3 = true;
+        }
+      }
       _ground.createFixture(FixtureDef(shape, friction: 0.1, restitution: bounce));
     }
   }
