@@ -112,6 +112,7 @@ class _Claw3dScreenState extends State<Claw3dScreen> with SingleTickerProviderSt
     setState(() {
       _dir = 0;
       _phase = _Phase.down;
+      _message = 'Der Greifer senkt sich …';
     });
     _start();
   }
@@ -138,6 +139,7 @@ class _Claw3dScreenState extends State<Claw3dScreen> with SingleTickerProviderSt
         if (_timer <= 0) {
           _dir = 0;
           _phase = _Phase.down;
+          _message = 'Zeit um – der Greifer senkt sich …';
         }
       case _Phase.down:
         final target = _m.prizeAt(_x, _z);
