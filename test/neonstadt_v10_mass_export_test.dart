@@ -8,10 +8,10 @@ import 'package:gluckspfennig/games/pinball/pinball_table.dart';
 
 import 'neonstadt_v10_r07_test.dart' as r07;
 
-/// Maß-Export der Arbeitsbasis R13A+O4 so, wie die Engine sie tatsächlich anlegt.
+/// Maß-Export der Arbeitsbasis R17A+O4 so, wie die Engine sie tatsächlich anlegt.
 void main() {
-  test('Maß-Export Arbeitsbasis R13A+O4', () {
-    const arm = 'R13A+DachO4';
+  test('Maß-Export Arbeitsbasis R17A+O4', () {
+    const arm = 'R17A+DachO4';
     final spec = r07.variant(arm);
     final t = PinballTable(rng: Random(1), spec: spec);
     List<double> p(Pt q) => [q.x, q.y];
@@ -104,7 +104,7 @@ void main() {
     }
 
     final out = {
-      'revision': 'Arbeitsbasis R13A+O4',
+      'revision': 'Arbeitsbasis R17A+O4 (Außenführung R17A, Innenwände R13A, Rampen R11A, Dach O4)',
       'arm': arm,
       'units': 'WE (1 WE = 100 px in der Maßvorlage)',
       'coordinate_system': 'Ursprung oben links, x nach rechts, y nach unten (Schwerkraft +y)',

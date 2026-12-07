@@ -39,12 +39,9 @@ String targetAt(double x, double y) {
 
 /// R07 = Kontrolle; R09B = Führung R09B; R10A/B = R09B plus neuer L_A-Endpfad. Basis R06 (R05B-K ohne B-Taschen, R_A tangential).
 final variantsR07 = <String, (List<WallSpec>, List<RampSpec>)>{
-  // R13A+DachO4 = Arbeitsbasis (Kontrolle), R18A/B/C = P18-Zwischenstufen (Cortana R18), R17A = Kandidat
-  'R13A+DachO4': (neonV10ArbeitsbasisGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
-  'R18A+DachO4': (neonV10R18AGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
-  'R18B+DachO4': (neonV10R18BGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
-  'R18C+DachO4': (neonV10R18CGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
-  'R17A+DachO4': (neonV10R17AGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
+  // Ab 07.12.2026: R17A+DachO4 = Arbeitsbasis, R13A+DachO4 = eingefrorene Kontrolle (vorherige Arbeitsbasis)
+  'R17A+DachO4': (neonV10ArbeitsbasisGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
+  'R13A+DachO4': (neonV10KontrolleGuideWalls, const [neonV10R10ARampLA, neonV10R11ARampLB]),
 };
 
 bool _isOldTrenner(WallSpec w) => w.points.length == 5 && w.points.first.x == 4.935 && w.points.first.y == 0.7 && w.points[1].y == 0.7;
