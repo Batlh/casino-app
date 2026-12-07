@@ -283,6 +283,16 @@ Widget _general(BuildContext context) {
             value: app.settings.mahjongHints,
             onChanged: (v) => app.settings.mahjongHints = v,
           ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text('Zielhilfe beim Greifautomaten', style: TextStyle(color: p.ink, fontSize: 17)),
+            subtitle: Text(
+              'Zeigt unter dem Greifer eine Fall-Linie und färbt den Preis ein, den er gerade erwischen würde (z. B. für Kinder).',
+              style: TextStyle(color: p.inkSoft, fontSize: 14),
+            ),
+            value: app.settings.clawAimHelp,
+            onChanged: (v) => app.settings.clawAimHelp = v,
+          ),
           const SizedBox(height: 8),
       const SizedBox(height: 8),
       Theme(

@@ -26,6 +26,7 @@ import 'package:gluckspfennig/ui/widgets.dart';
 import 'package:gluckspfennig/ui/help_screen.dart';
 import 'package:gluckspfennig/games/arcade/arcade_screen.dart';
 import 'package:gluckspfennig/games/hilo/hilo_screen.dart';
+import 'package:gluckspfennig/games/claw/claw3d_screen.dart';
 import 'package:gluckspfennig/games/claw/claw_screen.dart';
 import 'package:gluckspfennig/games/horses/horse_screen.dart';
 import 'package:gluckspfennig/games/pachislo/pachislo_screen.dart';
@@ -117,6 +118,7 @@ void main() {
         PachisloScreen(seed: 1),
         PusherScreen(seed: 1),
         ClawScreen(seed: 1),
+        Claw3dScreen(seed: 1),
         HorseScreen(seed: 1),
         ProgressScreen(),
       ]) {

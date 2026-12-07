@@ -54,6 +54,13 @@ class Settings extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Greifautomaten: Zielhilfe (Fall-Linie und Ring um den Preis unter dem Greifer), z. B. für Kinder. Standard aus.
+  bool get clawAimHelp => _prefs.getBool('settings.clawAimHelp') ?? false;
+  set clawAimHelp(bool value) {
+    _prefs.setBool('settings.clawAimHelp', value);
+    notifyListeners();
+  }
+
   /// Muster des Kartenrückens: 0 Siebziger-Tapete, 1 klassisch blau, 2 Neon.
   int get cardBack => (_prefs.getInt('settings.cardBack') ?? 0).clamp(0, 2);
   set cardBack(int value) {

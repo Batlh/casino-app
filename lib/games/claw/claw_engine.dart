@@ -128,10 +128,13 @@ class ClawMachine {
     if (win) {
       prizes.remove(p);
       _addPrize();
-    } else if (grabbed) {
-      // Herausgerutscht landet er etwas weiter links
-      p.x = (p.x - (p.x - chuteWidth) * dropAt).clamp(chuteWidth + 0.8, clawBoxWidth - 0.8);
     }
+    // Herausgerutschte Preise bleiben vorerst, wo sie waren; wo sie landen, bestimmt der Fall ([settle]).
     return ClawResult(prize: p, grabbed: grabbed, won: win, dropAt: dropAt, quality: quality);
+  }
+
+  /// Ein herausgefallener Preis ist bei [x] gelandet (bleibt außerhalb des Schachts).
+  void settle(Prize p, double x) {
+    p.x = x.clamp(chuteWidth + p.info.width / 2, clawBoxWidth - p.info.width / 2);
   }
 }

@@ -16,6 +16,7 @@ import '../games/arcade/arcade_engine.dart';
 import '../games/arcade/arcade_screen.dart';
 import '../games/baccarat/baccarat_screen.dart';
 import '../games/bingo/bingo_screen.dart';
+import '../games/claw/claw3d_screen.dart';
 import '../games/claw/claw_screen.dart';
 import '../games/blackjack/blackjack_screen.dart';
 import '../games/cards/playing_card.dart';
@@ -455,6 +456,13 @@ class _LobbyScreenState extends State<LobbyScreen> {
         const Color(0xFF4A1458),
         _ClawArt.new,
         () => _open(const ClawScreen()),
+      ),
+      _Game(
+        'Greifautomat 3D',
+        'Von vorn und von der Seite zielen, dann absenken',
+        const Color(0xFF0E3550),
+        _Claw3dArt.new,
+        () => _open(const Claw3dScreen()),
       ),
       _Game(
         'Pferderennen',
@@ -2454,6 +2462,53 @@ class _ClawArt extends CustomPainter {
     const colors = [Color(0xFFFFF176), Color(0xFFBCAAA4), Color(0xFFF8BBD0), Color(0xFFFFD54F)];
     for (var i = 0; i < 4; i++) {
       canvas.drawCircle(Offset(box.left + w * (0.2 + i * 0.2), box.bottom - 14), 11, Paint()..color = colors[i]);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class _Claw3dArt extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(const Offset(0, 8));
+    final w = size.width * 0.46;
+    // Kiste schräg von vorn: Vorderseite und Seitenfläche
+    final front = Rect.fromCenter(center: c.translate(-6, 4), width: w, height: w * 0.85);
+    final side = Path()
+      ..moveTo(front.right, front.top)
+      ..lineTo(front.right + 16, front.top - 10)
+      ..lineTo(front.right + 16, front.bottom - 10)
+      ..lineTo(front.right, front.bottom)
+      ..close();
+    canvas.drawPath(side, Paint()..color = const Color(0x3380DEEA));
+    canvas.drawPath(side, Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2
+      ..color = const Color(0xFF4DD0E1));
+    canvas.drawRRect(RRect.fromRectAndRadius(front, const Radius.circular(6)), Paint()..color = const Color(0x55FFFFFF));
+    canvas.drawRRect(RRect.fromRectAndRadius(front, const Radius.circular(6)), Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2
+      ..color = const Color(0xFF4DD0E1));
+    final head = Offset(front.center.dx + 4, front.top + front.height * 0.38);
+    canvas.drawLine(Offset(head.dx, front.top), head, Paint()
+      ..color = Colors.white
+      ..strokeWidth = 2);
+    final arm = Paint()
+      ..color = Colors.white
+      ..strokeWidth = 3
+      ..style = PaintingStyle.stroke;
+    for (final s in [-1.0, 1.0]) {
+      canvas.drawPath(Path()
+        ..moveTo(head.dx, head.dy)
+        ..lineTo(head.dx + s * 10, head.dy + 9)
+        ..lineTo(head.dx + s * 5, head.dy + 18), arm);
+    }
+    const colors = [Color(0xFFFFF176), Color(0xFFBCAAA4), Color(0xFFF8BBD0)];
+    for (var i = 0; i < 3; i++) {
+      canvas.drawCircle(Offset(front.left + w * (0.25 + i * 0.25), front.bottom - 12), 9 - i.toDouble(), Paint()..color = colors[i]);
     }
   }
 

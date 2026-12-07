@@ -8,8 +8,9 @@ import '../../core/scope.dart';
 import '../../core/sfx.dart';
 import '../../ui/guide.dart';
 import '../../ui/widgets.dart';
-import '../slots/art_kit.dart';
+import 'claw_art.dart';
 import 'claw_engine.dart';
+import 'claw_fall.dart';
 
 final clawGuide = GameGuide('Greifautomat', [
   const GuideSection(
@@ -27,6 +28,12 @@ final clawGuide = GameGuide('Greifautomat', [
     'Sitzt der Greifer genau über der Mitte eines Preises, packt er am besten zu, am Rand rutscht er eher ab. Oben '
         'aufliegende Preise greift er zuerst. Ob er wirklich festhält, ist auch Glück: Teure Preise rutschen öfter heraus. '
         'Auf lange Sicht bringt selbst perfektes Zielen 95 % der Einsätze zurück, egal welchen Preis du anpeilst.',
+  ),
+  const GuideSection(
+    'Zielhilfe',
+    'Mit dem Schalter „Zielhilfe“ (auch in den Einstellungen) zeigt der Automat unter dem Greifer eine Fall-Linie und färbt den '
+        'Preis ein, den er gerade erwischen würde: grün genau drüber, gelb etwas daneben, rot nur am Rand. Die Gewinnchancen '
+        'ändern sich dadurch nicht.',
   ),
 ]);
 
@@ -60,6 +67,10 @@ class _ClawScreenState extends State<ClawScreen> with SingleTickerProviderStateM
   int _paidBet = 10;
   String _message = 'Einsatz zahlen und den Greifer fahren';
   bool _big = false;
+
+  /// Preise im Fall (herausgerutscht oder in den Schacht); der zugehörige Haufen-Preis ist so lange ausgeblendet.
+  final List<(Prize?, FallingPrize)> _falls = [];
+  final math.Random _fx = math.Random();
 
   AppScope get _app => AppScope.of(context);
 
@@ -107,7 +118,7 @@ class _ClawScreenState extends State<ClawScreen> with SingleTickerProviderStateM
     _last = now;
     switch (_phase) {
       case _Phase.idle:
-        _ticker.stop();
+        break;
       case _Phase.ready:
         _timer -= dt;
         if (_timer <= 0) _phase = _Phase.down;
@@ -137,19 +148,55 @@ class _ClawScreenState extends State<ClawScreen> with SingleTickerProviderStateM
         final startX = _grabX;
         _x = math.max(_restX, _x - dt * 1.8);
         final r = _result;
-        if (_carried != null && r != null && !r.won) {
+        final c = _carried;
+        if (c != null && r != null && !r.won) {
           final done = (startX - _x) / math.max(0.01, startX - _restX);
-          if (done >= r.dropAt) {
+          // Spätestens vor der Schachtwand rutscht er heraus
+          if (done >= r.dropAt || _x <= chuteWidth + c.info.width / 2 + 0.1) _drop(c);
+        }
+        if (_x <= _restX) {
+          _phase = _Phase.release;
+          if (c != null && r != null && r.won) {
+            // Gewinn: fällt sichtbar in den Schacht
             _carried = null;
-            _app.sfx.play(Sound.lose);
+            _falls.add((null, FallingPrize(kind: c.kind, x: _x, y: _y + 0.55, floor: 9.5, minX: 0.2 + c.info.width / 2, maxX: chuteWidth - 0.1 - c.info.width / 2, spin: (_fx.nextDouble() - 0.5) * 3, vanish: true)));
           }
         }
-        if (_x <= _restX) _phase = _Phase.release;
       case _Phase.release:
         _open = math.min(1, _open + dt * 2.5);
         if (_open >= 1) _finish();
     }
+    _stepFalls(dt);
+    if (_phase == _Phase.idle && _falls.isEmpty) _ticker.stop();
     setState(() {});
+  }
+
+  /// Der Preis rutscht aus dem Greifer: fällt mit Schwung in Fahrtrichtung, dreht sich etwas, landet im Haufen.
+  void _drop(Prize p) {
+    _carried = null;
+    _app.sfx.play(Sound.lose);
+    final w = p.info.width / 2;
+    _falls.add((
+      p,
+      FallingPrize(
+        kind: p.kind,
+        x: _x,
+        y: _y + 0.55,
+        floor: _prizeY(p),
+        minX: chuteWidth + w + 0.05,
+        maxX: clawBoxWidth - w - 0.05,
+        vx: -1.8 * 0.6,
+        spin: (_fx.nextDouble() - 0.5) * 4,
+      ),
+    ));
+  }
+
+  void _stepFalls(double dt) {
+    for (final (p, f) in _falls) {
+      f.step(dt);
+      if (f.landed && p != null) _m.settle(p, f.x);
+    }
+    _falls.removeWhere((e) => e.$2.landed);
   }
 
   void _finish() {
@@ -176,6 +223,10 @@ class _ClawScreenState extends State<ClawScreen> with SingleTickerProviderStateM
   @override
   Widget build(BuildContext context) {
     final idle = _phase == _Phase.idle;
+    final help = _app.settings.clawAimHelp;
+    final aiming = help && (_phase == _Phase.ready || _phase == _Phase.moving);
+    final target = aiming ? _m.prizeAt(_x) : null;
+    final aimQuality = target == null ? 0.0 : 1 - math.pow((target.x - _x).abs() / clawReach, 2).toDouble();
     return GameFrame(
       title: 'Greifautomat',
       guide: clawGuide,
@@ -191,20 +242,26 @@ class _ClawScreenState extends State<ClawScreen> with SingleTickerProviderStateM
                 height: w * 0.8,
                 child: CustomPaint(
                   painter: _BoxPainter(
-                    prizes: [for (final p in _m.prizes) if (p != _carried) p],
+                    prizes: [for (final p in _m.prizes) if (p != _carried && !_falls.any((f) => f.$1 == p)) p],
                     clawX: _x,
                     clawY: _y,
                     open: _open,
                     carried: _carried,
+                    falls: [for (final f in _falls) f.$2],
+                    aim: aiming ? _m.prizeAt(_x) : null,
+                    aimQuality: aimQuality,
+                    showAim: aiming,
                   ),
                 ),
               ),
               const SizedBox(height: 8),
               ResultBanner(text: _message, highlight: _big, maxLines: 2),
               if (_phase == _Phase.ready || _phase == _Phase.moving)
-                Text('Noch ${_timer.ceil()} s', style: const TextStyle(color: Color(0xFFFFC95C))),
+                Text('Noch ${_timer.ceil()} s${aiming ? ' · ${aimLabel(target == null ? null : aimQuality)}' : ''}',
+                    style: const TextStyle(color: Color(0xFFFFC95C))),
               const SizedBox(height: 10),
               if (idle) ...[
+                ClawAimSwitch(value: help, onChanged: (v) => setState(() => _app.settings.clawAimHelp = v)),
                 BetPicker(value: _bet, onChanged: (v) => setState(() => _bet = v)),
                 const SizedBox(height: 8),
                 ActionButton(primary: true, label: 'Einsatz: ${formatCoins(_bet)}', onPressed: _app.wallet.canAfford(_bet) ? _pay : null),
@@ -242,122 +299,96 @@ class _ClawScreenState extends State<ClawScreen> with SingleTickerProviderStateM
   }
 }
 
+/// Schalter „Zielhilfe“ für beide Greifautomaten.
+class ClawAimSwitch extends StatelessWidget {
+  const ClawAimSwitch({super.key, required this.value, required this.onChanged});
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.child_care, color: Color(0xFFFFC95C), size: 20),
+          const SizedBox(width: 6),
+          const Text('Zielhilfe', style: TextStyle(color: Colors.white, fontSize: 15)),
+          Switch(value: value, onChanged: onChanged, activeTrackColor: const Color(0xFF00897B)),
+        ],
+      );
+}
+
 class _BoxPainter extends CustomPainter {
-  _BoxPainter({required this.prizes, required this.clawX, required this.clawY, required this.open, required this.carried});
+  _BoxPainter({
+    required this.prizes,
+    required this.clawX,
+    required this.clawY,
+    required this.open,
+    required this.carried,
+    required this.falls,
+    required this.aim,
+    required this.aimQuality,
+    required this.showAim,
+  });
   final List<Prize> prizes;
   final double clawX;
   final double clawY;
   final double open;
   final Prize? carried;
+  final List<FallingPrize> falls;
+  final Prize? aim;
+  final double aimQuality;
+  final bool showAim;
+
+  static double _prizeY(Prize p) => p.layer == 0 ? 7.1 : 6.2;
 
   @override
   void paint(Canvas canvas, Size size) {
     final s = size.width / clawBoxWidth;
     Offset at(double x, double y) => Offset(x * s, y * s);
     final box = Offset.zero & size;
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(box, const Radius.circular(12)),
+    canvas.save();
+    canvas.clipRRect(RRect.fromRectAndRadius(box, const Radius.circular(12)));
+    canvas.drawRect(
+      box,
       Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1E0F2E), Color(0xFF4A1A5E)]).createShader(box),
     );
     // Schacht links
     final chute = Rect.fromLTRB(0, 5.2 * s, chuteWidth * s, size.height);
     canvas.drawRect(chute, Paint()..color = const Color(0xFF0A0410));
-    canvas.drawRect(Rect.fromLTWH(chuteWidth * s - 4, 5.2 * s, 6, size.height - 5.2 * s), Paint()..color = const Color(0xFFB0BEC5));
     // Boden
     canvas.drawRect(Rect.fromLTRB(chuteWidth * s, 7.7 * s, size.width, size.height), Paint()..color = const Color(0xFF2B1238));
+    // Zielhilfe unter allem anderen
+    final a = aim;
+    if (showAim) {
+      paintAimHelp(canvas, at(clawX, clawY + 0.95), 7.7 * s, a == null ? null : at(a.x, _prizeY(a)), a == null ? 0 : a.info.width * s * 0.62, aimQuality);
+    }
     // Preise
     for (final layer in [0, 1]) {
       for (final p in prizes.where((p) => p.layer == layer)) {
-        _paintPrize(canvas, at(p.x, p.layer == 0 ? 7.1 : 6.2), s, p.kind);
+        paintClawPrize(canvas, at(p.x, _prizeY(p)), s, p.kind);
       }
     }
+    // Fallende Preise (in den Schacht fallende verschwinden hinter der Schachtwand)
+    for (final f in falls) {
+      paintClawPrize(canvas, at(f.x, f.y), s, f.kind, rotation: f.rotation);
+    }
+    canvas.drawRect(Rect.fromLTWH(chuteWidth * s - 4, 5.2 * s, 6, size.height - 5.2 * s), Paint()..color = const Color(0xFFB0BEC5));
     // Schiene und Greifer
     canvas.drawRect(Rect.fromLTWH(0, 0.25 * s, size.width, 0.18 * s), Paint()..color = const Color(0xFF90A4AE));
     final top = at(clawX, 0.4);
     final head = at(clawX, clawY);
-    canvas.drawLine(top, head, Paint()
-      ..color = const Color(0xFFCFD8DC)
-      ..strokeWidth = 2);
-    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: top, width: 0.8 * s, height: 0.35 * s), const Radius.circular(4)), Paint()..color = const Color(0xFFFFC107));
     final c = carried;
-    if (c != null) _paintPrize(canvas, head.translate(0, 0.55 * s), s, c.kind);
-    canvas.drawCircle(head, 0.22 * s, Paint()..color = const Color(0xFFB0BEC5));
-    final arm = Paint()
-      ..color = const Color(0xFFECEFF1)
-      ..strokeWidth = 0.1 * s
-      ..strokeCap = StrokeCap.round
-      ..style = PaintingStyle.stroke;
-    for (final side in [-1.0, 0.0, 1.0]) {
-      final spread = (0.15 + 0.4 * open) * side;
-      final elbow = head + Offset(spread * s * 1.2, 0.45 * s);
-      final tip = head + Offset(spread * s * 0.6, 0.9 * s);
-      canvas.drawPath(Path()
-        ..moveTo(head.dx, head.dy)
-        ..lineTo(elbow.dx, elbow.dy)
-        ..lineTo(tip.dx, tip.dy), arm);
-    }
+    if (c != null) paintClawPrize(canvas, head.translate(0, 0.55 * s), s, c.kind);
+    paintClawHead(canvas, top, head, open, s);
+    canvas.drawLine(at(1, 0.8), at(3.5, 3.2), Paint()
+      ..color = const Color(0x22FFFFFF)
+      ..strokeWidth = 10);
+    canvas.restore();
     // Glas
     canvas.drawRRect(RRect.fromRectAndRadius(box, const Radius.circular(12)), Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 3
       ..color = const Color(0xFFFFC107));
-    canvas.drawLine(at(1, 0.8), at(3.5, 3.2), Paint()
-      ..color = const Color(0x22FFFFFF)
-      ..strokeWidth = 10);
-  }
-
-  void _paintPrize(Canvas canvas, Offset c, double s, int kind) {
-    final r = prizeKinds[kind].width * s / 2;
-    switch (kind) {
-      case 0: // Entchen
-        shaded(canvas, Path()..addOval(Rect.fromCenter(center: c.translate(0, r * 0.15), width: r * 1.9, height: r * 1.3)), const Color(0xFFFFF59D), const Color(0xFFF9A825));
-        shaded(canvas, Path()..addOval(Rect.fromCircle(center: c.translate(r * 0.45, -r * 0.55), radius: r * 0.5)), const Color(0xFFFFF59D), const Color(0xFFF9A825));
-        canvas.drawPath(
-            Path()
-              ..moveTo(c.dx + r * 0.85, c.dy - r * 0.6)
-              ..lineTo(c.dx + r * 1.25, c.dy - r * 0.45)
-              ..lineTo(c.dx + r * 0.85, c.dy - r * 0.35)
-              ..close(),
-            fillOf(const Color(0xFFFF7043)));
-        canvas.drawCircle(c.translate(r * 0.55, -r * 0.65), r * 0.08, fillOf(Colors.black));
-      case 1: // Bärchen
-        for (final dx in [-0.55, 0.55]) {
-          canvas.drawCircle(c.translate(dx * r, -r * 0.75), r * 0.28, fillOf(const Color(0xFF8D6E63)));
-        }
-        shaded(canvas, Path()..addOval(Rect.fromCircle(center: c.translate(0, -r * 0.3), radius: r * 0.6)), const Color(0xFFBCAAA4), const Color(0xFF6D4C41));
-        shaded(canvas, Path()..addOval(Rect.fromCenter(center: c.translate(0, r * 0.5), width: r * 1.5, height: r * 1.0)), const Color(0xFFBCAAA4), const Color(0xFF6D4C41));
-        for (final dx in [-0.2, 0.2]) {
-          canvas.drawCircle(c.translate(dx * r, -r * 0.4), r * 0.07, fillOf(Colors.black));
-        }
-        canvas.drawCircle(c.translate(0, -r * 0.18), r * 0.1, fillOf(const Color(0xFF3E2723)));
-      case 2: // Häschen
-        for (final dx in [-0.25, 0.25]) {
-          shaded(canvas, Path()..addOval(Rect.fromCenter(center: c.translate(dx * r, -r * 1.05), width: r * 0.35, height: r * 0.9)), const Color(0xFFFCE4EC), const Color(0xFFF48FB1), width: 1);
-        }
-        shaded(canvas, Path()..addOval(Rect.fromCircle(center: c.translate(0, -r * 0.35), radius: r * 0.5)), const Color(0xFFFCE4EC), const Color(0xFFF48FB1));
-        shaded(canvas, Path()..addOval(Rect.fromCenter(center: c.translate(0, r * 0.45), width: r * 1.4, height: r * 1.0)), const Color(0xFFFCE4EC), const Color(0xFFF48FB1));
-        for (final dx in [-0.18, 0.18]) {
-          canvas.drawCircle(c.translate(dx * r, -r * 0.42), r * 0.07, fillOf(Colors.black));
-        }
-      case 3: // Stern
-        shaded(canvas, starPath(c, r * 1.05), const Color(0xFFFFF176), const Color(0xFFF9A825));
-        for (final dx in [-0.2, 0.2]) {
-          canvas.drawCircle(c.translate(dx * r, -r * 0.05), r * 0.08, fillOf(Colors.black));
-        }
-      default: // Krone
-        final crown = Path()
-          ..moveTo(c.dx - r, c.dy + r * 0.5)
-          ..lineTo(c.dx - r, c.dy - r * 0.5)
-          ..lineTo(c.dx - r * 0.5, c.dy)
-          ..lineTo(c.dx, c.dy - r * 0.75)
-          ..lineTo(c.dx + r * 0.5, c.dy)
-          ..lineTo(c.dx + r, c.dy - r * 0.5)
-          ..lineTo(c.dx + r, c.dy + r * 0.5)
-          ..close();
-        glow(canvas, c, r * 1.4, const Color(0x66FFD54F));
-        shaded(canvas, crown, const Color(0xFFFFF59D), const Color(0xFFB8860B));
-        canvas.drawCircle(c.translate(0, r * 0.15), r * 0.15, fillOf(const Color(0xFFE53935)));
-    }
   }
 
   @override
