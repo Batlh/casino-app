@@ -311,7 +311,7 @@ class ClawAimSwitch extends StatelessWidget {
         children: [
           const Icon(Icons.child_care, color: Color(0xFFFFC95C), size: 20),
           const SizedBox(width: 6),
-          const Text('Zielhilfe', style: TextStyle(color: Colors.white, fontSize: 15)),
+          const Flexible(child: Text('Zielhilfe', style: TextStyle(color: Colors.white, fontSize: 15))),
           Switch(value: value, onChanged: onChanged, activeTrackColor: const Color(0xFF00897B)),
         ],
       );

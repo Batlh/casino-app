@@ -280,7 +280,7 @@ class _Claw3dScreenState extends State<Claw3dScreen> with SingleTickerProviderSt
           ),
           border: Border.all(color: Colors.black54, width: 2),
         ),
-        child: Text(label, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 15)),
+        child: FittedBox(fit: BoxFit.scaleDown, child: Text(label, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 15))),
       ),
     );
   }
@@ -309,8 +309,10 @@ class _Claw3dScreenState extends State<Claw3dScreen> with SingleTickerProviderSt
                 children: [
                   Icon(front ? Icons.crop_portrait : Icons.view_sidebar, color: const Color(0xFF80DEEA), size: 18),
                   const SizedBox(width: 6),
-                  Text(front ? 'Ansicht von vorn: links ↔ rechts' : 'Ansicht von rechts: vorn ↔ hinten',
-                      style: const TextStyle(color: Color(0xFF80DEEA), fontWeight: FontWeight.w700)),
+                  Flexible(
+                    child: Text(front ? 'Ansicht von vorn: links ↔ rechts' : 'Ansicht von rechts: vorn ↔ hinten',
+                        textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFF80DEEA), fontWeight: FontWeight.w700)),
+                  ),
                 ],
               ),
               const SizedBox(height: 6),
@@ -360,14 +362,20 @@ class _Claw3dScreenState extends State<Claw3dScreen> with SingleTickerProviderSt
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     _holdButton(-1, front ? '◀ links' : '◀ vorn'),
-                    const SizedBox(width: 10),
-                    ActionButton(label: front ? 'Ansicht: Seite' : 'Ansicht: vorn', onPressed: _toggleView),
-                    const SizedBox(width: 10),
+                    const SizedBox(width: 16),
                     _holdButton(1, front ? 'rechts ▶' : 'hinten ▶'),
                   ],
                 ),
                 const SizedBox(height: 10),
-                ActionButton(primary: true, label: 'Absenken', onPressed: aiming ? _lower : null),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 8,
+                  alignment: WrapAlignment.center,
+                  children: [
+                    ActionButton(label: front ? 'Ansicht: Seite' : 'Ansicht: vorn', onPressed: _toggleView),
+                    ActionButton(primary: true, label: 'Absenken', onPressed: aiming ? _lower : null),
+                  ],
+                ),
               ],
             ],
           ),
