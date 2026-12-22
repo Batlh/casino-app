@@ -464,9 +464,9 @@ int _evaluateEu(RubbelLos l) {
       final i = [for (var k = 0; k < amounts.length; k++) if (l.grid.where((x) => x == pullSymbole[k]).length >= 3) k];
       return i.fold(0, (a, k) => a + amounts[k]);
     case RubbelKind.viererpack:
-      return l.fields.take(4).where((f) => l.winningNumbers.contains(f.number)).fold(0, (int a, f) => a + f.amount) +
+      return l.fields.take(4).where((f) => l.winningNumbers.contains(f.number)).fold<int>(0, (a, f) => a + f.amount) +
           zone(l.fields.skip(4).take(6)) +
-          l.fields.skip(10).where((f) => f.symbol == 'Krone').fold(0, (int a, f) => a + f.amount) +
+          l.fields.skip(10).where((f) => f.symbol == 'Krone').fold<int>(0, (a, f) => a + f.amount) +
           (l.rows.first.a > l.rows.first.b ? l.rows.first.amount : 0);
     case RubbelKind.glueckssieben:
       if (l.fields.any((f) => f.symbol == 'Stern')) return l.fields.fold(0, (a, f) => a + f.amount);
