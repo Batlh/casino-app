@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 
 import '../../core/scope.dart';
 import '../../core/sfx.dart';
-import '../../core/theme.dart';
 import '../../core/wallet.dart';
 import '../../ui/guide.dart';
 import '../../ui/widgets.dart';
