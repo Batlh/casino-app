@@ -13,7 +13,7 @@ void main() {
     expect(g.feld[6], 6);
     expect(g.dran, 1);
     // Das Kalaha des Gegners wird übersprungen
-    g = Kalaha.von([0, 0, 0, 0, 0, 8, 0, 1, 1, 1, 1, 1, 1, 0], 0)..ziehe(5);
+    g = Kalaha.von([0, 3, 0, 0, 0, 8, 0, 1, 1, 1, 1, 1, 1, 0], 0)..ziehe(5);
     expect(g.feld[13], 0);
     final rng = Random(2);
     for (var p = 0; p < 40; p++) {
@@ -105,7 +105,7 @@ void main() {
     final f = List.filled(90, 0);
     f[4] = -1; // Feldherr Schwarz auf e10
     f[9] = 5; // Wagen beherrscht die zweite Reihe
-    f[81] = 5; // zweiter Wagen gibt oben Matt
+    f[82] = 5; // zweiter Wagen gibt oben Matt
     f[84] = 1;
     final g = Xiangqi.von(f, true);
     final z = g.bot(1, Random(1))!;

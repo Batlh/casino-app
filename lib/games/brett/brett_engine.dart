@@ -264,7 +264,7 @@ class Flotte {
   int zielen(int stufe, Random rng) {
     final offen = [for (var i = 0; i < 100; i++) if (!schuesse.contains(i)) i];
     final treffer = {for (final (i, s) in schiffe.indexed) if (!versenkt(i)) for (final x in s) if (schuesse.contains(x)) x};
-    if (stufe == 0 && treffer.isEmpty) return offen[rng.nextInt(offen.length)];
+    if (treffer.isEmpty && (stufe == 0 || (stufe == 1 && rng.nextInt(3) == 0))) return offen[rng.nextInt(offen.length)];
     final rest = [for (var i = 0; i < schiffe.length; i++) if (!versenkt(i)) laengen[i]];
     final wert = List.filled(100, 0.0);
     for (final l in rest) {

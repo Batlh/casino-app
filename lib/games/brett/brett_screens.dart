@@ -132,13 +132,13 @@ class _KalahaState extends State<KalahaScreen> with PraemienSpiel {
   static Offset _ort(int i, Size s, bool hoch) {
     double lang, quer;
     if (i == 6) {
-      (lang, quer) = (7, 0.5);
+      (lang, quer) = (7.0, 0.5);
     } else if (i == 13) {
-      (lang, quer) = (0, 0.5);
+      (lang, quer) = (0.0, 0.5);
     } else if (i < 6) {
-      (lang, quer) = (i + 1, 0.77);
+      (lang, quer) = (i + 1.0, 0.77);
     } else {
-      (lang, quer) = (13 - i, 0.23);
+      (lang, quer) = (13.0 - i, 0.23);
     }
     final l = (lang + 0.5) / 8;
     return hoch ? Offset(s.width * quer, s.height * (1 - l)) : Offset(s.width * l, s.height * quer);
