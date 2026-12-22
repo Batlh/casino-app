@@ -61,7 +61,7 @@ void main() {
   testWidgets('Spieleabend: Punkte nach Platz', (t) async {
     await pumpApp(t, const Size(1000, 2400), screen: const SpieleabendScreen());
     for (final n in ['Anna', 'Ben', 'Cem']) {
-      await t.enterText(find.byType(TextField).first, n);
+      await t.enterText(find.descendant(of: find.byType(SpieleabendScreen), matching: find.byType(TextField)).first, n);
       await t.testTextInput.receiveAction(TextInputAction.done);
       await t.pump(const Duration(milliseconds: 300));
     }
