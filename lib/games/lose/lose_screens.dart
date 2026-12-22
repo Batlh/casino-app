@@ -13,6 +13,7 @@ import '../../ui/widgets.dart';
 import '../slots/art_kit.dart' show strokeOf;
 import 'lose_art.dart';
 import 'lose_engine.dart';
+import 'lose_eu_art.dart';
 
 String _odds(List<LosPrize> t) => '1 zu ${(1 / winChance(t)).toStringAsFixed(1).replaceAll('.', ',')}';
 String _oneIn(double c) => c <= 0 ? '–' : '1 zu ${1 / c >= 100 ? losAmount((1 / c).round()) : (1 / c).toStringAsFixed(1).replaceAll('.', ',')}';
@@ -26,14 +27,14 @@ double rubbelAspect(RubbelKind k) => switch (k) {
       RubbelKind.wortschatz => 1.15,
       RubbelKind.rasterfund => 1.25,
       RubbelKind.kristallpfad => 1.12,
-      _ => 0.8,
+      _ => euAspect(k) ?? 0.8,
     };
 
 /// Teil der Spielfläche unter der Rubbelschicht (Anteile von Breite/Höhe). Wörter bzw. Karte bleiben sichtbar.
 Rect rubbelCover(RubbelKind k) => switch (k) {
       RubbelKind.wortschatz => const Rect.fromLTRB(0, 0.43, 1, 1),
       RubbelKind.rasterfund => const Rect.fromLTRB(0, 0.6, 1, 1),
-      _ => const Rect.fromLTRB(0, 0, 1, 1),
+      _ => euCover(k) ?? const Rect.fromLTRB(0, 0, 1, 1),
     };
 
 GameGuide rubbelGuide() => GameGuide('Rubbellose', [
@@ -53,6 +54,12 @@ GameGuide rubbelGuide() => GameGuide('Rubbellose', [
         'Gewinn oder Einsatz zurück',
         'Die Gewinnchance zählt jede Auszahlung. Ist die Auszahlung genau der Lospreis, bekommst du nur deinen Einsatz zurück; '
             'das steht dann auch so da. Wie oft du mehr als den Einsatz bekommst, steht bei jeder Sorte extra.',
+      ),
+      const GuideSection(
+        'Lose nach Land',
+        'Die Spielideen der Gruppen Frankreich, Luxemburg und Deutschland sind dort bei Rubbellosen üblich: Sternzeichen und '
+            'Kreuzworträtsel, zwei Zonen mit Freilos und Multiplikatoren, die Glücks-7, Monatsrenten und Adventskalender. '
+            'Namen, Bilder, Preise und Chancen sind eigene, es sind keine echten Lose.',
       ),
       for (final s in rubbelSorten)
         GuideSection(
@@ -144,6 +151,7 @@ class RubbelScreen extends StatefulWidget {
 class _RubbelScreenState extends State<RubbelScreen> {
   late final math.Random _rng = widget.seed == null ? math.Random.secure() : math.Random(widget.seed);
   RubbelSorte _sorte = rubbelSorten.first;
+  String? _land;
   RubbelLos? _los;
   final List<Offset> _scratch = [];
   final Set<int> _cells = {};
@@ -165,6 +173,16 @@ class _RubbelScreenState extends State<RubbelScreen> {
     _wallet;
   }
   bool get _active => _los != null && !_revealed;
+
+  void _choose(RubbelSorte s) => setState(() {
+        _sorte = s;
+        _los = null;
+        _scratch.clear();
+        _cells.clear();
+        _revealed = false;
+        _big = false;
+        _message = 'Sorte wählen und Los kaufen';
+      });
 
   void _buy() {
     if (!_app.wallet.spend(_sorte.price)) {
@@ -215,11 +233,13 @@ class _RubbelScreenState extends State<RubbelScreen> {
       _big = los.prize > los.sorte.price;
       _message = los.prize > los.sorte.price
           ? 'Gewonnen: +${formatCoins(los.prize)}'
-          : los.prize > 0
+          : los.prize == los.sorte.price
               ? 'Einsatz zurück: +${formatCoins(los.prize)}'
-              : 'Leider eine Niete';
+              : los.prize > 0
+                  ? 'Kleiner Gewinn: +${formatCoins(los.prize)}, weniger als der Einsatz'
+                  : 'Leider eine Niete';
     });
-    _app.sfx.play(los.prize >= los.sorte.price * 10 ? Sound.bigWin : (los.prize > 0 ? Sound.win : Sound.lose));
+    _app.sfx.play(los.prize >= los.sorte.price * 10 ? Sound.bigWin : (los.prize >= los.sorte.price ? Sound.win : (los.prize > 0 ? Sound.coin : Sound.lose)));
     wallet.refillIfBroke(min: _sorte.price);
   }
 
@@ -240,15 +260,28 @@ class _RubbelScreenState extends State<RubbelScreen> {
       title: 'Rubbellose',
       guide: rubbelGuide(),
       child: _LosFrame(
-        chooser: _chips<RubbelSorte>(rubbelSorten, _sorte, (s) => '${s.name} · ${losAmount(s.price)}', _active ? null : (s) => setState(() {
-              _sorte = s;
-              _los = null;
-              _scratch.clear();
-              _cells.clear();
-              _revealed = false;
-              _big = false;
-              _message = 'Sorte wählen und Los kaufen';
-            })),
+        chooser: Row(children: [
+          PopupMenuButton<String>(
+            tooltip: 'Lose nach Land',
+            enabled: !_active,
+            onSelected: (v) {
+              _land = v == 'Alle' ? null : v;
+              _choose(rubbelSorten.firstWhere((s) => _land == null || s.land == _land));
+            },
+            itemBuilder: (_) => [for (final l in ['Alle', ...losLaender]) PopupMenuItem(value: l, child: Text(l == 'Alle' ? 'Alle Lose' : l))],
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(Icons.filter_list, color: Palette.of(context).onFelt, size: 20),
+                Text(_land ?? 'Alle', style: TextStyle(color: Palette.of(context).onFelt, fontWeight: FontWeight.w700)),
+              ]),
+            ),
+          ),
+          Expanded(
+            child: _chips<RubbelSorte>([for (final s in rubbelSorten) if (_land == null || s.land == _land) s], _sorte,
+                (s) => '${s.name} · ${losAmount(s.price)}', _active ? null : _choose),
+          ),
+        ]),
         ticket: SizedBox(
           width: 340,
           child: DecoratedBox(
@@ -491,6 +524,8 @@ class _RubbelPainter extends CustomPainter {
           if (i == 0) losText(canvas, Rect.fromLTWH(r.left, r.top, r.width, r.height * 0.24), 'START', const Color(0xFF263238), size: 0.8);
         }
         valueStrip(Rect.fromLTWH(0, gh, size.width, size.height - gh), l.value, won);
+      default:
+        paintEuLos(canvas, size, l, covered: covered, field: field, mark: mark);
     }
 
     if (!covered) return;

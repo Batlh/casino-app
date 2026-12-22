@@ -1,5 +1,7 @@
 import 'dart:math';
 
+part 'lose_eu.dart';
+
 /// Rubbellose und Pull-Tabs. Jedes Los wird erst beim Kauf ausgewürfelt: Zuerst der Gewinn nach der
 /// Gewinntabelle der Sorte, dann wird das Los passend dazu „bedruckt“. Es gibt keinen begrenzten Stapel.
 
@@ -49,7 +51,8 @@ double netWinChance(List<LosPrize> table, int price) => table.where((p) => p.amo
 
 // ---------------------------------------------------------------- Rubbellose
 
-enum RubbelKind { dreiGleiche, gewinnzahlen, symbolSuche, sternenreihe, zahlenduell, wuerfelwerk, wortschatz, rasterfund, kristallpfad }
+enum RubbelKind { dreiGleiche, gewinnzahlen, symbolSuche, sternenreihe, zahlenduell, wuerfelwerk, wortschatz, rasterfund, kristallpfad,
+  sternzeichen, einundzwanzig, kreuzwort, zwanzigfach, doppelzone, symbolkasse, viererpack, glueckssieben, traumrente, adventskalender }
 
 class RubbelSorte {
   const RubbelSorte({
@@ -60,10 +63,14 @@ class RubbelSorte {
     required this.table,
     required this.rule,
     required this.colors,
+    this.land = 'Klassiker',
   });
   final String id;
   final String name;
   final int price;
+
+  /// Gruppe in der Auswahl: Klassiker oder das Land, dessen Lose Vorbild für die Spielidee waren.
+  final String land;
   final RubbelKind kind;
   final List<LosPrize> table;
 
@@ -78,10 +85,13 @@ class RubbelSorte {
 
 /// Ein Feld auf dem Rubbellos: Zahl oder Symbol, dazu ein Betrag.
 class RubbelFeld {
-  const RubbelFeld({this.number = 0, this.symbol = '', this.amount = 0, this.winning = false});
+  const RubbelFeld({this.number = 0, this.symbol = '', this.amount = 0, this.factor = 1, this.winning = false});
   final int number;
   final String symbol;
   final int amount;
+
+  /// Multiplikator auf dem Feld (Zwanzigfach), sonst 1.
+  final int factor;
   final bool winning;
 }
 
@@ -290,6 +300,7 @@ const rubbelSorten = [
       LosPrize.weighted(1125000, 2),
     ],
   ),
+  ..._euSorten,
 ];
 
 /// Symbole der Symbolsuche außer dem Diamanten.
@@ -324,6 +335,8 @@ RubbelLos makeRubbelLosFor(RubbelSorte s, int prize, Random rng) {
       return _makeRasterfund(s, prize, rng);
     case RubbelKind.kristallpfad:
       return _makeKristallpfad(s, prize, rng);
+    default:
+      return _makeEu(s, prize, rng);
   }
 }
 
@@ -643,6 +656,8 @@ int evaluateRubbelLos(RubbelLos l) {
     case RubbelKind.kristallpfad:
       final w = kristallWeg(l.grid);
       return w != null && l.grid[w.last] == 'Kristall' ? l.value : 0;
+    default:
+      return _evaluateEu(l);
   }
 }
 

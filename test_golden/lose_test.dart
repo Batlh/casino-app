@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gluckspfennig/core/settings.dart';
 import 'package:gluckspfennig/core/sfx.dart';
 import 'package:gluckspfennig/core/wallet.dart';
+import 'package:gluckspfennig/games/lose/lose_engine.dart';
 import 'package:gluckspfennig/games/lose/lose_screens.dart';
 import 'package:gluckspfennig/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -72,6 +73,24 @@ void main() {
         await tester.pump(const Duration(milliseconds: 300));
         await snap('rubbel_neu_${name}_offen_$k');
       }
+    }
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 4));
+  });
+
+  testWidgets('Rubbellose Frankreich, Luxemburg, Deutschland', (tester) async {
+    await tester.runAsync(loadFonts);
+    await start(tester, const RubbelScreen(seed: 8));
+    for (final s in rubbelSorten.where((s) => s.land != 'Klassiker')) {
+      await tester.ensureVisible(find.textContaining(s.name).first);
+      await tester.pump();
+      await tester.tap(find.textContaining(s.name).first);
+      await tester.pump();
+      await tester.tap(find.textContaining('Los kaufen:'));
+      await tester.pump();
+      await tester.tap(find.text('Alles aufrubbeln'));
+      await tester.pump(const Duration(milliseconds: 300));
+      await snap('rubbel_eu_${s.id}');
     }
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 4));

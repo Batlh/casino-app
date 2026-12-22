@@ -382,7 +382,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
       ),
       _Game(
         'Rubbellose',
-        'Drei Sorten zum Freirubbeln, Hauptgewinn bis 1 Mio.',
+        '19 Sorten, auch nach Art von Frankreich, Luxemburg und Deutschland',
         const Color(0xFF2E5E2E),
         () => _LosArt(false),
         () => _open(const RubbelScreen()),

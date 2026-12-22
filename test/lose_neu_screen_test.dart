@@ -7,7 +7,7 @@ import 'widget_test.dart' show pumpApp, sizes;
 void main() {
   for (final size in ['Handy klein', 'Handy', 'Handy quer', 'Desktop']) {
     testWidgets('Neue Rubbellose ohne Layoutfehler: $size', (tester) async {
-      for (final name in ['Sternenreihe', 'Zahlenduell', 'Würfelwerk', 'Wortschatz', 'Rasterfund', 'Kristallpfad']) {
+      for (final name in ['Sternenreihe', 'Zahlenduell', 'Würfelwerk', 'Wortschatz', 'Rasterfund', 'Kristallpfad', 'Sternzeichen', 'Einundzwanzig', 'Kreuzwort', 'Zwanzigfach', 'Doppelzone', 'Symbolkasse', 'Viererpack', 'Glückssieben', 'Traumrente', 'Adventskalender']) {
         await pumpApp(tester, sizes[size]!, screen: const RubbelScreen(seed: 3));
         await tester.ensureVisible(find.textContaining(name).first);
         await tester.pump();
@@ -22,7 +22,7 @@ void main() {
         await tester.tap(find.text('Alles aufrubbeln'));
         await tester.pump(const Duration(milliseconds: 300));
         expect(tester.takeException(), isNull, reason: '$name aufgedeckt bei $size');
-        expect(find.textContaining(RegExp('Gewonnen|Einsatz zurück|Niete')), findsOneWidget, reason: name);
+        expect(find.textContaining(RegExp('Gewonnen|Einsatz zurück|Kleiner Gewinn|Niete')), findsOneWidget, reason: name);
       }
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 4));

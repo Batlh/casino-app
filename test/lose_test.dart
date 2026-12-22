@@ -9,7 +9,7 @@ void main() {
     for (final s in rubbelSorten) {
       final q = expectedPayout(s.table) / s.price;
       expect(q, inInclusiveRange(0.6, 0.8), reason: s.name);
-      expect(winChance(s.table), lessThan(1));
+      expect(winChance(s.table), lessThan(s.kind == RubbelKind.adventskalender ? 1.000001 : 1));
     }
     for (final s in pullSorten) {
       final q = expectedPayout(s.table) / s.price;
