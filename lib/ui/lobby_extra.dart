@@ -8,6 +8,7 @@ import '../games/cards/playing_card.dart';
 import '../games/extra/kit.dart' show malText;
 import '../games/geschick/geschick_screens.dart';
 import '../games/kirmes/kirmes_screens.dart';
+import '../games/lege/lege_screens.dart';
 import '../games/lose/lose_art.dart' show paintWuerfel;
 import '../games/patience/patience_engine.dart';
 import '../games/patience/patience_screens.dart';
@@ -107,6 +108,24 @@ final kartenExtra = <ExtraGame>[
     _karte(c, s, 0.0, '7', Suit.diamonds, 0.0, y: 0.5);
     _karte(c, s, 0.18, '7', Suit.clubs, 0.14);
   }, () => StichScreen(watten)),
+  ExtraGame('Rommé', 'Sätze und Folgen, Erstauslage ab 30 Augen', const Color(0xFF2A5E6E), (c, s) {
+    for (var i = 0; i < 4; i++) {
+      _karte(c, s, (i - 1.5) * 0.15, const ['7', '8', '9', '10'][i], Suit.hearts, (i - 1.5) * 0.1, w: 0.2);
+    }
+  }, () => const RommeeScreen()),
+  ExtraGame('Canasta', 'Zwei gegen zwei auf der Jagd nach sieben Gleichen', const Color(0xFF6E3A2A), (c, s) {
+    for (var i = 0; i < 7; i++) {
+      _karte(c, s, (i - 3) * 0.075, 'K', Suit.values[i % 4], (i - 3) * 0.07, y: 0.55 + (i - 3).abs() * 0.012, w: 0.2);
+    }
+  }, () => const CanastaScreen()),
+  ExtraGame('Elf legen', 'Von der Elf aus nach oben und unten, wer blockiert gewinnt', const Color(0xFF4A3A6E), (c, s) {
+    for (var i = 0; i < 4; i++) {
+      final r = Rect.fromLTWH(s.width * (0.14 + i * 0.18), s.height * 0.36, s.width * 0.165, s.height * 0.42);
+      c.drawRRect(RRect.fromRectAndRadius(r, const Radius.circular(8)), Paint()..color = const Color(0xFFFFF8E7));
+      c.drawRRect(RRect.fromRectAndRadius(r.deflate(4), const Radius.circular(6)), Paint()..color = elfFarben[i]);
+      malText(c, r.center, '${[10, 11, 12, 13][i]}', r.width * 0.5, Colors.white);
+    }
+  }, () => const ElfScreen()),
   ExtraGame('FreeCell', 'Alle Karten offen, vier freie Zellen, fast immer lösbar', const Color(0xFF14506E), (c, s) {
     for (var i = 0; i < 4; i++) {
       _karte(c, s, (i - 1.5) * 0.17, ['A', '2', 'K', 'Q'][i], Suit.values[i], 0, y: 0.5 + i * 0.05, w: 0.16);
