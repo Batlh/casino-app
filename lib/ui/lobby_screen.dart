@@ -66,6 +66,7 @@ import '../games/slots/slot_screen.dart';
 import '../games/slots/tiefsee_art.dart';
 import '../games/backgammon/bg_screen.dart';
 import '../games/dame/dame_screen.dart';
+import '../games/extra/kit.dart';
 import '../games/go/go_screen.dart';
 import '../games/halma/halma_screen.dart';
 import '../games/kniffel/kniffel_screen.dart';
@@ -80,6 +81,7 @@ import '../games/threecard/three_card_screen.dart';
 import '../games/videopoker/video_poker_screen.dart';
 import 'backup_section.dart';
 import 'help_screen.dart';
+import 'lobby_extra.dart';
 import 'progress_screen.dart';
 import 'settings_sheet.dart';
 import 'widgets.dart';
@@ -140,7 +142,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
   }
 
   final _sectionKeys = {
-    for (final s in const ['Favoriten', 'Zuletzt gespielt', 'Casino', 'Kartenspiele', 'Brettspiele', 'Mahjong']) s: GlobalKey(),
+    for (final s in const ['Favoriten', 'Zuletzt gespielt', 'Casino', 'Kartenspiele', 'Brettspiele', 'Würfelspiele', 'Kirmes', 'Rätsel und Geschick', 'Mahjong']) s: GlobalKey(),
   };
   final _search = TextEditingController();
   String _query = '';
@@ -172,6 +174,8 @@ class _LobbyScreenState extends State<LobbyScreen> {
     _saveLobby('fav', f.contains(name) ? [for (final x in f) if (x != name) x] : [...f, name]);
     setState(() {});
   }
+
+  _Game _extra(ExtraGame e) => _Game(e.name, e.blurb, e.color, () => ArtPaint(e.art), () => _open(e.build()));
 
   _Game _tracked(_Game g) => _Game(g.name, g.blurb, g.color, g.art, () {
         _remember(g.name);
@@ -485,6 +489,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
         _ThreeCardArt.new,
         () => _open(const ThreeCardScreen()),
       ),
+      for (final e in casinoExtra) _extra(e),
     ];
     final cardGames = <_Game>[
       _Game(
@@ -550,6 +555,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
         _QuatroArt.new,
         () => _open(const QuatroScreen()),
       ),
+      for (final e in kartenExtra) _extra(e),
     ];
     final boardGames = <_Game>[
       _Game(
@@ -636,7 +642,11 @@ class _LobbyScreenState extends State<LobbyScreen> {
         _LadderArt.new,
         () => _open(const LadderScreen()),
       ),
+      for (final e in brettExtra) _extra(e),
     ];
+    final wuerfel = [for (final e in wuerfelExtra) _extra(e)];
+    final kirmes = [for (final e in kirmesExtra) _extra(e)];
+    final raetsel = [for (final e in raetselExtra) _extra(e)];
 
     final mahjongGames = <_Game>[
       _Game(
@@ -683,14 +693,24 @@ class _LobbyScreenState extends State<LobbyScreen> {
       ),
     ];
 
-    final all = {for (final g in [...games, ...cardGames, ...boardGames, ...mahjongGames]) g.name: g};
+    final kinder = app.settings.kinderModus;
+    final bereiche = <(String, List<_Game>)>[
+      if (!kinder) ('Casino', games),
+      ('Kartenspiele', [for (final g in cardGames) if (!kinder || g.name != 'Arschloch') g]),
+      ('Brettspiele', boardGames),
+      ('Würfelspiele', [for (final g in wuerfel) if (!kinder || !trinkspiele.contains(g.name)) g]),
+      ('Kirmes', kirmes),
+      ('Rätsel und Geschick', raetsel),
+      ('Mahjong', mahjongGames),
+    ];
+    final all = {for (final (_, list) in bereiche) for (final g in list) g.name: g};
     final recent = [for (final n in _recent()) if (all[n] != null) _tracked(all[n]!)];
     final favNames = _favorites();
     final favs = [for (final n in favNames) if (all[n] != null) _tracked(all[n]!)];
     final found = _query.isEmpty ? const <_Game>[] : [for (final g in all.values) if (lobbyMatches(g.name, g.blurb, _query)) _tracked(g)];
     final fav = favNames.toSet();
     final helpGames = [
-      for (final (area, list) in [('Casino', games), ('Kartenspiele', cardGames), ('Brettspiele', boardGames), ('Mahjong', mahjongGames)])
+      for (final (area, list) in bereiche)
         for (final g in list) HelpGame(area, g.name, g.blurb, g.color, g.art, _tracked(g).onTap),
     ];
     List<Widget> section(String title, List<_Game> list) =>
@@ -745,7 +765,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
                           spacing: 8,
                           runSpacing: 8,
                           children: [
-                            for (final s in [if (favs.isNotEmpty) 'Favoriten', 'Casino', 'Kartenspiele', 'Brettspiele', 'Mahjong'])
+                            for (final s in [if (favs.isNotEmpty) 'Favoriten', for (final (n, l) in bereiche) if (l.isNotEmpty) n])
                               ActionChip(
                                 label: Text(s, style: TextStyle(color: p.ink, fontWeight: FontWeight.w700)),
                                 backgroundColor: p.panel,
@@ -817,10 +837,8 @@ class _LobbyScreenState extends State<LobbyScreen> {
             ] else ...[
               if (favs.isNotEmpty) ...section('Favoriten', favs),
               if (recent.isNotEmpty) ...section('Zuletzt gespielt', recent),
-              ...section('Casino', [for (final g in games) _tracked(g)]),
-              ...section('Kartenspiele', [for (final g in cardGames) _tracked(g)]),
-              ...section('Brettspiele', [for (final g in boardGames) _tracked(g)]),
-              ...section('Mahjong', [for (final g in mahjongGames) _tracked(g)]),
+              for (final (n, l) in bereiche)
+                if (l.isNotEmpty) ...section(n, [for (final g in l) _tracked(g)]),
             ],
             const SliverToBoxAdapter(child: SizedBox(height: 24)),
           ],

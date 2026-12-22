@@ -61,6 +61,13 @@ class Settings extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Kindermodus: Die Lobby zeigt keine Glücksspiele. Standard aus.
+  bool get kinderModus => _prefs.getBool('settings.kinderModus') ?? false;
+  set kinderModus(bool value) {
+    _prefs.setBool('settings.kinderModus', value);
+    notifyListeners();
+  }
+
   /// Muster des Kartenrückens: 0 Siebziger-Tapete, 1 klassisch blau, 2 Neon.
   int get cardBack => (_prefs.getInt('settings.cardBack') ?? 0).clamp(0, 2);
   set cardBack(int value) {

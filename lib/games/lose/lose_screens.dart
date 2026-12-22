@@ -15,7 +15,7 @@ import 'lose_art.dart';
 import 'lose_engine.dart';
 import 'lose_eu_art.dart';
 
-String _odds(List<LosPrize> t) => '1 zu ${(1 / winChance(t)).toStringAsFixed(1).replaceAll('.', ',')}';
+String _odds(List<LosPrize> t) => winChance(t) > 0.999 ? 'jedes Los' : '1 zu ${(1 / winChance(t)).toStringAsFixed(1).replaceAll('.', ',')}';
 String _oneIn(double c) => c <= 0 ? '–' : '1 zu ${1 / c >= 100 ? losAmount((1 / c).round()) : (1 / c).toStringAsFixed(1).replaceAll('.', ',')}';
 
 /// Seitenverhältnis (Höhe/Breite) der Spielfläche je Sorte.
@@ -369,9 +369,9 @@ class _RubbelPainter extends CustomPainter {
         losText(canvas, Rect.fromLTWH(r.left, r.top + r.height * 0.58, r.width, r.height * 0.4), losAmount(f.amount), const Color(0xFF6D4C41), size: 0.55);
       } else if (f.symbol.isNotEmpty) {
         paintLosSymbol(canvas, Rect.fromLTWH(r.left, r.top, r.width, r.height * 0.68), f.symbol);
-        losText(canvas, Rect.fromLTWH(r.left, r.top + r.height * 0.66, r.width, r.height * 0.32), losAmount(f.amount), ink, size: 0.6);
+        losText(canvas, Rect.fromLTWH(r.left, r.top + r.height * 0.66, r.width, r.height * 0.32), losAmount(f.amount), ink, size: 0.5);
       } else {
-        losText(canvas, r, losAmount(f.amount), ink, size: 0.32);
+        losText(canvas, r.deflate(3), losAmount(f.amount), ink, size: 0.32);
       }
     }
 

@@ -232,7 +232,7 @@ void paintEuLos(
       losText(canvas, Rect.fromLTWH(w * 0.45, h * 0.71, w * 0.53, h * 0.28), l.target == 1 ? '1 Monat' : '${l.target} Monate', _ink, size: 0.38);
     case RubbelKind.adventskalender:
       final n = covered ? -1 : l.grid.where((x) => x == 'Stern').length;
-      stufen(Rect.fromLTWH(4, 3, w - 8, h * 0.17), (i) => '${i + adventAb} St.', n - adventAb);
+      stufen(Rect.fromLTWH(4, 3, w - 8, h * 0.17), (i) => '${i + adventAb} Sterne', n - adventAb);
       for (final (i, g) in l.grid.indexed) {
         final r = Rect.fromLTWH((i % 6) * w / 6, h * 0.2 + (i ~/ 6) * h * 0.2, w / 6, h * 0.2).deflate(3);
         canvas.drawRRect(RRect.fromRectAndRadius(r, const Radius.circular(5)), fillOf(g == 'Stern' && !covered ? const Color(0xFFFFECB3) : const Color(0x14241410)));
@@ -246,4 +246,4 @@ void paintEuLos(
 }
 
 /// Text, der bei Bedarf schmaler wird, damit er ins Rechteck passt.
-void _fit(Canvas canvas, Rect r, String text) => losText(canvas, r, text, _brown, size: math.min(0.8, r.width / (r.height * 0.52 * math.max(1, text.length))));
+void _fit(Canvas canvas, Rect r, String text) => losText(canvas, r, text, _brown, size: 0.8);

@@ -52,7 +52,7 @@ class _VideoPokerScreenState extends State<VideoPokerScreen> {
       }
       if (_engine.payIndex != null) {
         _message =
-            '${vpPayTable[_engine.payIndex!].name}: +${formatCoins(paid)}';
+            '${_engine.variant.table[_engine.payIndex!].name}: +${formatCoins(paid)}';
         _big = true;
         _app.sfx.play(paid >= _engine.bet * 9 ? Sound.bigWin : Sound.win);
       } else {
@@ -63,6 +63,32 @@ class _VideoPokerScreenState extends State<VideoPokerScreen> {
     });
     _app.wallet.refillIfBroke();
     if (!_app.wallet.canAfford(_bet)) setState(() => _bet = 10);
+  }
+
+  void _waehle(VpVariant v) {
+    _merke(v);
+    setState(() {
+      _engine
+        ..variant = v
+        ..hand = []
+        ..payIndex = null
+        ..phase = VpPhase.betting;
+      _message = '${v.name}: ${v.hint}';
+      _big = false;
+    });
+  }
+
+  void _merke(VpVariant v) => _app.settings.saveGame('videopoker', {'art': v.id});
+
+  bool _geladen = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_geladen) return;
+    _geladen = true;
+    final id = _app.settings.loadGame('videopoker')?['art'];
+    _engine.variant = vpVariants.firstWhere((v) => v.id == id, orElse: () => vpKlassisch);
   }
 
   void _toggle(int i) {
@@ -76,6 +102,17 @@ class _VideoPokerScreenState extends State<VideoPokerScreen> {
     return GameFrame(
       guide: videoPokerGuide,
       title: 'Video Poker',
+      actions: [
+        PopupMenuButton<VpVariant>(
+          tooltip: 'Spielart: ${_engine.variant.name}',
+          enabled: _engine.phase != VpPhase.holding,
+          icon: Icon(Icons.style, color: Palette.of(context).ink),
+          onSelected: _waehle,
+          itemBuilder: (_) => [
+            for (final v in vpVariants) CheckedPopupMenuItem(value: v, checked: v.id == _engine.variant.id, child: Text(v.name)),
+          ],
+        ),
+      ],
       background: const BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topCenter,
@@ -87,6 +124,7 @@ class _VideoPokerScreenState extends State<VideoPokerScreen> {
         builder: (context, box) {
           final wide = box.maxWidth > box.maxHeight * 1.15;
           final payTable = _PayTable(
+            table: _engine.variant.table,
             bet: _bet,
             hit: _engine.phase == VpPhase.betting ? null : _engine.payIndex,
             columns: wide ? 1 : 2,
@@ -152,7 +190,7 @@ class _VideoPokerScreenState extends State<VideoPokerScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              ResultBanner(text: _message, highlight: _big),
+              ResultBanner(text: _message, highlight: _big, maxLines: _engine.hand.isEmpty ? 3 : 1),
               const SizedBox(height: 4),
               if (holding)
                 ActionButton(primary: true, label: 'Karten tauschen', onPressed: _draw)
@@ -218,13 +256,14 @@ class _Slot extends StatelessWidget {
 }
 
 class _PayTable extends StatelessWidget {
-  const _PayTable({required this.bet, required this.hit, required this.columns});
+  const _PayTable({required this.table, required this.bet, required this.hit, required this.columns});
+  final List<VpPay> table;
   final int bet;
   final int? hit;
   final int columns;
 
   Widget _row(int i, Palette p) {
-    final entry = vpPayTable[i];
+    final entry = table[i];
     final active = i == hit;
     final style = TextStyle(
       color: active ? const Color(0xFF2A160E) : const Color(0xFFFFE9A8),
@@ -271,7 +310,7 @@ class _PayTable extends StatelessWidget {
       return Container(
         padding: const EdgeInsets.all(6),
         decoration: frame,
-        child: Column(children: [for (var i = 0; i < 9; i++) _row(i, p)]),
+        child: Column(children: [for (var i = 0; i < table.length; i++) _row(i, p)]),
       );
     }
     return Container(
@@ -280,14 +319,14 @@ class _PayTable extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: Column(children: [for (var i = 0; i < 5; i++) _row(i, p)]),
+            child: Column(children: [for (var i = 0; i < (table.length + 1) ~/ 2; i++) _row(i, p)]),
           ),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
               children: [
-                for (var i = 5; i < 9; i++) _row(i, p),
-                const Spacer(),
+                for (var i = (table.length + 1) ~/ 2; i < table.length; i++) _row(i, p),
+                if (table.length.isOdd) const Spacer(),
               ],
             ),
           ),

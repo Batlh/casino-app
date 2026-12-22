@@ -139,6 +139,11 @@ const videoPokerGuide = GameGuide('Video Poker', [
     'Royal Flush 800, Straight Flush 50, Vierling 25, Full House 9, Flush 6, Straße 4, Drilling 3, Zwei Paare 2, '
         'ein Paar ab Bube 1. Alles mal Einsatz.',
   ),
+  GuideSection(
+    'Spielarten',
+    'Oben über das Kartensymbol wählst du die Spielart. Bonus Poker zahlt für Vierlinge mehr: Asse 80, Zweien bis Vieren 40, dafür Full House 8 und '
+        'Flush 5. Bei „Wilde Zweier“ ist jede Zwei ein Joker, dafür zahlt erst ein Drilling. Die Gewinntabelle steht immer im Spiel.',
+  ),
   GuideSection('Tipp', 'Halte immer ein Paar ab Bube und jede fertige Gewinnhand. Vier Karten zum Flush sind oft besser als ein kleines Paar.'),
 ]);
 

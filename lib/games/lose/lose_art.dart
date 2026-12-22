@@ -156,8 +156,8 @@ void paintWuerfel(Canvas canvas, Rect rect, int n) {
   }
 }
 
-/// Betrag als kurzer Text: 25.000 → „25.000“, 1.000.000 → „1 Mio.“
-String losAmount(int v) => v >= 1000000 ? '${v ~/ 1000000} Mio.' : _dots(v);
+/// Betrag als kurzer Text: 25.000 → „25.000“, 1.000.000 → „1 Mio.“, 1.200.000 bleibt ausgeschrieben
+String losAmount(int v) => v >= 1000000 && v % 1000000 == 0 ? '${v ~/ 1000000} Mio.' : _dots(v);
 
 String _dots(int v) {
   final s = '$v';
@@ -171,10 +171,13 @@ String _dots(int v) {
 
 /// Text mittig in ein Rechteck, in der App-Schrift.
 void losText(Canvas canvas, Rect rect, String text, Color color, {double size = 0.3, FontWeight weight = FontWeight.w800}) {
-  final tp = TextPainter(
-    text: TextSpan(text: text, style: TextStyle(fontFamily: bodyFont, color: color, fontSize: rect.height * size, fontWeight: weight)),
-    textDirection: TextDirection.ltr,
-    maxLines: 1,
-  )..layout(maxWidth: rect.width);
+  TextPainter make(double fs) => TextPainter(
+        text: TextSpan(text: text, style: TextStyle(fontFamily: bodyFont, color: color, fontSize: fs, fontWeight: weight)),
+        textDirection: TextDirection.ltr,
+        maxLines: 1,
+      )..layout();
+  var tp = make(rect.height * size);
+  // Zu breit: kleiner schreiben statt abschneiden
+  if (tp.width > rect.width && tp.width > 0) tp = make(rect.height * size * rect.width / tp.width * 0.97);
   tp.paint(canvas, Offset(rect.center.dx - tp.width / 2, rect.center.dy - tp.height / 2));
 }
