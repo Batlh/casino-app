@@ -115,7 +115,8 @@ class _BalanceBadgeState extends State<BalanceBadge> {
   Widget build(BuildContext context) {
     final wallet = _wallet!;
     final p = Palette.of(context);
-    return Semantics(
+    // In der schmalen Titelleiste ist kein Platz für vergrößerte Schrift
+    return MediaQuery.withClampedTextScaling(maxScaleFactor: 1, child: Semantics(
       label: '${formatCoins(wallet.balance)} Münzen',
       excludeSemantics: true,
       child: Container(
@@ -174,7 +175,7 @@ class _BalanceBadgeState extends State<BalanceBadge> {
           ],
         ),
       ),
-    );
+    ));
   }
 }
 

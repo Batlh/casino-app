@@ -62,9 +62,10 @@ void main() {
     await pumpApp(t, const Size(1000, 2400), screen: const SpieleabendScreen());
     for (final n in ['Anna', 'Ben', 'Cem']) {
       await t.enterText(find.byType(TextField).first, n);
-      await t.tap(find.text('Dazu'));
-      await t.pump();
+      await t.testTextInput.receiveAction(TextInputAction.done);
+      await t.pump(const Duration(milliseconds: 300));
     }
+    expect(find.byType(InputChip), findsNWidgets(3));
     for (final n in ['Ben', 'Cem', 'Anna']) {
       await t.tap(find.widgetWithText(ChoiceChip, n));
       await t.pump();
