@@ -6,8 +6,12 @@ import '../core/theme.dart';
 import '../games/cards/playing_card.dart';
 import '../games/extra/kit.dart' show malText;
 import '../games/geschick/geschick_screens.dart';
+import '../games/lose/lose_art.dart' show paintWuerfel;
+import '../games/patience/patience_engine.dart';
+import '../games/patience/patience_screens.dart';
 import '../games/raetsel/raetsel_screens.dart';
 import '../games/tisch/tisch_screens.dart';
+import '../games/wuerfel/wuerfel_screens.dart';
 import 'widgets.dart';
 
 /// Spiel in der Lobby mit gemaltem Bild.
@@ -84,9 +88,50 @@ final casinoExtra = <ExtraGame>[
   }, () => const PlinkoScreen()),
 ];
 
-final kartenExtra = <ExtraGame>[];
+final kartenExtra = <ExtraGame>[
+  ExtraGame('FreeCell', 'Alle Karten offen, vier freie Zellen, fast immer lösbar', const Color(0xFF14506E), (c, s) {
+    for (var i = 0; i < 4; i++) {
+      _karte(c, s, (i - 1.5) * 0.17, ['A', '2', 'K', 'Q'][i], Suit.values[i], 0, y: 0.5 + i * 0.05, w: 0.16);
+    }
+  }, () => const FreeCellScreen()),
+  ExtraGame('Pyramide', 'Paare mit Summe 13 abräumen', const Color(0xFF8A6A1F), (c, s) {
+    for (var r = 0; r < 3; r++) {
+      for (var i = 0; i <= r; i++) {
+        _karte(c, s, (i - r / 2) * 0.17, const ['K', '8', '5', 'J', '9', '4'][r * (r + 1) ~/ 2 + i], Suit.values[(r + i) % 4], 0, y: 0.36 + r * 0.17, w: 0.15);
+      }
+    }
+  }, () => const AbraeumScreen(AbraeumArt.pyramide)),
+  ExtraGame('Drei Gipfel', 'Immer eins höher oder tiefer, bis die Gipfel weg sind', const Color(0xFF2F6B4F), (c, s) {
+    for (var g = 0; g < 3; g++) {
+      _karte(c, s, (g - 1) * 0.28, ['6', '7', '8'][g], Suit.values[g + 1], 0, y: 0.42, w: 0.15);
+      _karte(c, s, (g - 1) * 0.28 - 0.08, ['9', '3', 'J'][g], Suit.values[g], 0, y: 0.62, w: 0.15);
+      _karte(c, s, (g - 1) * 0.28 + 0.08, ['2', 'K', '5'][g], Suit.values[3 - g], 0, y: 0.62, w: 0.15);
+    }
+  }, () => const AbraeumScreen(AbraeumArt.gipfel)),
+  ExtraGame('Golf', 'Sieben Spalten, ein Stapel, schnell gespielt', const Color(0xFF3B7A2A), (c, s) {
+    for (var i = 0; i < 5; i++) {
+      for (var r = 0; r < 3; r++) {
+        _karte(c, s, (i - 2) * 0.16, '${2 + (i * 3 + r * 5) % 9}', Suit.values[(i + r) % 4], 0, y: 0.42 + r * 0.12, w: 0.14);
+      }
+    }
+  }, () => const AbraeumScreen(AbraeumArt.golf)),
+];
 final brettExtra = <ExtraGame>[];
-final wuerfelExtra = <ExtraGame>[];
+final wuerfelExtra = <ExtraGame>[
+  ExtraGame('Zehntausend', 'Sechs Würfel: sichern oder alles riskieren', const Color(0xFF7A3B1F), (c, s) {
+    _wuerfelreihe(c, s, const [1, 1, 5]);
+  }, () => const ZehntausendScreen()),
+  ExtraGame('Mäxchen', 'Lügen, glauben, zweifeln', const Color(0xFF4A2A6B), (c, s) {
+    _wuerfelreihe(c, s, const [2, 1]);
+    _text(c, s, '21?', 0.8, 0.3, 0.2, const Color(0xFFFFC95C));
+  }, () => const MaexchenScreen()),
+  ExtraGame('Schocken', 'Drei Würfel, 13 Deckel, einer bleibt drauf sitzen', const Color(0xFF5A3420), (c, s) {
+    _wuerfelreihe(c, s, const [1, 1, 6], y: 0.48);
+    for (var i = 0; i < 7; i++) {
+      _chip(c, Offset(s.width * (0.23 + i * 0.09), s.height * 0.86), s.shortestSide * 0.05, const Color(0xFFC9A66B));
+    }
+  }, () => const SchockenScreen()),
+];
 final kirmesExtra = <ExtraGame>[];
 final raetselExtra = <ExtraGame>[
   ExtraGame('Sudoku', 'Drei Stufen, Notizen, immer genau eine Lösung', const Color(0xFF1F5C7A), (c, s) {
@@ -224,4 +269,16 @@ void _fahne(Canvas canvas, Offset c, double r) {
         ..lineTo(c.dx - r * 0.3, c.dy + r * 0.1)
         ..close(),
       Paint()..color = const Color(0xFFD32F2F));
+}
+
+void _wuerfelreihe(Canvas canvas, Size s, List<int> augen, {double y = 0.56}) {
+  final d = s.shortestSide * 0.3;
+  for (var i = 0; i < augen.length; i++) {
+    canvas.save();
+    canvas.translate(s.width / 2 + (i - (augen.length - 1) / 2) * d * 1.12, s.height * y + (i.isOdd ? -d * 0.16 : 0));
+    canvas.rotate((i - 1) * 0.16);
+    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: const Offset(3, 5), width: d * 0.82, height: d * 0.82), Radius.circular(d * 0.15)), Paint()..color = Colors.black38);
+    paintWuerfel(canvas, Rect.fromCenter(center: Offset.zero, width: d, height: d), augen[i]);
+    canvas.restore();
+  }
 }
