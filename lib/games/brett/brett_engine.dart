@@ -1,5 +1,7 @@
 import 'dart:math';
 
+import '../extra/netz.dart';
+
 // ================================================================ Kalaha
 
 /// Mulden 0–5 unten (Spieler 0), 6 Kalaha von Spieler 0, 7–12 oben (Spieler 1), 13 Kalaha von Spieler 1.
@@ -96,7 +98,7 @@ class DominoStein {
   int get hashCode => min(a, b) * 10 + max(a, b);
 }
 
-class Domino {
+class Domino with Protokoll implements NetzSpiel {
   Domino(int spieler, Random rng) {
     final alle = [for (var a = 0; a <= 6; a++) for (var b = a; b <= 6; b++) DominoStein(a, b)]..shuffle(rng);
     final n = spieler == 2 ? 7 : 6;
@@ -142,7 +144,34 @@ class Domino {
   bool kann(DominoStein d) => kette.isEmpty || d.passt(links) || d.passt(rechts);
   bool kannZiehen(int s) => haende[s].any(kann);
 
-  bool lege(DominoStein d, {required bool anLinks}) {
+  @override
+  int get amZug => dran;
+  @override
+  bool get vorbei => sieger >= 0;
+
+  @override
+  bool tue(List<dynamic> a) => switch (a[0]) {
+        'l' => lege(DominoStein((a[1] as num).toInt(), (a[2] as num).toInt()), anLinks: a[3] as bool),
+        'z' => zieheOderPasse(),
+        _ => false,
+      };
+
+  @override
+  bool darfZug(int p, List<dynamic> a) => p == dran && switch (a[0]) {
+        'l' => haende[p].any((d) => d == DominoStein((a[1] as num).toInt(), (a[2] as num).toInt()) && kann(d)),
+        'z' => !kannZiehen(p),
+        _ => false,
+      };
+
+  @override
+  void botSchritt() {
+    final z = bot();
+    z == null ? zieheOderPasse() : lege(z.$1, anLinks: z.$2);
+  }
+
+  bool lege(DominoStein d, {required bool anLinks}) => tu(['l', d.a, d.b, anLinks], () => _lege(d, anLinks: anLinks));
+
+  bool _lege(DominoStein d, {required bool anLinks}) {
     if (kette.isEmpty) {
       kette.add(d);
     } else if (anLinks) {
@@ -158,16 +187,16 @@ class Domino {
     return true;
   }
 
-  /// Zieht vom Stapel; ist er leer, wird gepasst. false beim Passen.
-  bool zieheOderPasse() {
-    if (stapel.isNotEmpty) {
-      haende[dran].add(stapel.removeLast());
-      return true;
-    }
-    _gepasst++;
-    dran = (dran + 1) % haende.length;
-    return false;
-  }
+  /// Zieht vom Stapel; ist er leer, wird gepasst.
+  bool zieheOderPasse() => tu(['z'], () {
+        if (stapel.isNotEmpty) {
+          haende[dran].add(stapel.removeLast());
+          return true;
+        }
+        _gepasst++;
+        dran = (dran + 1) % haende.length;
+        return true;
+      });
 
   /// Computer: Stein und Seite; null, wenn nichts passt.
   (DominoStein, bool)? bot() {

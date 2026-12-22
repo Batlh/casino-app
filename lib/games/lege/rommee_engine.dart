@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import '../cards/playing_card.dart';
+import '../extra/netz.dart';
 import '../pikdame/pd_engine.dart' show PdCard, PdMeld, pdBuildMeld;
 
 /// Rommé mit 110 Karten (2 × 52 und 6 Joker), 13 Karten je Spieler, Erstauslage 30 Augen.
@@ -78,7 +79,7 @@ List<List<PdCard>> rommeeBeste(List<PdCard> hand) {
   return best;
 }
 
-class Rommee {
+class Rommee with Protokoll implements NetzSpiel {
   Rommee(this.n, this.rng, this.dran) {
     var id = 0;
     stapel = [
@@ -111,6 +112,39 @@ class Rommee {
   bool handRommee = false, stapelLeer = false;
   int _gemischt = 0;
 
+  @override
+  int get amZug => dran;
+  @override
+  void botSchritt() => bot();
+
+  PdCard? _karte(Object? id) => hand[dran].where((c) => c.id == id).firstOrNull;
+
+  @override
+  bool tue(List<dynamic> a) {
+    switch (a[0]) {
+      case 's':
+        return zieheStapel();
+      case 'a':
+        return nimmAblage();
+      case 'l':
+        final k = [for (final i in zahlen(a[1])) _karte(i)];
+        return !k.contains(null) && lege(k.cast<PdCard>());
+      case 'x':
+        final i = (a[1] as num).toInt(), c = _karte(a[2]);
+        return c != null && i >= 0 && i < tisch.length && legeAn(i, c);
+      case 'u':
+        return zurueck();
+      case 'w':
+        final c = _karte(a[1]);
+        return c != null && wirf(c);
+    }
+    return false;
+  }
+
+  @override
+  bool darfZug(int p, List<dynamic> a) => p == dran;
+
+  @override
   bool get vorbei => sieger >= 0 || stapelLeer;
   int augen(int p) => hand[p].fold(0, (a, c) => a + rommeeWert(c));
   int get zugAugen => _zug.fold(0, (a, m) => a + auslageAugen(m));
@@ -120,12 +154,14 @@ class Rommee {
     _zug.clear();
   }
 
-  void zieheStapel() {
-    if (gezogen || vorbei) return;
+  bool zieheStapel() => tu(['s'], _zieheStapel);
+
+  bool _zieheStapel() {
+    if (gezogen || vorbei) return false;
     if (stapel.isEmpty) {
       if (ablage.length < 2 || _gemischt >= 2) {
         stapelLeer = true;
-        return;
+        return true;
       }
       final top = ablage.removeLast();
       stapel = [...ablage]..shuffle(rng);
@@ -137,18 +173,24 @@ class Rommee {
     hand[dran].add(stapel.removeLast());
     gezogen = true;
     _merke();
+    return true;
   }
 
-  void nimmAblage() {
-    if (gezogen || vorbei || ablage.isEmpty) return;
+  bool nimmAblage() => tu(['a'], _nimmAblage);
+
+  bool _nimmAblage() {
+    if (gezogen || vorbei || ablage.isEmpty) return false;
     _merke();
     final c = ablage.removeLast();
     hand[dran].add(c);
     pflicht = c;
     gezogen = true;
+    return true;
   }
 
-  bool lege(List<PdCard> k) {
+  bool lege(List<PdCard> k) => tu(['l', [for (final c in k) c.id]], () => _lege(k));
+
+  bool _lege(List<PdCard> k) {
     if (!gezogen || !k.every(hand[dran].contains) || hand[dran].length - k.length < 1) return false;
     final m = rommeeAuslage(k, dran);
     if (m == null) return false;
@@ -163,6 +205,9 @@ class Rommee {
   bool darfAnlegen(int p) => offen.contains(p) || (p == dran && zugAugen >= 30);
 
   bool passtAn(int i, PdCard c) => rommeeAuslage([...tisch[i].cards, c], tisch[i].owner) != null;
+
+  /// Joker tauschen, sonst anlegen.
+  bool legeAn(int i, PdCard c) => tu(['x', i, c.id], () => tausche(i, c) || lege1(i, c));
 
   bool lege1(int i, PdCard c) {
     if (!gezogen || !darfAnlegen(dran) || !hand[dran].contains(c) || hand[dran].length < 2) return false;
@@ -196,9 +241,11 @@ class Rommee {
   bool get kannZurueck => _vor != null && gezogen && (tisch.length != _vor!.tisch.length || pflicht != null || _zug.isNotEmpty);
 
   /// Alle Auslagen dieses Zugs zurücknehmen (und die genommene Ablagekarte zurücklegen).
-  void zurueck() {
+  bool zurueck() => tu(['u'], _zurueck);
+
+  bool _zurueck() {
     final v = _vor;
-    if (v == null) return;
+    if (v == null) return false;
     hand[dran] = [...v.hand];
     tisch
       ..clear()
@@ -212,6 +259,7 @@ class Rommee {
     }
     pflicht = null;
     _zug.clear();
+    return true;
   }
 
   String? sperre() {
@@ -221,7 +269,9 @@ class Rommee {
     return null;
   }
 
-  bool wirf(PdCard c) {
+  bool wirf(PdCard c) => tu(['w', c.id], () => _wirf(c));
+
+  bool _wirf(PdCard c) {
     if (sperre() != null || !hand[dran].contains(c)) return false;
     final vorher = offen.contains(dran);
     hand[dran].remove(c);
@@ -240,7 +290,8 @@ class Rommee {
 
   /// Ein ganzer Computerzug.
   void bot() {
-    final p = dran, h = hand[p];
+    final p = dran;
+    var h = hand[p];
     final top = ablage.isEmpty ? null : ablage.last;
     var nimm = false;
     if (top != null && !top.joker) {
@@ -264,7 +315,7 @@ class Rommee {
         for (var i = 0; i < tisch.length && !los; i++) {
           for (final c in h.toList()) {
             if (c.joker && h.length > 2) continue;
-            if (tausche(i, c) || lege1(i, c)) {
+            if (legeAn(i, c)) {
               los = true;
               break;
             }
@@ -276,6 +327,7 @@ class Rommee {
       zurueck();
       if (!gezogen) zieheStapel();
       if (vorbei) return;
+      h = hand[p];
     }
     // Nutzloseste teure Karte abwerfen
     int nutzen(PdCard c) {

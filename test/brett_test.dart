@@ -47,7 +47,7 @@ void main() {
       while (g.sieger < 0) {
         expect(++n, lessThan(300));
         final z = g.bot();
-        z == null ? g.zieheOderPasse() : expect(g.lege(z.$1, anLinks: z.$2), isTrue);
+        z == null ? expect(g.zieheOderPasse(), isTrue) : expect(g.lege(z.$1, anLinks: z.$2), isTrue);
         for (var i = 0; i + 1 < g.kette.length; i++) {
           expect(g.kette[i].b, g.kette[i + 1].a);
         }

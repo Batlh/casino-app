@@ -2,9 +2,11 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../ui/net_replay_mixin.dart';
 import '../board/board_setup.dart';
 import '../cards/card_widgets.dart' show showChoiceSheet;
 import '../extra/kit.dart';
+import '../extra/netz.dart';
 import 'brett_engine.dart';
 
 const _holz = BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF3E5C46), Color(0xFF1B2E22)]));
@@ -182,69 +184,70 @@ class DominoScreen extends StatefulWidget {
   State<DominoScreen> createState() => _DominoState();
 }
 
-class _DominoState extends State<DominoScreen> with PraemienSpiel {
-  static const _namen = ['Du', 'Rosi', 'Klaus', 'Bärbel'];
+class _DominoState extends State<DominoScreen> with PraemienSpiel, NetReplayScreen, NetzTisch {
   final _rng = math.Random();
-  int _spieler = 2, _token = 0;
+  int _spieler = 2;
   late Domino _g = Domino(2, _rng);
   DominoStein? _wahl;
-  bool _aus = false;
+
+  @override
+  Domino get spiel => _g;
+  @override
+  String get replayGame => 'domino';
+  @override
+  String get replayTitle => 'Domino';
+  @override
+  int get replaySeats => 4;
+  @override
+  List<String> get replayBotNames => const [];
+  @override
+  int get pause => 700;
+
+  @override
+  void baue(math.Random rng, int spieler, Map<String, Object?> optionen) {
+    _g = Domino(spieler, rng);
+    _wahl = null;
+    msg = '${name(_g.dran)} ${_g.dran == ich ? 'fängst' : 'fängt'} an';
+  }
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _start());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) allein();
+    });
   }
 
   @override
-  void dispose() {
-    _token++;
-    super.dispose();
-  }
-
-  void _start() {
-    if (!mounted) return;
-    _token++;
+  void allein() {
     setState(() {
-      _g = Domino(_spieler, _rng);
-      _wahl = null;
-      _aus = false;
+      baue(_rng, _spieler, const {});
+      fertig = false;
       big = false;
-      msg = _g.dran == 0 ? 'Du fängst an' : '${_namen[_g.dran]} fängt an';
     });
-    _computer();
+    lauf();
   }
 
   Future<void> _neu() async {
     final i = await showChoiceSheet(context, title: 'Wie viele Gegner?', options: const ['Ein Gegner', 'Zwei Gegner', 'Drei Gegner']);
     if (i == null || !mounted) return;
     _spieler = i + 2;
-    _start();
+    allein();
   }
 
   void _lege(DominoStein d, bool links) {
-    if (!_g.lege(d, anLinks: links)) return;
-    app.sfx.play(Sound.chip);
-    setState(() {
-      _wahl = null;
-      msg = '';
-    });
-    _nach();
+    _wahl = null;
+    ziehe(['l', d.a, d.b, links]);
   }
 
-  void _nach() {
+  @override
+  void ende() {
     final s = _g.sieger;
-    if (s >= 0) {
-      _aus = true;
-      final b = _g.blockiert ? 'Blockiert. Wenigste Augen: ' : '';
-      praemie(s == 0 ? 40 * _spieler : 0, '$b${s == 0 ? 'Du gewinnst!' : '${_namen[s]} gewinnt.'}');
-      return;
-    }
-    _computer();
+    praemie(s == ich ? 40 * _g.haende.length : 0, '${_g.blockiert ? 'Blockiert. Wenigste Augen: ' : ''}${satz(s, 'gewinnst!', 'gewinnt.')}');
   }
 
   void _tipp(DominoStein d) {
-    if (_g.dran != 0 || _aus || !_g.kann(d)) return;
+    if (!dran || !_g.kann(d)) return;
     if (_g.kette.isEmpty) return _lege(d, false);
     final l = d.passt(_g.links), r = d.passt(_g.rechts);
     if (l && r && _g.links != _g.rechts) {
@@ -257,55 +260,32 @@ class _DominoState extends State<DominoScreen> with PraemienSpiel {
     _lege(d, l && !r);
   }
 
-  void _ziehen() {
-    final ok = _g.zieheOderPasse();
-    app.sfx.play(Sound.card);
-    setState(() => msg = ok ? '' : 'Du passt');
-    if (!ok) _nach();
-  }
-
-  Future<void> _computer() async {
-    final t = _token;
-    while (_g.dran != 0 && _g.sieger < 0) {
-      await Future<void>.delayed(app.settings.botDelay(700));
-      if (!mounted || t != _token) return;
-      final wer = _g.dran, z = _g.bot();
-      if (z != null) {
-        _g.lege(z.$1, anLinks: z.$2);
-        app.sfx.play(Sound.chip);
-        setState(() => msg = '');
-      } else {
-        final ok = _g.zieheOderPasse();
-        app.sfx.play(Sound.card);
-        setState(() => msg = '${_namen[wer]} ${ok ? 'zieht' : 'passt'}');
-      }
-    }
-    if (_g.sieger >= 0 && !_aus) _nach();
-  }
-
   @override
   Widget build(BuildContext context) {
-    final ich = _g.dran == 0 && !_aus;
-    final kann = _g.kannZiehen(0);
+    final amZug = dran;
+    final kann = _g.kannZiehen(ich);
     return SpielSeite(
+      ersatz: replayScreen(),
+      network: replayActive ? null : replayOpenPanel,
+      actions: replayActions(context),
       title: 'Domino',
       background: _holz,
       guide: const GameGuide('Domino', [
         GuideSection('Ziel', 'Werde als Erster alle Steine los. Angelegt wird an eines der beiden Enden, die Augen müssen gleich sein.'),
         GuideSection('Ablauf', 'Den Anfang macht, wer den höchsten Pasch hat. Kannst du nicht anlegen, ziehst du vom Stapel, bis etwas passt. Ist der Stapel leer, passt du. Können alle nicht mehr, gewinnt, wer die wenigsten Augen übrig hat.'),
         GuideSection('Bedienung', 'Passende Steine sind hell. Antippen legt an; passt ein Stein an beide Enden, wählst du die Seite.'),
-        GuideSection('Münzen', 'Ein Sieg bringt 80, 120 oder 160 Münzen, je nach Zahl der Gegner.'),
+        GuideSection('Münzen', 'Ein Sieg bringt 80, 120 oder 160 Münzen, je nach Zahl der Gegner. Im WLAN spielen zwei bis vier Leute, jeder am eigenen Gerät.'),
       ]),
-      info: '${[for (var i = 1; i < _g.haende.length; i++) '${_g.dran == i && !_aus ? '› ' : ''}${_namen[i]} ${_g.haende[i].length}'].join(' · ')} · Stapel ${_g.stapel.length}',
-      message: msg.isEmpty && ich ? (kann ? 'Du bist dran' : 'Nichts passt') : msg,
+      info: '${[for (var i = 0; i < _g.haende.length; i++) if (i != ich) '${_g.dran == i && !_g.vorbei ? '› ' : ''}${name(i)} ${_g.haende[i].length}'].join(' · ')} · Stapel ${_g.stapel.length}',
+      message: msg.isEmpty && amZug ? (kann ? 'Du bist dran' : 'Nichts passt') : msg,
       big: big,
       field: (context, platz) => CustomPaint(size: platz, painter: ArtPaint(_male)),
       panel: Wrap(alignment: WrapAlignment.center, spacing: 5, runSpacing: 5, children: [
-        for (final d in _g.haende[0])
+        for (final d in _g.haende[ich])
           GestureDetector(
             onTap: () => _tipp(d),
             child: Opacity(
-              opacity: ich && !_g.kann(d) ? 0.45 : 1,
+              opacity: amZug && !_g.kann(d) ? 0.45 : 1,
               child: Container(
                 decoration: BoxDecoration(borderRadius: BorderRadius.circular(8), border: Border.all(color: _wahl == d ? const Color(0xFFFFC95C) : Colors.transparent, width: 3)),
                 child: CustomPaint(size: const Size(32, 62), painter: ArtPaint((c, s) => _stein(c, Offset.zero & s, d.a, d.b, true))),
@@ -318,9 +298,11 @@ class _DominoState extends State<DominoScreen> with PraemienSpiel {
           ActionButton(primary: true, label: 'Links (${_g.links})', onPressed: () => _lege(_wahl!, true)),
           ActionButton(primary: true, label: 'Rechts (${_g.rechts})', onPressed: () => _lege(_wahl!, false)),
         ],
-        if (ich && !kann) ActionButton(primary: true, label: _g.stapel.isEmpty ? 'Passen' : 'Ziehen', onPressed: _ziehen),
-        ActionButton(primary: _aus, label: 'Neues Spiel', onPressed: _aus ? _start : _neu),
-        if (_aus) ActionButton(label: 'Gegner ändern', onPressed: _neu),
+        if (amZug && !kann) ActionButton(primary: true, label: _g.stapel.isEmpty ? 'Passen' : 'Ziehen', onPressed: () => ziehe(['z'])),
+        if (_g.vorbei)
+          ...rundenKnoepfe('Neues Spiel', allein, extra: [ActionButton(label: 'Gegner ändern', onPressed: _neu)])
+        else if (!replayActive)
+          ActionButton(label: 'Neues Spiel', onPressed: _neu),
       ],
     );
   }

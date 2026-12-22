@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import '../cards/playing_card.dart';
+import '../extra/netz.dart';
 import '../pikdame/pd_engine.dart' show PdCard;
 
 /// Canasta zu viert, Platz 0 und 2 gegen 1 und 3. 108 Karten, 11 je Spieler.
@@ -19,7 +20,7 @@ class CanTeam {
   bool get hatCanasta => auslagen.values.any((m) => m.length >= 7);
 }
 
-class Canasta {
+class Canasta with Protokoll implements NetzSpiel {
   Canasta(this.rng, this.dran, this.stand) {
     var id = 0;
     stapel = [
@@ -50,11 +51,42 @@ class Canasta {
   final List<PdCard> ablage = [];
   final List<List<PdCard>> hand = [];
   final teams = [CanTeam(), CanTeam()];
-  bool gezogen = false, vorbei = false;
+  bool gezogen = false;
+  @override
+  bool vorbei = false;
   int aus = -1;
   int _zugWert = 0;
   bool _erstZug = false;
   ({List<PdCard> hand, Map<int, List<PdCard>> auslagen, List<PdCard>? ablage})? _vor;
+
+  @override
+  int get amZug => dran;
+  @override
+  void botSchritt() => bot();
+
+  PdCard? _karte(Object? id) => hand[dran].where((c) => c.id == id).firstOrNull;
+
+  @override
+  bool tue(List<dynamic> a) {
+    switch (a[0]) {
+      case 's':
+        return zieheStapel();
+      case 'p':
+        return nimmPaket();
+      case 'l':
+        final k = [for (final i in zahlen(a[1])) _karte(i)];
+        return !k.contains(null) && lege(k.cast<PdCard>(), rang: (a[2] as num?)?.toInt());
+      case 'u':
+        return zurueck();
+      case 'w':
+        final c = _karte(a[1]);
+        return c != null && wirf(c);
+    }
+    return false;
+  }
+
+  @override
+  bool darfZug(int p, List<dynamic> a) => p == dran;
 
   CanTeam team(int p) => teams[p % 2];
   bool get gefroren => ablage.any(canWild);
@@ -87,15 +119,16 @@ class Canasta {
     _erstZug = !team(dran).offen;
   }
 
-  void zieheStapel() {
-    if (gezogen || vorbei) return;
-    if (!_zieh(dran)) {
-      vorbei = true;
-      return;
-    }
-    gezogen = true;
-    _merke();
-  }
+  bool zieheStapel() => tu(['s'], () {
+        if (gezogen || vorbei) return false;
+        if (!_zieh(dran)) {
+          vorbei = true;
+          return true;
+        }
+        gezogen = true;
+        _merke();
+        return true;
+      });
 
   /// Zwei gleiche Handkarten, mit denen das Paket genommen werden kann; leer: an eine eigene Auslage; null: geht nicht.
   List<PdCard>? paketMit(int p) {
@@ -112,9 +145,11 @@ class Canasta {
     return null;
   }
 
-  void nimmPaket() {
+  bool nimmPaket() => tu(['p'], _nimmPaket);
+
+  bool _nimmPaket() {
     final mit = paketMit(dran);
-    if (mit == null) return;
+    if (mit == null) return false;
     _merke(mitAblage: true);
     final t = ablage.removeLast();
     hand[dran].addAll(ablage);
@@ -122,10 +157,13 @@ class Canasta {
     hand[dran].add(t);
     gezogen = true;
     lege([...mit, t]);
+    return true;
   }
 
   /// Neue Auslage oder Anlegen an die eigene Auslage gleichen Rangs. Joker und Zweien gehen mit, [rang] bestimmt sie allein.
-  bool lege(List<PdCard> k, {int? rang}) {
+  bool lege(List<PdCard> k, {int? rang}) => tu(['l', [for (final c in k) c.id], rang], () => _lege(k, rang));
+
+  bool _lege(List<PdCard> k, int? rang) {
     if (!gezogen || k.isEmpty || !k.every(hand[dran].contains)) return false;
     final echt = k.where((c) => !canWild(c)).toList();
     if (echt.any((c) => c.rank != echt.first.rank)) return false;
@@ -146,9 +184,11 @@ class Canasta {
 
   bool get kannZurueck => gezogen && _vor != null && (hand[dran].length != _vor!.hand.length || _vor!.ablage != null);
 
-  void zurueck() {
+  bool zurueck() => tu(['u'], _zurueck);
+
+  bool _zurueck() {
     final v = _vor;
-    if (v == null) return;
+    if (v == null) return false;
     hand[dran] = [...v.hand];
     team(dran).auslagen
       ..clear()
@@ -163,6 +203,7 @@ class Canasta {
     } else {
       _merke();
     }
+    return true;
   }
 
   String? sperre() {
@@ -171,7 +212,9 @@ class Canasta {
     return null;
   }
 
-  bool wirf(PdCard c) {
+  bool wirf(PdCard c) => tu(['w', c.id], () => _wirf(c));
+
+  bool _wirf(PdCard c) {
     if (sperre() != null || !hand[dran].contains(c)) return false;
     if (hand[dran].length == 1 && !team(dran).hatCanasta) return false;
     hand[dran].remove(c);
@@ -248,7 +291,8 @@ class Canasta {
 
   /// Ein ganzer Computerzug.
   void bot() {
-    final p = dran, t = team(p), h = hand[p];
+    final p = dran, t = team(p);
+    var h = hand[p];
     final mit = paketMit(p);
     if (mit != null && (ablage.length >= 3 || t.offen || h.length < 6)) {
       nimmPaket();
@@ -272,6 +316,7 @@ class Canasta {
         zurueck();
         if (!gezogen) zieheStapel();
         if (vorbei) return;
+        h = hand[p];
       }
     }
     if ((t.offen || _zugWert > 0) && !vorbei) {

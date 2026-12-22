@@ -1,5 +1,7 @@
 import 'dart:math';
 
+import '../extra/netz.dart';
+
 /// Karte mit Zahl 1 bis 20 in einer von vier Farben.
 class ElfKarte {
   const ElfKarte(this.farbe, this.zahl);
@@ -11,7 +13,7 @@ class ElfKarte {
 }
 
 /// Elf legen: 80 Karten, in jeder Farbe wird von der Elf aus nach oben und unten angelegt.
-class ElfSpiel {
+class ElfSpiel with Protokoll implements NetzSpiel {
   ElfSpiel(int spieler, Random rng) {
     final d = [for (var f = 0; f < 4; f++) for (var z = 1; z <= 20; z++) ElfKarte(f, z)]..shuffle(rng);
     final n = 60 ~/ spieler;
@@ -38,7 +40,35 @@ class ElfSpiel {
   bool passt(ElfKarte k) => hoch[k.farbe] == 0 ? k.zahl == 11 : (k.zahl == tief[k.farbe] - 1 || k.zahl == hoch[k.farbe] + 1);
   List<ElfKarte> passende(int p) => hand[p].where(passt).toList();
 
-  bool lege(ElfKarte k) {
+  @override
+  int get amZug => dran;
+  @override
+  bool get vorbei => sieger >= 0;
+
+  @override
+  bool tue(List<dynamic> a) => switch (a[0]) {
+        'l' => lege(ElfKarte((a[1] as num).toInt(), (a[2] as num).toInt())),
+        'z' => ziehe(),
+        'w' => weiter(),
+        _ => false,
+      };
+
+  @override
+  bool darfZug(int p, List<dynamic> a) => p == dran;
+
+  @override
+  void botSchritt() {
+    final k = bot();
+    if (k != null) {
+      lege(k);
+    } else {
+      darfZiehen ? ziehe() : weiter();
+    }
+  }
+
+  bool lege(ElfKarte k) => tu(['l', k.farbe, k.zahl], () => _lege(k));
+
+  bool _lege(ElfKarte k) {
     if (!passt(k) || !hand[dran].remove(k)) return false;
     if (hoch[k.farbe] == 0) {
       tief[k.farbe] = hoch[k.farbe] = 11;
@@ -55,21 +85,27 @@ class ElfSpiel {
   /// Ziehen, wenn nichts passt: bis zu drei Karten.
   bool get darfZiehen => gelegt == 0 && gezogen < 3 && stapel.isNotEmpty && passende(dran).isEmpty;
 
-  void ziehe() {
-    if (!darfZiehen) return;
+  bool ziehe() => tu(['z'], _ziehe);
+
+  bool _ziehe() {
+    if (!darfZiehen) return false;
     hand[dran]
       ..add(stapel.removeLast())
       ..sort((a, b) => a.farbe != b.farbe ? a.farbe - b.farbe : a.zahl - b.zahl);
     gezogen++;
+    return true;
   }
 
   /// Weitergeben darf, wer gelegt hat oder nicht mehr ziehen kann. Eine Elf muss sofort gelegt werden.
   bool get darfWeiter => !hand[dran].any((k) => k.zahl == 11) && (gelegt > 0 || (passende(dran).isEmpty && !darfZiehen));
 
-  void weiter() {
-    if (!darfWeiter) return;
+  bool weiter() => tu(['w'], _weiter);
+
+  bool _weiter() {
+    if (!darfWeiter) return false;
     dran = (dran + 1) % hand.length;
     gelegt = gezogen = 0;
+    return true;
   }
 
   int rest(int p) => hand[p].fold(0, (a, k) => a + k.zahl);

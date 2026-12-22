@@ -30,10 +30,16 @@ class TischSeite extends StatelessWidget {
     this.background,
     this.actions = const [],
     this.minStake = Wallet.minBet,
+    this.network,
+    this.ersatz,
   });
 
   final String title;
   final GameGuide guide;
+  final VoidCallback? network;
+
+  /// Steht statt des Spiels da, z. B. der Warteraum im Netz.
+  final Widget? ersatz;
 
   /// Das Spielfeld, aufgebaut nach dem verfügbaren Platz.
   final Widget Function(BuildContext context, BoxConstraints box) table;
@@ -51,7 +57,8 @@ class TischSeite extends StatelessWidget {
         background: background,
         actions: actions,
         minStake: minStake,
-        child: LayoutBuilder(
+        network: network,
+        child: ersatz ?? LayoutBuilder(
           builder: (context, box) => SingleChildScrollView(
             child: ConstrainedBox(
               constraints: BoxConstraints(minHeight: box.maxHeight),
@@ -175,10 +182,14 @@ class SpielSeite extends StatefulWidget {
     this.actions = const [],
     this.onKey,
     this.network,
+    this.ersatz,
   });
 
   final String title;
   final GameGuide guide;
+
+  /// Steht statt des Spiels da, z. B. der Warteraum im Netz.
+  final Widget? ersatz;
 
   /// Spielfeld für den größten verfügbaren Platz.
   final Widget Function(BuildContext context, Size platz) field;
@@ -213,7 +224,9 @@ class _SpielSeiteState extends State<SpielSeite> {
           );
     final knoepfe = Wrap(spacing: 8, runSpacing: 8, alignment: WrapAlignment.center, crossAxisAlignment: WrapCrossAlignment.center, children: w.controls);
     return Focus(
-      autofocus: true,
+      // Im Warteraum gehört die Tastatur dem Namensfeld
+      autofocus: w.ersatz == null,
+      canRequestFocus: w.ersatz == null,
       onKeyEvent: (_, e) => (w.onKey?.call(e) ?? false) ? KeyEventResult.handled : KeyEventResult.ignored,
       child: GameFrame(
         title: w.title,
@@ -221,7 +234,7 @@ class _SpielSeiteState extends State<SpielSeite> {
         background: w.background,
         actions: w.actions,
         network: w.network,
-        child: LayoutBuilder(builder: (context, box) {
+        child: w.ersatz ?? LayoutBuilder(builder: (context, box) {
           if (box.maxWidth > box.maxHeight * 1.25) {
             final seite = math.min(330.0, box.maxWidth * 0.42);
             return Row(children: [
