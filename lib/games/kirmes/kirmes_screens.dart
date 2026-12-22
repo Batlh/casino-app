@@ -589,7 +589,7 @@ class _KugelrollenState extends State<KugelrollenScreen> with PraemienSpiel, Spi
   static const _anzahl = 9;
   Offset? _p;
   Offset _v = Offset.zero, _zug = Offset.zero;
-  double _t = 0, _zeit = 0;
+  double _zeit = 0;
   int _geworfen = 0, _punkte = 0;
   final List<int> _werte = [];
   bool _aus = false;
@@ -598,7 +598,7 @@ class _KugelrollenState extends State<KugelrollenScreen> with PraemienSpiel, Spi
     if (_p != null || _aus || v.dy > -60) return;
     _p = const Offset(50, 158);
     // Nur Kraft und Winkel zählen; die Rampe schluckt den größten Teil
-    _v = Offset((v.dx / v.dy.abs()).clamp(-0.45, 0.45) * 60, -(62 + (v.dy.abs() * 0.085).clamp(0, 75)));
+    _v = Offset((v.dx / v.dy.abs()).clamp(-0.45, 0.45) * 60, -(62 + (v.dy.abs() * 0.085).clamp(0.0, 75.0)));
     _zeit = 0;
     _geworfen++;
     msg = '';
@@ -608,7 +608,6 @@ class _KugelrollenState extends State<KugelrollenScreen> with PraemienSpiel, Spi
 
   @override
   void schritt(double dt) {
-    _t += dt;
     var p = _p;
     if (p == null) return;
     _zeit += dt;
