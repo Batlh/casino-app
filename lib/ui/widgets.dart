@@ -604,6 +604,14 @@ class ResultBanner extends StatelessWidget {
       child: Center(
         child: AnimatedSwitcher(
           duration: const Duration(milliseconds: 200),
+          // Wechselt der Text schnell hin und her, blendet derselbe noch aus: nicht doppelt aufnehmen
+          layoutBuilder: (current, previous) {
+            final keys = <Key?>{current?.key};
+            return Stack(alignment: Alignment.center, children: [
+              for (final w in previous) if (keys.add(w.key)) w,
+              if (current != null) current,
+            ]);
+          },
           child: Text(
             fixDu(text),
             key: ValueKey(text),
