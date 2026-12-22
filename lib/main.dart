@@ -151,6 +151,15 @@ class GluckspfennigApp extends StatelessWidget {
         theme: buildTheme(Brightness.light),
         darkTheme: buildTheme(Brightness.dark),
         navigatorObservers: [DebugTrace.navigatorObserver],
+        // Große Schrift aus den Einstellungen, zusätzlich zur Schriftgröße des Geräts
+        builder: (context, child) => ListenableBuilder(
+          listenable: settings,
+          builder: (context, _) {
+            if (!settings.grosseSchrift) return child!;
+            final m = MediaQuery.of(context);
+            return MediaQuery(data: m.copyWith(textScaler: TextScaler.linear(m.textScaler.scale(10) / 10 * 1.18)), child: child!);
+          },
+        ),
         home: const LobbyScreen(),
       ),
     );

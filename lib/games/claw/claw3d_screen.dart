@@ -5,6 +5,7 @@ import 'package:flutter/scheduler.dart';
 
 import '../../core/debug_log.dart';
 import '../../core/scope.dart';
+import '../../ui/extras_screens.dart' show vitrineLege;
 import '../../core/sfx.dart';
 import '../../ui/guide.dart';
 import '../../ui/widgets.dart';
@@ -240,6 +241,7 @@ class _Claw3dScreenState extends State<Claw3dScreen> with SingleTickerProviderSt
     if (r != null && r.won) {
       final win = r.prize!.info.value * _paidBet;
       _app.wallet.credit(win);
+      vitrineLege(_app.settings, r.prize!.kind);
       _app.sfx.play(r.prize!.info.value >= 10 ? Sound.bigWin : Sound.win);
       _message = '${r.prize!.info.name}! +${formatCoins(win)}';
       _big = r.prize!.info.value >= 10;

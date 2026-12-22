@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../core/stil.dart';
 import '../core/debug_log.dart';
 import '../core/progress.dart';
 import '../core/scope.dart';
@@ -288,12 +289,20 @@ class _GameFrameState extends State<GameFrame> {
   Widget build(BuildContext context) {
     final p = Palette.of(context);
     final sfx = AppScope.of(context).sfx;
+    final settings = AppScope.of(context).settings;
     // Auf schmalen Handys rücken die Knöpfe enger zusammen
     final dense = MediaQuery.sizeOf(context).width < 430 ? VisualDensity.compact : VisualDensity.standard;
     return Scaffold(
       backgroundColor: p.bg,
-      body: CustomPaint(
-        painter: widget.background == null ? FeltPainter(p.felt, p.feltEdge) : null,
+      body: ListenableBuilder(
+        listenable: settings,
+        builder: (context, child) {
+          final t = tischFarben[settings.tisch];
+          return CustomPaint(
+            painter: widget.background != null ? null : (settings.tisch == 0 ? FeltPainter(p.felt, p.feltEdge) : FeltPainter(t.$2, t.$3)),
+            child: child,
+          );
+        },
         child: DecoratedBox(
         decoration: widget.background ?? const BoxDecoration(),
         child: SafeArea(

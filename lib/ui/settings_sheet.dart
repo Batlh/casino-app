@@ -132,6 +132,27 @@ Widget _general(BuildContext context) {
           ),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
+            title: Text('Kindermodus', style: TextStyle(color: p.ink, fontSize: 17)),
+            subtitle: Text('Die Lobby zeigt keine Glücksspiele und keine Kneipenspiele. Greifautomaten, Entchen angeln und Flipper bleiben.', style: TextStyle(color: p.inkSoft)),
+            value: app.settings.kinderModus,
+            onChanged: (v) => app.settings.kinderModus = v,
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text('Große Schrift', style: TextStyle(color: p.ink, fontSize: 17)),
+            subtitle: Text('Knöpfe, Meldungen und Anleitungen rund ein Fünftel größer.', style: TextStyle(color: p.inkSoft)),
+            value: app.settings.grosseSchrift,
+            onChanged: (v) => app.settings.grosseSchrift = v,
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text('Vierfarbenblatt', style: TextStyle(color: p.ink, fontSize: 17)),
+            subtitle: Text('Karo blau und Kreuz grün statt rot und schwarz. Hilft bei Farbsehschwäche und auf kleinen Bildschirmen.', style: TextStyle(color: p.inkSoft)),
+            value: app.settings.vierfarbenblatt,
+            onChanged: (v) => app.settings.vierfarbenblatt = v,
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
             title: Text('Automatisch nach Updates suchen', style: TextStyle(color: p.ink, fontSize: 17)),
             subtitle: Text(
               'Fragt beim Start bei GitHub nach, ob es eine neue Version gibt, und bietet sie zum Installieren an. '
@@ -185,8 +206,12 @@ Widget _general(BuildContext context) {
                 ButtonSegment(value: 1, label: Text('Klassisch')),
                 ButtonSegment(value: 2, label: Text('Neon')),
               ],
-              selected: {app.settings.cardBack},
-              onSelectionChanged: (s) => app.settings.cardBack = s.first,
+              // Muster aus dem Münzen-Laden gehören zu keinem der drei Knöpfe
+              emptySelectionAllowed: true,
+              selected: {if (app.settings.cardBack < 3) app.settings.cardBack},
+              onSelectionChanged: (s) {
+                if (s.isNotEmpty) app.settings.cardBack = s.first;
+              },
             ),
           ),
           const SizedBox(height: 16),

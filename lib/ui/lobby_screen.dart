@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../core/debug_log.dart';
 import '../core/progress.dart';
 import '../core/scope.dart';
+import '../core/settings.dart';
 import '../core/sfx.dart';
 import '../core/theme.dart';
 import '../core/umzug.dart';
@@ -80,6 +81,7 @@ import '../games/solitaire/spider_screen.dart';
 import '../games/threecard/three_card_screen.dart';
 import '../games/videopoker/video_poker_screen.dart';
 import 'backup_section.dart';
+import 'extras_screens.dart';
 import 'help_screen.dart';
 import 'lobby_extra.dart';
 import 'progress_screen.dart';
@@ -146,9 +148,25 @@ class _LobbyScreenState extends State<LobbyScreen> {
   };
   final _search = TextEditingController();
   String _query = '';
+  Settings? _settings;
+
+  /// Kindermodus und Laden wirken sofort.
+  void _neu() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final s = AppScope.of(context).settings;
+    if (identical(s, _settings)) return;
+    _settings?.removeListener(_neu);
+    _settings = s..addListener(_neu);
+  }
 
   @override
   void dispose() {
+    _settings?.removeListener(_neu);
     _search.dispose();
     super.dispose();
   }
@@ -699,7 +717,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
       ('Kartenspiele', [for (final g in cardGames) if (!kinder || g.name != 'Arschloch') g]),
       ('Brettspiele', boardGames),
       ('Würfelspiele', [for (final g in wuerfel) if (!kinder || !trinkspiele.contains(g.name)) g]),
-      ('Kirmes', kirmes),
+      ('Kirmes', [...kirmes, if (kinder) for (final g in games) if (kinderErlaubt.contains(g.name)) g]),
       ('Rätsel und Geschick', raetsel),
       ('Mahjong', mahjongGames),
     ];
@@ -782,6 +800,18 @@ class _LobbyScreenState extends State<LobbyScreen> {
                               side: BorderSide(color: progress.dailyReady > 0 ? p.accent : p.panelEdge, width: 2),
                               onPressed: () => _open(const ProgressScreen()),
                             ),
+                            for (final (icon, name, screen) in <(IconData, String, Widget Function())>[
+                              (Icons.storefront, 'Laden', () => const LadenScreen()),
+                              (Icons.toys_outlined, 'Vitrine', () => const VitrineScreen()),
+                              (Icons.groups_outlined, 'Spieleabend', () => const SpieleabendScreen()),
+                            ])
+                              ActionChip(
+                                avatar: Icon(icon, size: 18, color: p.ink),
+                                label: Text(name, style: TextStyle(color: p.ink, fontWeight: FontWeight.w700)),
+                                backgroundColor: p.panel,
+                                side: BorderSide(color: p.panelEdge, width: 2),
+                                onPressed: () => _open(screen()),
+                              ),
                             ActionChip(
                               avatar: Icon(Icons.help_outline, size: 18, color: p.ink),
                               label: Text('Hilfe', style: TextStyle(color: p.ink, fontWeight: FontWeight.w700)),

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../core/stil.dart';
 import '../core/theme.dart';
 import '../games/cards/playing_card.dart';
 import 'widgets.dart' show paintSuit;
@@ -35,7 +36,13 @@ class CardFacePainter extends CustomPainter {
   /// Rang und Farbe groß oben, für überlappende Patiencen-Spalten.
   final bool strip;
 
-  Color get _ink => card.isRed ? _red : _black;
+  final bool vier = vierfarben.value;
+
+  Color get _ink => vier && card.suit == Suit.diamonds
+      ? const Color(0xFF1565C0)
+      : vier && card.suit == Suit.clubs
+          ? const Color(0xFF2E7D32)
+          : (card.isRed ? _red : _black);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -313,7 +320,7 @@ class CardFacePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(CardFacePainter old) => old.card != card || old.label != label || old.strip != strip;
+  bool shouldRepaint(CardFacePainter old) => old.card != card || old.label != label || old.strip != strip || old.vier != vier;
 }
 
 /// Kartenrücken: 0 Siebziger-Tapete, 1 klassisch blau mit Rauten, 2 Neon.
@@ -328,6 +335,16 @@ class CardBackPainter extends CustomPainter {
         _classic(canvas, size);
       case 2:
         _neon(canvas, size);
+      case 3:
+        _pfoten(canvas, size);
+      case 4:
+        _sterne(canvas, size);
+      case 5:
+        _wellen(canvas, size);
+      case 6:
+        _herzen(canvas, size);
+      case 7:
+        _konfetti(canvas, size);
       default:
         _seventies(canvas, size);
     }
@@ -402,6 +419,91 @@ class CardBackPainter extends CustomPainter {
       canvas.drawPath(p, glow);
     }
     _border(canvas, size, const Color(0xFF63E6FF));
+  }
+
+  void _raster(Size size, double step, void Function(Offset c, int i) f) {
+    var i = 0;
+    for (var y = 0; y * step < size.height + step; y++) {
+      for (var x = -1; x * step < size.width + step; x++) {
+        f(Offset((x + (y.isOdd ? 0.5 : 0)) * step, y * step), i++);
+      }
+    }
+  }
+
+  void _pfoten(Canvas canvas, Size size) {
+    canvas.drawRect(Offset.zero & size, Paint()..color = const Color(0xFF5D4037));
+    final p = Paint()..color = const Color(0xFFFFCC80);
+    canvas.save();
+    canvas.clipRect((Offset.zero & size).deflate(size.width * 0.06));
+    final u = size.width * 0.3;
+    _raster(size, u, (c, i) {
+      canvas.save();
+      canvas.translate(c.dx, c.dy);
+      canvas.rotate((i % 5 - 2) * 0.22);
+      canvas.drawOval(Rect.fromCenter(center: Offset(0, u * 0.1), width: u * 0.36, height: u * 0.28), p);
+      for (final (x, y) in const [(-0.22, -0.06), (-0.08, -0.18), (0.08, -0.18), (0.22, -0.06)]) {
+        canvas.drawOval(Rect.fromCenter(center: Offset(x * u, y * u), width: u * 0.12, height: u * 0.16), p);
+      }
+      canvas.restore();
+    });
+    canvas.restore();
+    _border(canvas, size, const Color(0xFFFFE0B2));
+  }
+
+  void _sterne(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    canvas.drawRect(rect, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF0D1B4C), Color(0xFF3A2A78)]).createShader(rect));
+    final rng = math.Random(4);
+    for (var i = 0; i < 46; i++) {
+      canvas.drawCircle(Offset(rng.nextDouble() * size.width, rng.nextDouble() * size.height), size.width * (0.006 + rng.nextDouble() * 0.014), Paint()..color = const Color(0xFFFFF59D));
+    }
+    final m = Offset(size.width * 0.5, size.height * 0.42);
+    canvas.drawPath(
+      Path.combine(PathOperation.difference, Path()..addOval(Rect.fromCircle(center: m, radius: size.width * 0.2)), Path()..addOval(Rect.fromCircle(center: m + Offset(size.width * 0.1, -size.width * 0.05), radius: size.width * 0.17))),
+      Paint()..color = const Color(0xFFFFE082),
+    );
+    _border(canvas, size, const Color(0xFFFFE082));
+  }
+
+  void _wellen(Canvas canvas, Size size) {
+    canvas.drawRect(Offset.zero & size, Paint()..color = const Color(0xFF00695C));
+    final u = size.width * 0.25;
+    canvas.save();
+    canvas.clipRect(Offset.zero & size);
+    _raster(Size(size.width, size.height * 2), u, (c, i) {
+      final o = Offset(c.dx, c.dy * 0.5);
+      for (final (r, f) in const [(0.5, Color(0xFFE0F2F1)), (0.4, Color(0xFF26A69A)), (0.28, Color(0xFFE0F2F1)), (0.18, Color(0xFF00897B))]) {
+        canvas.drawCircle(o, u * r, Paint()..color = f);
+      }
+    });
+    canvas.restore();
+    _border(canvas, size, const Color(0xFFE0F2F1));
+  }
+
+  void _herzen(Canvas canvas, Size size) {
+    canvas.drawRect(Offset.zero & size, Paint()..color = const Color(0xFFAD1457));
+    canvas.save();
+    canvas.clipRect((Offset.zero & size).deflate(size.width * 0.06));
+    final u = size.width * 0.24;
+    _raster(size, u, (c, i) => paintSuit(canvas, Rect.fromCenter(center: c, width: u * 0.6, height: u * 0.6), Suit.hearts, i.isEven ? const Color(0xFFF8BBD0) : const Color(0xFFEC407A)));
+    canvas.restore();
+    _border(canvas, size, const Color(0xFFF8BBD0));
+  }
+
+  void _konfetti(Canvas canvas, Size size) {
+    canvas.drawRect(Offset.zero & size, Paint()..color = const Color(0xFFFFF8E7));
+    final rng = math.Random(9);
+    const f = [Color(0xFFE53935), Color(0xFF1E88E5), Color(0xFFFDD835), Color(0xFF43A047), Color(0xFF8E24AA), Color(0xFFFB8C00)];
+    final u = size.width * 0.07;
+    for (var i = 0; i < 90; i++) {
+      canvas.save();
+      canvas.translate(rng.nextDouble() * size.width, rng.nextDouble() * size.height);
+      canvas.rotate(rng.nextDouble() * math.pi);
+      final p = Paint()..color = f[i % f.length];
+      i % 3 == 0 ? canvas.drawCircle(Offset.zero, u * 0.5, p) : canvas.drawRect(Rect.fromCenter(center: Offset.zero, width: u * 1.4, height: u * 0.55), p);
+      canvas.restore();
+    }
+    _border(canvas, size, const Color(0xFF1E88E5));
   }
 
   void _border(Canvas canvas, Size size, Color color) {

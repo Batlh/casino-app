@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../games/cards/playing_card.dart';
 import '../games/eins/eins_engine.dart';
 import '../games/mahjong/tiles.dart';
+import 'stil.dart';
 
 /// Tempo der Computergegner.
 enum BotSpeed {
@@ -42,6 +43,38 @@ class Settings extends ChangeNotifier {
           orElse: () => EinsMode.classic,
         ) {
     tileHints.value = mahjongHints;
+    vierfarben.value = vierfarbenblatt;
+    wuerfelStil.value = wuerfel;
+  }
+
+  /// Karo blau und Kreuz grün, damit sich alle vier Kartenfarben auch bei Farbsehschwäche unterscheiden.
+  bool get vierfarbenblatt => _prefs.getBool('settings.vierfarben') ?? false;
+  set vierfarbenblatt(bool value) {
+    _prefs.setBool('settings.vierfarben', value);
+    vierfarben.value = value;
+    notifyListeners();
+  }
+
+  /// Größere Schrift in der ganzen App.
+  bool get grosseSchrift => _prefs.getBool('settings.grosseSchrift') ?? false;
+  set grosseSchrift(bool value) {
+    _prefs.setBool('settings.grosseSchrift', value);
+    notifyListeners();
+  }
+
+  /// Tischfarbe aus dem Münzen-Laden, 0 folgt dem Design.
+  int get tisch => (_prefs.getInt('settings.tisch') ?? 0).clamp(0, tischFarben.length - 1);
+  set tisch(int value) {
+    _prefs.setInt('settings.tisch', value);
+    notifyListeners();
+  }
+
+  /// Würfelstil aus dem Münzen-Laden.
+  int get wuerfel => (_prefs.getInt('settings.wuerfel') ?? 0).clamp(0, wuerfelStile.length - 1);
+  set wuerfel(int value) {
+    _prefs.setInt('settings.wuerfel', value);
+    wuerfelStil.value = value;
+    notifyListeners();
   }
 
   static const _mahjongHintsKey = 'settings.mahjongHints';
@@ -68,8 +101,8 @@ class Settings extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Muster des Kartenrückens: 0 Siebziger-Tapete, 1 klassisch blau, 2 Neon.
-  int get cardBack => (_prefs.getInt('settings.cardBack') ?? 0).clamp(0, 2);
+  /// Muster des Kartenrückens, Index in [kartenRuecken].
+  int get cardBack => (_prefs.getInt('settings.cardBack') ?? 0).clamp(0, kartenRuecken.length - 1);
   set cardBack(int value) {
     _prefs.setInt('settings.cardBack', value);
     notifyListeners();

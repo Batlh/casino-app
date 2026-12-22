@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../core/stil.dart';
 import '../../core/theme.dart';
 import '../slots/art_kit.dart';
 
@@ -140,9 +141,10 @@ void paintLosSymbol(Canvas canvas, Rect rect, String name) {
 }
 
 /// Würfel mit [n] Augen.
-void paintWuerfel(Canvas canvas, Rect rect, int n) {
+void paintWuerfel(Canvas canvas, Rect rect, int n, {int? stil}) {
+  final (_, farbe, auge) = wuerfelStile[stil ?? wuerfelStil.value];
   final r = squareIn(rect).deflate(rect.shortestSide * 0.1);
-  canvas.drawRRect(RRect.fromRectAndRadius(r, Radius.circular(r.width * 0.18)), fillOf(Colors.white));
+  canvas.drawRRect(RRect.fromRectAndRadius(r, Radius.circular(r.width * 0.18)), fillOf(farbe));
   canvas.drawRRect(RRect.fromRectAndRadius(r, Radius.circular(r.width * 0.18)), strokeOf(const Color(0xFF241410), 1.5));
   final s = r.width * 0.26;
   final pips = <Offset>[
@@ -152,7 +154,7 @@ void paintWuerfel(Canvas canvas, Rect rect, int n) {
     if (n == 6) ...[Offset(-s, 0), Offset(s, 0)],
   ];
   for (final o in pips) {
-    canvas.drawCircle(r.center + o, r.width * 0.09, fillOf(const Color(0xFF241410)));
+    canvas.drawCircle(r.center + o, r.width * 0.09, fillOf(auge));
   }
 }
 

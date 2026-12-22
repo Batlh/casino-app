@@ -31,6 +31,9 @@ class ExtraGame {
 /// Spiele, die der Kindermodus außerhalb des Casino-Bereichs ausblendet.
 const trinkspiele = {'Schocken', 'Mäxchen'};
 
+/// Spiele aus dem Casino-Bereich, die im Kindermodus unter Kirmes stehen bleiben.
+const kinderErlaubt = {'Greifautomat', 'Greifautomat 3D', 'Entchen angeln', 'Flipper'};
+
 final casinoExtra = <ExtraGame>[
   ExtraGame('Karten-Krieg', 'Höchste Karte gewinnt, bei Gleichstand in den Krieg', const Color(0xFF5D1A1A), (c, s) {
     _karte(c, s, -0.2, 'K', Suit.spades, -0.12);
