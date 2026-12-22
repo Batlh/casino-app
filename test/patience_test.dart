@@ -63,7 +63,7 @@ void main() {
         var schritte = 0;
         while (!g.gewonnen && !g.fest) {
           expect(++schritte, lessThan(500));
-          var ok = false;
+          var ok = art == AbraeumArt.pyramide && g.paar(-1);
           for (var i = 0; i < g.tisch.length && !ok; i++) {
             ok = art == AbraeumArt.pyramide ? g.paar(i) : g.lege(i);
             for (var j = -1; art == AbraeumArt.pyramide && j < i && !ok; j++) {

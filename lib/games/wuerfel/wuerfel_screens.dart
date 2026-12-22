@@ -486,7 +486,7 @@ class _SchockenState extends State<SchockenScreen> with PraemienSpiel, _Runde {
   static const deckelGesamt = 13;
   List<int> _deckel = [0, 0, 0], _haelften = [0, 0, 0];
   int _stapel = deckelGesamt;
-  int _start = 0, _dran = 0, _wuerfe = 0, _limit = 3, _wurf = 0;
+  int _dran = 0, _wuerfe = 0, _limit = 3, _wurf = 0;
   List<int> _w = [0, 0, 0];
   List<bool> _fest = [false, false, false];
   final Map<int, ({List<int> w, int wuerfe, int platz})> _erg = {};
@@ -513,7 +513,6 @@ class _SchockenState extends State<SchockenScreen> with PraemienSpiel, _Runde {
   }
 
   void _rundeStart(int start) {
-    _start = start;
     _dran = start;
     _erg.clear();
     _limit = 3;
