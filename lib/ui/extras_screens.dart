@@ -113,7 +113,7 @@ class LadenScreen extends StatelessWidget {
         Widget karte(Ware w) {
           final an = gewaehlt(app.settings, w.art) == w.index, hat = besitz.contains(w.id);
           return SizedBox(
-            width: 118,
+            width: 113,
             child: Material(
               color: p.panel,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: an ? p.accent : p.panelEdge, width: an ? 3 : 1.5)),
@@ -148,7 +148,7 @@ class LadenScreen extends StatelessWidget {
           );
         }
 
-        List<Widget> regal(String art) => [Wrap(spacing: 10, runSpacing: 10, children: [for (final w in ladenWaren) if (w.art == art) karte(w)])];
+        List<Widget> regal(String art) => [Wrap(spacing: 9, runSpacing: 10, children: [for (final w in ladenWaren) if (w.art == art) karte(w)])];
         return _Seite(titel: 'Münzen-Laden', kinder: [
           Text('Hier gibt es Verzierungen für deine Spielmünzen. Einmal gekauft, gehören sie dir und lassen sich jederzeit wechseln. Echtes Geld kommt nirgends vor.', style: TextStyle(color: p.inkSoft, fontSize: 15)),
           _titel(context, 'Kartenrücken'),

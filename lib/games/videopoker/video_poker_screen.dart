@@ -7,6 +7,7 @@ import '../../core/scope.dart';
 import '../../core/sfx.dart';
 import '../../core/theme.dart';
 import '../../ui/guides.dart';
+import '../../ui/settings_sheet.dart';
 import '../../ui/widgets.dart';
 import 'video_poker_engine.dart';
 
@@ -102,7 +103,26 @@ class _VideoPokerScreenState extends State<VideoPokerScreen> {
     return GameFrame(
       guide: videoPokerGuide,
       title: 'Video Poker',
+      // Auch über das Zahnrad wählbar: Auf sehr schmalen Handys passt der Knopf nicht in die Leiste
+      settings: GameSettings(
+        'Video Poker',
+        (c) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          for (final v in vpVariants)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(v.id == _engine.variant.id ? Icons.radio_button_checked : Icons.radio_button_off),
+              title: Text(v.name),
+              subtitle: Text(v.hint),
+              enabled: _engine.phase != VpPhase.holding,
+              onTap: () {
+                Navigator.of(c).pop();
+                _waehle(v);
+              },
+            ),
+        ]),
+      ),
       actions: [
+        if (MediaQuery.sizeOf(context).width >= 390)
         PopupMenuButton<VpVariant>(
           tooltip: 'Spielart: ${_engine.variant.name}',
           enabled: _engine.phase != VpPhase.holding,
