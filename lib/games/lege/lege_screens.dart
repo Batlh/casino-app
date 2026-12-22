@@ -363,6 +363,17 @@ class _CanastaState extends State<CanastaScreen> with PraemienSpiel {
     _tippe(() => _g.wirf(c));
   }
 
+  Widget _stapel(double w, bool hell) {
+    final g = _g;
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+          PdCardView(card: null, width: w * 1.2),
+          const SizedBox(width: 12),
+          if (g.ablage.isEmpty) SizedBox(width: w * 1.2, height: w * 1.2 / cardAspect) else PdCardView(card: g.ablage.last, width: w * 1.2, highlighted: hell),
+          const SizedBox(width: 10),
+          Text('Stapel ${g.stapel.length}\nPaket ${g.ablage.length}${g.gefroren ? '\ngefroren' : ''}', style: tischText(context, 13)),
+        ]);
+  }
+
   Widget _team(int t, double w) {
     final x = _g.teams[t];
     return Column(children: [
@@ -411,17 +422,16 @@ class _CanastaState extends State<CanastaScreen> with PraemienSpiel {
       tisch: (w) => Column(children: [
         Wrap(alignment: WrapAlignment.center, children: [for (var p = 1; p < 4; p++) _gegner(p == 2 ? 'Klaus (Partner)' : _namen[p], '${g.hand[p].length}', g.dran == p && !g.vorbei)]),
         const SizedBox(height: 4),
-        _team(1, w),
-        const SizedBox(height: 6),
-        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          PdCardView(card: null, width: w * 1.2),
-          const SizedBox(width: 12),
-          if (g.ablage.isEmpty) SizedBox(width: w * 1.2, height: w * 1.2 / cardAspect) else PdCardView(card: g.ablage.last, width: w * 1.2, highlighted: paket != null),
-          const SizedBox(width: 10),
-          Text('Stapel ${g.stapel.length}\nPaket ${g.ablage.length}${g.gefroren ? '\ngefroren' : ''}', style: tischText(context, 13)),
-        ]),
-        const SizedBox(height: 6),
-        _team(0, w),
+        // Quer nebeneinander, damit Stapel und Paket sichtbar bleiben
+        if (MediaQuery.sizeOf(context).width > MediaQuery.sizeOf(context).height * 1.3)
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(child: _team(1, w)), _stapel(w, paket != null), Expanded(child: _team(0, w))])
+        else ...[
+          _team(1, w),
+          const SizedBox(height: 6),
+          _stapel(w, paket != null),
+          const SizedBox(height: 6),
+          _team(0, w),
+        ],
       ]),
       knoepfe: [
         if (g.vorbei)

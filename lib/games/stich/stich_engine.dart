@@ -408,6 +408,9 @@ class Doppelkopf extends StichSpiel {
 enum SchafArt { weiter, ruf, wenz, solo }
 
 /// Kurzes Blatt mit 32 Karten: Kreuz = Eichel, Pik = Gras, Herz = Herz, Karo = Schellen, Dame = Ober, Bube = Unter.
+/// Bayerischer Name mit dem französischen in Klammern, Herz heißt in beiden gleich.
+String farbeDoppelt(Suit s) => s == Suit.hearts ? 'Herz' : '${schafFarben[s]} (${farbName(s)})';
+
 const schafFarben = {Suit.clubs: 'Eichel', Suit.spades: 'Gras', Suit.hearts: 'Herz', Suit.diamonds: 'Schellen'};
 
 class Schafkopf extends StichSpiel {
@@ -610,7 +613,7 @@ class Watten extends StichSpiel {
 
   /// Vorhand sagt den Schlag an, der Geber die Farbe.
   @override
-  List<Ansage> ansagen(int p) => schlag == null ? [for (final e in raenge.entries) Ansage(e.value, e.key)] : [for (final s in Suit.values) Ansage('${schafFarben[s]} (${farbName(s)})', s)];
+  List<Ansage> ansagen(int p) => schlag == null ? [for (final e in raenge.entries) Ansage(e.value, e.key)] : [for (final s in Suit.values) Ansage(farbeDoppelt(s), s)];
 
   @override
   void sage(int p, Object w) {
@@ -709,7 +712,7 @@ class Watten extends StichSpiel {
   @override
   String get titel => schlag == null
       ? 'Schlag wird angesagt'
-      : 'Schlag ${raenge[schlag]}${trumpfFarbe == null ? '' : ' · Farbe ${schafFarben[trumpfFarbe]} (${farbName(trumpfFarbe!)})'} · es geht um $wert · Stiche ${stichTeam(0)} : ${stichTeam(1)}';
+      : 'Schlag ${raenge[schlag]}${trumpfFarbe == null ? '' : ' · Farbe ${farbeDoppelt(trumpfFarbe!)}'} · es geht um $wert · Stiche ${stichTeam(0)} : ${stichTeam(1)}';
 
   @override
   String schild(int p) => p == 2 ? 'Partner' : 'Gegner';
