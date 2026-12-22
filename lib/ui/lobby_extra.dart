@@ -7,6 +7,7 @@ import '../games/brett/brett_screens.dart';
 import '../games/cards/playing_card.dart';
 import '../games/extra/kit.dart' show malText;
 import '../games/geschick/geschick_screens.dart';
+import '../games/kirmes/kirmes_screens.dart';
 import '../games/lose/lose_art.dart' show paintWuerfel;
 import '../games/patience/patience_engine.dart';
 import '../games/patience/patience_screens.dart';
@@ -179,7 +180,73 @@ final wuerfelExtra = <ExtraGame>[
     }
   }, () => const SchockenScreen()),
 ];
-final kirmesExtra = <ExtraGame>[];
+final kirmesExtra = <ExtraGame>[
+  ExtraGame('Hau den Lukas', 'Im richtigen Moment zuschlagen, dreimal', const Color(0xFF8E1B4E), (c, s) {
+    final r = Rect.fromCenter(center: Offset(s.width * 0.5, s.height * 0.58), width: s.width * 0.12, height: s.height * 0.62);
+    const f = [Color(0xFFD32F2F), Color(0xFFF57C00), Color(0xFFFBC02D), Color(0xFF7CB342), Color(0xFF4FC3F7)];
+    for (var i = 0; i < 5; i++) {
+      c.drawRect(Rect.fromLTWH(r.left, r.top + i * r.height / 5, r.width, r.height / 5), Paint()..color = f[i]);
+    }
+    _kugel(c, Offset(r.center.dx, r.top - 4), s.shortestSide * 0.075, const Color(0xFFFFC107), '');
+    c.save();
+    c.translate(s.width * 0.74, s.height * 0.62);
+    c.rotate(0.6);
+    c.drawRect(Rect.fromCenter(center: Offset.zero, width: s.width * 0.03, height: s.height * 0.42), Paint()..color = const Color(0xFFBCAAA4));
+    c.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(0, -s.height * 0.2), width: s.width * 0.16, height: s.height * 0.14), const Radius.circular(6)), Paint()..color = const Color(0xFFD84315));
+    c.restore();
+  }, () => const LukasScreen()),
+  ExtraGame('Dosenwerfen', 'Drei Bälle, eine Pyramide, unten zielen', const Color(0xFF4A2A6B), (c, s) {
+    final w = s.shortestSide * 0.17, h = w * 1.25;
+    const f = [Color(0xFFE53935), Color(0xFF1E88E5), Color(0xFFFDD835), Color(0xFF43A047)];
+    for (var r = 0; r < 3; r++) {
+      for (var i = 0; i < 3 - r; i++) {
+        final q = Rect.fromLTWH(s.width / 2 + (i - (3 - r) / 2) * w, s.height * 0.82 - (r + 1) * h, w, h).deflate(1.5);
+        c.drawRRect(RRect.fromRectAndRadius(q, const Radius.circular(4)), Paint()..color = const Color(0xFFCFD8DC));
+        c.drawRect(Rect.fromLTWH(q.left, q.top + q.height * 0.28, q.width, q.height * 0.44), Paint()..color = f[(r + i) % 4]);
+      }
+    }
+    _kugel(c, Offset(s.width * 0.2, s.height * 0.6), s.shortestSide * 0.08, const Color(0xFFFF7043), '');
+  }, () => const DosenScreen()),
+  ExtraGame('Schießbude', 'Enten, Sterne und eine Gans, die man besser verschont', const Color(0xFF1B3A5C), (c, s) {
+    for (final (i, x) in [0.24, 0.5, 0.76].indexed) {
+      final o = Offset(s.width * x, s.height * (i == 1 ? 0.5 : 0.58)), u = s.shortestSide * 0.12;
+      final p = Paint()..color = i == 1 ? const Color(0xFFFFC107) : const Color(0xFF8BC34A);
+      c.drawOval(Rect.fromCenter(center: o, width: u * 2, height: u * 1.2), p);
+      c.drawCircle(o + Offset(u * 0.7, -u * 0.7), u * 0.52, p);
+      c.drawRect(Rect.fromLTWH(o.dx + u * 1.1, o.dy - u * 0.8, u * 0.5, u * 0.24), Paint()..color = const Color(0xFFF57C00));
+      c.drawCircle(o + Offset(u * 0.85, -u * 0.82), u * 0.1, Paint()..color = Colors.black);
+    }
+    c.drawRect(Rect.fromLTWH(0, s.height * 0.7, s.width, s.height * 0.3), Paint()..color = const Color(0xFF29B6F6));
+  }, () => const SchiessbudeScreen()),
+  ExtraGame('Kugelrollen', 'Die Bahn hinauf, in den Ecken warten 100 Punkte', const Color(0xFF1F4E8C), (c, s) {
+    for (final (y, r, t) in [(0.72, 0.13, '20'), (0.5, 0.11, '30'), (0.31, 0.09, '50')]) {
+      c.drawCircle(Offset(s.width / 2, s.height * y), s.shortestSide * (r + 0.02), Paint()..color = const Color(0xFFFFC95C));
+      c.drawCircle(Offset(s.width / 2, s.height * y), s.shortestSide * r, Paint()..color = const Color(0xFF14102E));
+      malText(c, Offset(s.width / 2, s.height * y), t, s.shortestSide * r, Colors.white);
+    }
+    _kugel(c, Offset(s.width * 0.28, s.height * 0.8), s.shortestSide * 0.08, const Color(0xFFBF6B30), '');
+  }, () => const KugelrollenScreen()),
+  ExtraGame('Kamelrennen', 'Kugeln rollen, damit dein Kamel läuft', const Color(0xFF9A6A2A), (c, s) {
+    for (var i = 0; i < 3; i++) {
+      c.drawRect(Rect.fromLTWH(0, s.height * (0.3 + i * 0.2), s.width, s.height * 0.19), Paint()..color = i.isEven ? const Color(0xFFE3B778) : const Color(0xFFD6A565));
+      final o = Offset(s.width * [0.35, 0.62, 0.48][i], s.height * (0.4 + i * 0.2)), u = s.shortestSide * 0.2;
+      final p = Paint()..color = const Color(0xFF9C6B3A);
+      c.drawOval(Rect.fromCenter(center: o, width: u, height: u * 0.4), p);
+      c.drawCircle(o + Offset(-u * 0.2, -u * 0.2), u * 0.17, p);
+      c.drawCircle(o + Offset(u * 0.15, -u * 0.2), u * 0.17, p);
+      c.drawCircle(o + Offset(u * 0.62, -u * 0.32), u * 0.13, p);
+      c.drawRect(Rect.fromCenter(center: o, width: u * 0.34, height: u * 0.34), Paint()..color = const [Color(0xFFFFC95C), Color(0xFFE53935), Color(0xFF1E88E5)][i]);
+    }
+  }, () => const KamelScreen()),
+  ExtraGame('Turmstapel', 'Reihe auf Reihe, oben wartet der Hauptpreis', const Color(0xFF2A1A66), (c, s) {
+    final u = s.shortestSide * 0.11;
+    for (final (r, (x, b)) in [(0, 3), (0, 3), (1, 2), (1, 2), (2, 1), (2, 1)].indexed) {
+      for (var k = 0; k < b; k++) {
+        c.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(s.width / 2 + (x + k - 1.5) * u, s.height * 0.88 - (r + 1) * u, u, u).deflate(1.5), const Radius.circular(3)), Paint()..color = HSVColor.fromAHSV(1, r * 45.0, 0.75, 0.95).toColor());
+      }
+    }
+  }, () => const TurmScreen()),
+];
 final raetselExtra = <ExtraGame>[
   ExtraGame('Sudoku', 'Drei Stufen, Notizen, immer genau eine Lösung', const Color(0xFF1F5C7A), (c, s) {
     const v = '5·7·2·9·4';

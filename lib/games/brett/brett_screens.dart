@@ -28,7 +28,7 @@ class _KalahaState extends State<KalahaScreen> with PraemienSpiel {
   bool _busy = false, _aus = false;
 
   bool _mensch(int s) => !_setup.vsComputer || (s == 0) == _setup.humanFirst;
-  String _name(int s) => !_setup.vsComputer ? (s == 0 ? 'Unten' : 'Oben') : (_mensch(s) ? 'Du' : 'Computer');
+  String _name(int s) => !_setup.vsComputer ? 'Spieler ${s + 1}' : (_mensch(s) ? 'Du' : 'Computer');
 
   @override
   void dispose() {
@@ -37,7 +37,7 @@ class _KalahaState extends State<KalahaScreen> with PraemienSpiel {
   }
 
   Future<void> _neu() async {
-    final s = await showBoardSetup(context, levels: _stufen, rewards: _lohn, firstSide: 'Unten', secondSide: 'Oben');
+    final s = await showBoardSetup(context, levels: _stufen, rewards: _lohn, firstSide: 'Spieler 1', secondSide: 'Spieler 2');
     if (s == null || !mounted) return;
     _token++;
     setState(() {
@@ -102,12 +102,12 @@ class _KalahaState extends State<KalahaScreen> with PraemienSpiel {
         title: 'Kalaha',
         background: _holz,
         guide: const GameGuide('Kalaha', [
-          GuideSection('Ziel', 'Sammle mehr Steine in deinem Kalaha, der großen Mulde rechts von dir. Dir gehören die sechs Mulden auf deiner Seite.'),
+          GuideSection('Ziel', 'Sammle mehr Steine in deinem Kalaha, der großen Mulde am Ende deiner Reihe. Dir gehören die sechs Mulden mit goldenem Rand.'),
           GuideSection('Ziehen', 'Nimm alle Steine aus einer eigenen Mulde und verteile sie einzeln gegen den Uhrzeigersinn, auch in dein Kalaha, aber nicht in das des Gegners. Landet der letzte Stein in deinem Kalaha, bist du nochmal dran.'),
           GuideSection('Schlagen', 'Landet der letzte Stein in einer leeren eigenen Mulde und liegen gegenüber Steine, kommen alle davon in dein Kalaha.'),
           GuideSection('Ende', 'Ist eine Seite leer, bekommt jeder die Steine, die noch bei ihm liegen. Ein Sieg gegen den Computer bringt 50, 100 oder 200 Münzen.'),
         ]),
-        message: msg.isEmpty ? 'Du bist unten und fängst an' : msg,
+        message: msg.isEmpty ? 'Tippe eine Mulde mit goldenem Rand an' : msg,
         big: big,
         info: _hand > 0 ? 'Noch $_hand in der Hand' : '',
         field: (context, platz) {
