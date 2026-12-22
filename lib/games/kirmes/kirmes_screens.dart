@@ -821,7 +821,7 @@ class _KamelState extends State<KamelScreen> with PraemienSpiel, Spieltakt {
       c.drawRect(Rect.fromLTWH(x1, i * bh, 3, bh), Paint()..color = Colors.white);
       final x = x0 + (x1 - x0) * math.min(1, _pos[i] / _ziel);
       final hopp = _pos[i] < _soll[i] ? math.sin(_pos[i] * math.pi * 2).abs() * u * 0.12 : 0.0;
-      _kamel(c, Offset(x, (i + 0.92) * bh - hopp), u, _farben[i]);
+      KamelBild.kamel(c, Offset(x, (i + 0.92) * bh - hopp), u, _farben[i]);
     }
     // Kugelbahn
     final y = bahn + (z.height - bahn) * 0.5, w = math.min(z.width - 16, 560.0), l = (z.width - w) / 2, lw = w / _loecher.length;
@@ -842,8 +842,11 @@ class _KamelState extends State<KamelScreen> with PraemienSpiel, Spieltakt {
           ..close(),
         Paint()..color = const Color(0xFFFFEB3B));
   }
+}
 
-  static void _kamel(Canvas c, Offset fuss, double u, Color f) {
+/// Gemaltes Kamel, auch fürs Lobbybild.
+abstract final class KamelBild {
+  static void kamel(Canvas c, Offset fuss, double u, Color f) {
     final p = Paint()..color = const Color(0xFF9C6B3A);
     final b = fuss - Offset(0, u * 0.45);
     for (final x in [-0.28, -0.14, 0.14, 0.28]) {

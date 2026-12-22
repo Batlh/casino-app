@@ -12,6 +12,7 @@ import '../games/lose/lose_art.dart' show paintWuerfel;
 import '../games/patience/patience_engine.dart';
 import '../games/patience/patience_screens.dart';
 import '../games/raetsel/raetsel_screens.dart';
+import '../games/stich/stich_screen.dart';
 import '../games/tisch/tisch_screens.dart';
 import '../games/wuerfel/wuerfel_screens.dart';
 import 'widgets.dart';
@@ -91,6 +92,21 @@ final casinoExtra = <ExtraGame>[
 ];
 
 final kartenExtra = <ExtraGame>[
+  ExtraGame('Doppelkopf', 'Re oder Kontra? Mit Hochzeit, Solo, Fuchs und Karlchen', const Color(0xFF7A2A2A), (c, s) {
+    _karte(c, s, -0.17, 'Q', Suit.clubs, -0.12);
+    _karte(c, s, 0.0, 'Q', Suit.clubs, 0.0, y: 0.5);
+    _karte(c, s, 0.17, '10', Suit.hearts, 0.12);
+  }, () => StichScreen(doppelkopf)),
+  ExtraGame('Schafkopf', 'Rufspiel, Wenz und Solo wie im Wirtshaus', const Color(0xFF1F4E7A), (c, s) {
+    for (var i = 0; i < 4; i++) {
+      _karte(c, s, (i - 1.5) * 0.15, const ['Q', 'Q', 'J', 'A'][i], const [Suit.clubs, Suit.spades, Suit.clubs, Suit.spades][i], (i - 1.5) * 0.12, w: 0.2);
+    }
+  }, () => StichScreen(schafkopf)),
+  ExtraGame('Watten', 'Zwei gegen zwei: Schlag, Farbe und die drei Kritischen', const Color(0xFF3E5C2A), (c, s) {
+    _karte(c, s, -0.18, 'K', Suit.hearts, -0.14);
+    _karte(c, s, 0.0, '7', Suit.diamonds, 0.0, y: 0.5);
+    _karte(c, s, 0.18, '7', Suit.clubs, 0.14);
+  }, () => StichScreen(watten)),
   ExtraGame('FreeCell', 'Alle Karten offen, vier freie Zellen, fast immer lösbar', const Color(0xFF14506E), (c, s) {
     for (var i = 0; i < 4; i++) {
       _karte(c, s, (i - 1.5) * 0.17, ['A', '2', 'K', 'Q'][i], Suit.values[i], 0, y: 0.5 + i * 0.05, w: 0.16);
@@ -227,15 +243,10 @@ final kirmesExtra = <ExtraGame>[
     _kugel(c, Offset(s.width * 0.28, s.height * 0.8), s.shortestSide * 0.08, const Color(0xFFBF6B30), '');
   }, () => const KugelrollenScreen()),
   ExtraGame('Kamelrennen', 'Kugeln rollen, damit dein Kamel läuft', const Color(0xFF9A6A2A), (c, s) {
+    const f = [Color(0xFFFFC95C), Color(0xFFE53935), Color(0xFF1E88E5)];
     for (var i = 0; i < 3; i++) {
-      c.drawRect(Rect.fromLTWH(0, s.height * (0.3 + i * 0.2), s.width, s.height * 0.19), Paint()..color = i.isEven ? const Color(0xFFE3B778) : const Color(0xFFD6A565));
-      final o = Offset(s.width * [0.35, 0.62, 0.48][i], s.height * (0.4 + i * 0.2)), u = s.shortestSide * 0.2;
-      final p = Paint()..color = const Color(0xFF9C6B3A);
-      c.drawOval(Rect.fromCenter(center: o, width: u, height: u * 0.4), p);
-      c.drawCircle(o + Offset(-u * 0.2, -u * 0.2), u * 0.17, p);
-      c.drawCircle(o + Offset(u * 0.15, -u * 0.2), u * 0.17, p);
-      c.drawCircle(o + Offset(u * 0.62, -u * 0.32), u * 0.13, p);
-      c.drawRect(Rect.fromCenter(center: o, width: u * 0.34, height: u * 0.34), Paint()..color = const [Color(0xFFFFC95C), Color(0xFFE53935), Color(0xFF1E88E5)][i]);
+      c.drawRect(Rect.fromLTWH(0, s.height * (0.3 + i * 0.22), s.width, s.height * 0.21), Paint()..color = i.isEven ? const Color(0xFFE3B778) : const Color(0xFFD6A565));
+      KamelBild.kamel(c, Offset(s.width * const [0.35, 0.62, 0.48][i], s.height * (0.5 + i * 0.22)), s.shortestSide * 0.24, f[i]);
     }
   }, () => const KamelScreen()),
   ExtraGame('Turmstapel', 'Reihe auf Reihe, oben wartet der Hauptpreis', const Color(0xFF2A1A66), (c, s) {
