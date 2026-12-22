@@ -1,9 +1,12 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
+import 'package:flutter/services.dart';
 
 import '../../core/scope.dart';
 import '../../core/sfx.dart';
+import '../../core/theme.dart';
 import '../../core/wallet.dart';
 import '../../ui/guide.dart';
 import '../../ui/widgets.dart';
@@ -139,3 +142,176 @@ class ArtPaint extends CustomPainter {
 
 /// Zielgröße, die ins Rechteck passt: Breite [w], höchstens [h] hoch bei Seitenverhältnis [aspect] (Breite/Höhe).
 Size passend(double w, double h, double aspect) => w / aspect <= h ? Size(w, w / aspect) : Size(h * aspect, h);
+
+/// Text mittig um [c] malen, in der App-Schrift. [breite]: wird bei Bedarf kleiner.
+void malText(Canvas canvas, Offset c, String text, double size, Color color, {double? breite, bool zier = false, double winkel = 0}) {
+  TextPainter make(double fs) => TextPainter(
+        text: TextSpan(text: text, style: TextStyle(fontFamily: zier ? displayFont : bodyFont, fontSize: fs, color: color, fontWeight: zier ? FontWeight.w400 : FontWeight.w700)),
+        textDirection: TextDirection.ltr,
+      )..layout();
+  var tp = make(size);
+  if (breite != null && tp.width > breite) tp = make(size * breite / tp.width);
+  canvas.save();
+  canvas.translate(c.dx, c.dy);
+  if (winkel != 0) canvas.rotate(winkel);
+  tp.paint(canvas, Offset(-tp.width / 2, -tp.height / 2));
+  canvas.restore();
+}
+
+/// Seite ohne Scrollen für Spiele mit Wischen, Ziehen oder Tasten: Das Feld bekommt allen freien Platz.
+/// Auf breiten, niedrigen Bildschirmen steht die Bedienung rechts daneben.
+class SpielSeite extends StatefulWidget {
+  const SpielSeite({
+    super.key,
+    required this.title,
+    required this.guide,
+    required this.field,
+    this.controls = const [],
+    this.panel,
+    this.info = '',
+    this.message = '',
+    this.big = false,
+    this.background,
+    this.actions = const [],
+    this.onKey,
+    this.network,
+  });
+
+  final String title;
+  final GameGuide guide;
+
+  /// Spielfeld für den größten verfügbaren Platz.
+  final Widget Function(BuildContext context, Size platz) field;
+  final List<Widget> controls;
+
+  /// Zusätzliche Bedienung zwischen Feld und Knöpfen, z. B. ein Tastenfeld.
+  final Widget? panel;
+  final String info;
+  final String message;
+  final bool big;
+  final Decoration? background;
+  final List<Widget> actions;
+  final VoidCallback? network;
+
+  /// Tastendruck; true, wenn er verarbeitet wurde.
+  final bool Function(KeyEvent e)? onKey;
+
+  @override
+  State<SpielSeite> createState() => _SpielSeiteState();
+}
+
+class _SpielSeiteState extends State<SpielSeite> {
+  @override
+  Widget build(BuildContext context) {
+    final w = widget;
+    Widget field() => LayoutBuilder(builder: (c, b) => Center(child: w.field(c, Size(math.max(40, b.maxWidth - 12), math.max(40, b.maxHeight - 8)))));
+    final info = w.info.isEmpty
+        ? const SizedBox(height: 4)
+        : Padding(
+            padding: const EdgeInsets.fromLTRB(10, 6, 10, 2),
+            child: FittedBox(fit: BoxFit.scaleDown, child: Text(w.info, textAlign: TextAlign.center, style: tischText(context, 16))),
+          );
+    final knoepfe = Wrap(spacing: 8, runSpacing: 8, alignment: WrapAlignment.center, crossAxisAlignment: WrapCrossAlignment.center, children: w.controls);
+    return Focus(
+      autofocus: true,
+      onKeyEvent: (_, e) => (w.onKey?.call(e) ?? false) ? KeyEventResult.handled : KeyEventResult.ignored,
+      child: GameFrame(
+        title: w.title,
+        guide: w.guide,
+        background: w.background,
+        actions: w.actions,
+        network: w.network,
+        child: LayoutBuilder(builder: (context, box) {
+          if (box.maxWidth > box.maxHeight * 1.25) {
+            final seite = math.min(330.0, box.maxWidth * 0.42);
+            return Row(children: [
+              Expanded(child: field()),
+              SizedBox(
+                width: seite,
+                child: Center(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(8),
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [
+                      info,
+                      ResultBanner(text: w.message, highlight: w.big, maxLines: 3),
+                      const SizedBox(height: 6),
+                      if (w.panel != null) ...[w.panel!, const SizedBox(height: 8)],
+                      knoepfe,
+                    ]),
+                  ),
+                ),
+              ),
+            ]);
+          }
+          return Column(children: [
+            info,
+            Expanded(child: field()),
+            ResultBanner(text: w.message, highlight: w.big, maxLines: 2),
+            if (w.panel != null) Padding(padding: const EdgeInsets.fromLTRB(6, 2, 6, 6), child: w.panel),
+            Padding(padding: const EdgeInsets.fromLTRB(6, 2, 6, 10), child: knoepfe),
+          ]);
+        }),
+      ),
+    );
+  }
+}
+
+/// Bestwerte und Prämien für Spiele ohne Einsatz.
+mixin PraemienSpiel<T extends StatefulWidget> on State<T> {
+  AppScope get app => AppScope.of(context);
+  String msg = '';
+  bool big = false;
+
+  int bestwert(String id) => (app.settings.loadGame('best.$id')?['wert'] as num?)?.toInt() ?? 0;
+
+  /// Merkt sich [wert], wenn er besser ist. true bei neuem Bestwert.
+  bool merkeBest(String id, int wert, {bool kleinerIstBesser = false}) {
+    final alt = bestwert(id);
+    if (alt != 0 && (kleinerIstBesser ? wert >= alt : wert <= alt)) return false;
+    app.settings.saveGame('best.$id', {'wert': wert});
+    return true;
+  }
+
+  void praemie(int coins, String text) {
+    if (coins > 0) app.wallet.credit(coins);
+    app.sfx.play(coins > 0 ? Sound.win : Sound.lose);
+    setState(() {
+      big = coins > 0;
+      msg = coins > 0 ? '$text +${formatCoins(coins)} Münzen' : text;
+    });
+  }
+}
+
+/// Bildtakt für Geschicklichkeitsspiele: läuft nur, solange [laeuft] wahr ist, und meldet die Zeit seit dem letzten Bild.
+mixin Spieltakt<T extends StatefulWidget> on State<T> {
+  Ticker? _takt;
+  Duration _vorher = Duration.zero;
+  bool _an = false;
+
+  bool get laeuft => _an;
+
+  /// Ein Schritt mit [dt] Sekunden (höchstens 1/30, damit nichts durch Wände springt).
+  void schritt(double dt);
+
+  void takt(bool an) {
+    _takt ??= Ticker((t) {
+      final dt = math.min(1 / 30, (t - _vorher).inMicroseconds / 1e6);
+      _vorher = t;
+      if (dt > 0 && _an && mounted) setState(() => schritt(dt));
+      if (!_an) _takt?.stop();
+    });
+    _an = an;
+    if (an && !_takt!.isActive) {
+      _vorher = Duration.zero;
+      _takt!.start();
+    } else if (!an && _takt!.isActive) {
+      _takt!.stop();
+    }
+  }
+
+  @override
+  void dispose() {
+    _takt?.dispose();
+    super.dispose();
+  }
+}

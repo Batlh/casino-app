@@ -4,6 +4,9 @@ import 'package:flutter/material.dart';
 
 import '../core/theme.dart';
 import '../games/cards/playing_card.dart';
+import '../games/extra/kit.dart' show malText;
+import '../games/geschick/geschick_screens.dart';
+import '../games/raetsel/raetsel_screens.dart';
 import '../games/tisch/tisch_screens.dart';
 import 'widgets.dart';
 
@@ -85,7 +88,75 @@ final kartenExtra = <ExtraGame>[];
 final brettExtra = <ExtraGame>[];
 final wuerfelExtra = <ExtraGame>[];
 final kirmesExtra = <ExtraGame>[];
-final raetselExtra = <ExtraGame>[];
+final raetselExtra = <ExtraGame>[
+  ExtraGame('Sudoku', 'Drei Stufen, Notizen, immer genau eine Lösung', const Color(0xFF1F5C7A), (c, s) {
+    const v = '5·7·2·9·4';
+    _gitter(c, s, 3, 3, (i) => const Color(0xFFFFF8E7), (i) => v[i] == '·' ? '' : v[i], 0.24);
+  }, () => const SudokuScreen()),
+  ExtraGame('Minensucher', 'Zahlen lesen, Fahnen setzen, nicht danebentippen', const Color(0xFF455A64), (c, s) {
+    const t = '1·221·112';
+    _gitter(c, s, 3, 3, (i) => i == 1 || i == 5 ? const Color(0xFF7FB2CC) : const Color(0xFFEFE3C6), (i) => t[i] == '·' ? '' : t[i], 0.24);
+    _fahne(c, Offset(s.width / 2, s.height * 0.31), s.shortestSide * 0.09);
+  }, () => const MinenScreen()),
+  ExtraGame('2048', 'Gleiche Steine zusammenschieben, immer größer', const Color(0xFF8A5A1F), (c, s) {
+    const v = [2, 8, 64, 1024];
+    const f = [Color(0xFFEFE3C6), Color(0xFFF2A33A), Color(0xFFC62828), Color(0xFF2E7D32)];
+    _gitter(c, s, 2, 2, (i) => f[i], (i) => '${v[i]}', 0.34);
+  }, () => const Schieber2048Screen()),
+  ExtraGame('Schiebepuzzle', 'Steine sortieren oder ein Bild zusammensetzen', const Color(0xFF6B3A1F), (c, s) {
+    _gitter(c, s, 3, 3, (i) => i == 5 ? const Color(0xFF3A2116) : const Color(0xFFE0A850), (i) => i == 5 ? '' : '${[1, 2, 3, 4, 5, 0, 7, 8, 6][i]}', 0.24);
+  }, () => const SchiebeScreen()),
+  ExtraGame('Farbcode', 'Vier versteckte Farben, zehn Versuche', const Color(0xFF4A2A6B), (c, s) {
+    const f = [Color(0xFFE53935), Color(0xFFFDD835), Color(0xFF1E88E5), Color(0xFF43A047)];
+    for (var r = 0; r < 2; r++) {
+      for (var i = 0; i < 4; i++) {
+        _kugel(c, Offset(s.width * (0.24 + i * 0.15), s.height * (0.42 + r * 0.28)), s.shortestSide * 0.1, f[(i + r * 3) % 4], '');
+      }
+    }
+    for (var k = 0; k < 4; k++) {
+      c.drawCircle(Offset(s.width * 0.84 + (k % 2) * 14, s.height * 0.39 + (k ~/ 2) * 14), 5, Paint()..color = k < 2 ? Colors.black : Colors.white);
+    }
+  }, () => const FarbcodeScreen()),
+  ExtraGame('Wortfünfer', 'Fünf Buchstaben, sechs Versuche', const Color(0xFF1B5E4A), (c, s) {
+    const f = [Color(0xFF66BB6A), Color(0xFF78909C), Color(0xFFFFCA28), Color(0xFF78909C), Color(0xFF66BB6A)];
+    _gitter(c, s, 5, 1, (i) => f[i], (i) => 'WORTE'[i], 0.27);
+  }, () => const WortfuenferScreen()),
+  ExtraGame('Buchstabenraten', 'Rette die Katze, bevor alle Ballons platzen', const Color(0xFF1E7FB0), (c, s) {
+    const f = [Color(0xFFE53935), Color(0xFFFDD835), Color(0xFF8E24AA)];
+    for (var i = 0; i < 3; i++) {
+      final o = Offset(s.width * (0.36 + i * 0.14), s.height * (i == 1 ? 0.3 : 0.38));
+      c.drawLine(o, Offset(s.width / 2, s.height * 0.72), Paint()..color = Colors.white70);
+      c.drawOval(Rect.fromCenter(center: o, width: s.shortestSide * 0.2, height: s.shortestSide * 0.25), Paint()..color = f[i]);
+    }
+    malText(c, Offset(s.width / 2, s.height * 0.84), 'K _ T Z E', s.shortestSide * 0.17, Colors.white);
+  }, () => const BuchstabenScreen()),
+  ExtraGame('Schlange', 'Äpfel fressen, wachsen, nicht in den Schwanz beißen', const Color(0xFF2E6B34), (c, s) {
+    final u = s.shortestSide * 0.12;
+    for (var i = 0; i < 9; i++) {
+      c.drawCircle(Offset(s.width * 0.26 + i * u * 0.75, s.height * 0.56 + 18 * math.sin(i * 0.9)), u * (i == 8 ? 0.62 : 0.5), Paint()..color = i == 8 ? const Color(0xFF283593) : const Color(0xFF5C6BC0));
+    }
+    _kugel(c, Offset(s.width * 0.8, s.height * 0.42), u * 0.55, const Color(0xFFD32F2F), '');
+  }, () => const SchlangeScreen()),
+  ExtraGame('Steinbrecher', 'Ball, Schläger, Mauer: alles muss weg', const Color(0xFF2A1A66), (c, s) {
+    const f = [Color(0xFFE53935), Color(0xFFFDD835), Color(0xFF43A047)];
+    final w = s.width * 0.13;
+    for (var i = 0; i < 18; i++) {
+      if (i == 14 || i == 15) continue;
+      c.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(s.width * 0.11 + i % 6 * w, s.height * 0.26 + i ~/ 6 * s.height * 0.1, w, s.height * 0.1).deflate(2), const Radius.circular(3)), Paint()..color = f[i ~/ 6]);
+    }
+    c.drawCircle(Offset(s.width * 0.44, s.height * 0.66), s.shortestSide * 0.04, Paint()..color = Colors.white);
+    c.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(s.width * 0.5, s.height * 0.86), width: s.width * 0.26, height: s.height * 0.05), const Radius.circular(6)), Paint()..color = const Color(0xFFFFC95C));
+  }, () => const SteinbrecherScreen()),
+  ExtraGame('Schlägerduell', 'Der Klassiker für zwei an einem Gerät oder gegen den Computer', const Color(0xFF0E3A52), (c, s) {
+    for (final (x, y, f) in [(0.38, 0.26, const Color(0xFFFF7043)), (0.6, 0.86, const Color(0xFFFFC95C))]) {
+      c.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(s.width * x, s.height * y), width: s.width * 0.24, height: s.height * 0.05), const Radius.circular(6)), Paint()..color = f);
+    }
+    for (var i = 0; i < 12; i++) {
+      c.drawRect(Rect.fromLTWH(s.width * (0.1 + i * 0.07), s.height * 0.555, s.width * 0.035, 2), Paint()..color = Colors.white54);
+    }
+    c.drawCircle(Offset(s.width * 0.5, s.height * 0.46), s.shortestSide * 0.045, Paint()..color = Colors.white);
+  }, () => const SchlaegerScreen()),
+];
 
 // ---------------------------------------------------------------- Bildteile
 
@@ -129,4 +200,28 @@ void _kugel(Canvas canvas, Offset c, double r, Color color, String text) {
   if (text.isEmpty) return;
   final tp = TextPainter(text: TextSpan(text: text, style: TextStyle(fontFamily: bodyFont, fontWeight: FontWeight.w800, fontSize: r, color: const Color(0xFF241410))), textDirection: TextDirection.ltr)..layout();
   tp.paint(canvas, c - Offset(tp.width / 2, tp.height / 2));
+}
+
+/// Mittiges Gitter aus beschrifteten Feldern, [u] Feldgröße als Anteil der kurzen Seite.
+void _gitter(Canvas canvas, Size s, int spalten, int zeilen, Color Function(int i) farbe, String Function(int i) text, double u) {
+  final z = math.min(s.shortestSide * u, s.width * 0.9 / spalten);
+  final o = Offset(s.width / 2 - spalten * z / 2, s.height * 0.55 - zeilen * z / 2);
+  for (var i = 0; i < spalten * zeilen; i++) {
+    final r = Rect.fromLTWH(o.dx + i % spalten * z, o.dy + i ~/ spalten * z, z, z).deflate(z * 0.04);
+    canvas.drawRRect(RRect.fromRectAndRadius(r, Radius.circular(z * 0.1)), Paint()..color = farbe(i));
+    malText(canvas, r.center, text(i), z * 0.62, farbe(i).computeLuminance() > 0.4 ? const Color(0xFF241410) : Colors.white, breite: z * 0.82);
+  }
+}
+
+void _fahne(Canvas canvas, Offset c, double r) {
+  canvas.drawLine(c + Offset(-r * 0.3, r), c + Offset(-r * 0.3, -r), Paint()
+    ..color = const Color(0xFF241410)
+    ..strokeWidth = r * 0.2);
+  canvas.drawPath(
+      Path()
+        ..moveTo(c.dx - r * 0.3, c.dy - r)
+        ..lineTo(c.dx + r, c.dy - r * 0.45)
+        ..lineTo(c.dx - r * 0.3, c.dy + r * 0.1)
+        ..close(),
+      Paint()..color = const Color(0xFFD32F2F));
 }

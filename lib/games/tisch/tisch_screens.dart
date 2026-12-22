@@ -557,7 +557,7 @@ class _LottoState extends State<LottoScreen> with BankSpiel, SingleTickerProvide
           GuideSection('Gewinnklassen', [for (final k in lottoKlassen) '${k.name}: ${formatCoins(k.faktor)}-fach (1 zu ${formatCoins((1 / lottoChance(k)).round())})'].join(', ')),
           const GuideSection('Quote', 'Die Chancen sind die echten von 6 aus 49. Weil hier feste Faktoren gelten, kommen im Schnitt rund 70 % der Einsätze zurück, der größte Teil davon in sehr seltenen Treffern.'),
         ]),
-        message: msg.isEmpty ? 'Noch ${6 - _tipp.length} Zahlen ankreuzen' : msg,
+        message: msg.isNotEmpty ? msg : _tipp.length == 6 ? 'Bereit für die Ziehung' : 'Noch ${6 - _tipp.length} ${_tipp.length == 5 ? 'Zahl' : 'Zahlen'} ankreuzen',
         big: big,
         background: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF7A1F12), Color(0xFF3A0D08)])),
         table: (context, box) {
@@ -774,11 +774,7 @@ class _PlinkoState extends State<PlinkoScreen> with BankSpiel, SingleTickerProvi
       final heiss = (f - n / 2).abs() / (n / 2);
       canvas.drawRRect(RRect.fromRectAndRadius(r, const Radius.circular(4)),
           Paint()..color = f == _letztes ? const Color(0xFFFFFFFF) : Color.lerp(const Color(0xFF7E57C2), const Color(0xFFFF7043), heiss)!);
-      final tp = TextPainter(
-        text: TextSpan(text: m == m.roundToDouble() ? '${m.round()}' : m.toStringAsFixed(1).replaceAll('.', ','), style: TextStyle(color: f == _letztes ? Colors.black : Colors.white, fontSize: math.min(dx * 0.44, 16), fontWeight: FontWeight.w800)),
-        textDirection: TextDirection.ltr,
-      )..layout();
-      tp.paint(canvas, r.center - Offset(tp.width / 2, tp.height / 2));
+malText(canvas, r.center, m == m.roundToDouble() ? '${m.round()}' : m.toStringAsFixed(1).replaceAll('.', ','), math.min(dx * 0.5, 16), f == _letztes ? Colors.black : Colors.white, breite: dx * 0.86);
     }
     for (final k in _kugeln) {
       final i = math.min(k.t.floor(), n);
