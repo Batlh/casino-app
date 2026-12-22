@@ -357,7 +357,11 @@ class _GameFrameState extends State<GameFrame> {
                       icon: Icon(Icons.settings, color: p.ink),
                       onPressed: () => showSettingsSheet(context, game: widget.settings, network: widget.network),
                     ),
-                    const BalanceBadge(),
+                    // Große Beträge und die Gewinnanzeige werden kleiner, statt über den Rand zu laufen
+                    ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: math.max(96, MediaQuery.sizeOf(context).width * 0.31)),
+                      child: const FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight, child: BalanceBadge()),
+                    ),
                   ],
                 ),
               ),

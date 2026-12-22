@@ -25,7 +25,7 @@ class _Seite extends StatelessWidget {
     final p = Palette.of(context);
     return Scaffold(
       backgroundColor: p.bg,
-      appBar: AppBar(backgroundColor: p.bg, foregroundColor: p.ink, title: FittedBox(child: Text(titel)), actions: const [Padding(padding: EdgeInsets.only(right: 10), child: Center(child: BalanceBadge()))]),
+      appBar: AppBar(backgroundColor: p.bg, foregroundColor: p.ink, title: FittedBox(child: Text(titel)), actions: const [Padding(padding: EdgeInsets.only(right: 10), child: Center(child: SizedBox(width: 130, child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight, child: BalanceBadge()))))]),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 820), child: ListView(padding: const EdgeInsets.all(16), children: kinder)),
