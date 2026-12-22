@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import '../cards/playing_card.dart';
+import '../extra/netz.dart';
 
 /// Eine wählbare Ansage: Beschriftung und Wert.
 class Ansage {
@@ -12,7 +13,7 @@ class Ansage {
 enum StichPhase { ansage, spiel, ende }
 
 /// Grundgerüst für Stichspiele zu viert. Platz 0 ist der Mensch, gespielt wird im Uhrzeigersinn.
-abstract class StichSpiel {
+abstract class StichSpiel with Protokoll implements NetzSpiel {
   StichSpiel(this.rng, this.geber);
 
   final Random rng;
@@ -63,12 +64,70 @@ abstract class StichSpiel {
   /// Muss Farbe bedient werden?
   bool get bedienen => true;
 
+  // ---- Netz: Züge als Protokoll
+
+  /// Plätze, die gerade etwas tun dürfen oder müssen (beim Erhöhen auch außerhalb der Reihe).
+  @override
+  int get amZug => dran;
+  @override
+  bool get vorbei => phase == StichPhase.ende;
+
+  bool sageNr(int p, int i) => tu(['s', p, i], () {
+        final l = ansagen(p);
+        if (phase != StichPhase.ansage || p != dran || i < 0 || i >= l.length) return false;
+        sage(p, l[i].wert);
+        return true;
+      });
+
+  bool rufeNr(int p, int i) => tu(['r', p, i], () {
+        final l = zurufe(p);
+        if (phase != StichPhase.spiel || i < 0 || i >= l.length) return false;
+        rufe(p, l[i].wert);
+        return true;
+      });
+
+  bool legeKarte(int p, PlayingCard c) => tu(['k', p, c.rank, c.suit.index], () {
+        if (phase != StichPhase.spiel || p != dran || !erlaubt(p).contains(c)) return false;
+        spiele(c);
+        return true;
+      });
+
+  @override
+  bool tue(List<dynamic> a) {
+    int z(int i) => (a[i] as num).toInt();
+    return switch (a[0]) {
+      's' => sageNr(z(1), z(2)),
+      'r' => rufeNr(z(1), z(2)),
+      'k' => legeKarte(z(1), PlayingCard(z(2), Suit.values[z(3)])),
+      _ => false,
+    };
+  }
+
+  @override
+  bool darfZug(int p, List<dynamic> a) => a.length > 1 && a[1] == p;
+
+  /// Computer am Zug: ansagen oder eine Karte spielen.
+  @override
+  void botSchritt() {
+    final p = dran;
+    if (phase == StichPhase.ansage) {
+      final a = botAnsage(p);
+      sageNr(p, ansagen(p).indexWhere((x) => x.wert == a));
+    } else {
+      legeKarte(p, botKarte(p));
+    }
+  }
+
   // ---- gemeinsam
+
+  /// Keine Karte erlaubt, weil erst jemand antworten muss.
+  bool get gesperrt => false;
 
   bool trumpf(PlayingCard c) => kraft(c) >= 100;
   Suit? farbe(PlayingCard c) => trumpf(c) ? null : c.suit;
 
   List<PlayingCard> erlaubt(int p) {
+    if (gesperrt) return const [];
     final h = hand[p];
     if (stich.isEmpty || !bedienen) return h;
     final f = farbe(stich.first.$2);
@@ -592,6 +651,8 @@ class Watten extends StichSpiel {
 
   /// Offene Erhöhung: Das andere Team muss antworten.
   int frage = -1;
+  @override
+  bool get gesperrt => frage >= 0;
   int sieger = -1;
 
   @override
@@ -706,14 +767,12 @@ class Watten extends StichSpiel {
   @override
   void rundeFertig() {
     delta = [for (var p = 0; p < 4; p++) p % 2 == sieger ? wert : 0];
-    ergebnis = '${sieger == 0 ? 'Ihr gewinnt' : 'Die Gegner gewinnen'} die Runde: $wert Punkte';
+    ergebnis = 'Es ging um $wert Punkte';
   }
 
   @override
   String get titel => schlag == null
       ? 'Schlag wird angesagt'
-      : 'Schlag ${raenge[schlag]}${trumpfFarbe == null ? '' : ' · Farbe ${farbeDoppelt(trumpfFarbe!)}'} · es geht um $wert · Stiche ${stichTeam(0)} : ${stichTeam(1)}';
+      : 'Schlag ${raenge[schlag]}${trumpfFarbe == null ? '' : ' · Farbe ${farbeDoppelt(trumpfFarbe!)}'} · es geht um $wert ';
 
-  @override
-  String schild(int p) => p == 2 ? 'Partner' : 'Gegner';
 }
