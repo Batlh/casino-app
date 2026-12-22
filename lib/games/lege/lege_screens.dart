@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../cards/card_widgets.dart' show CardFan, showChoiceSheet;
-import '../cards/playing_card.dart';
 import '../extra/kit.dart';
 import '../pikdame/pd_engine.dart' show PdCard, PdMeld;
 import '../pikdame/pd_screen.dart' show PdCardView;

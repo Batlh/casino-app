@@ -34,9 +34,11 @@ class Canasta {
         _zieh(p);
       }
     }
-    do {
-      ablage.add(stapel.removeLast());
-    } while (canWild(ablage.last) || ablage.last.rank == 3);
+    // Offene Startkarte: Joker, Zweien und Dreien kommen unter den Stapel
+    while (canWild(stapel.last) || stapel.last.rank == 3) {
+      stapel.insert(0, stapel.removeLast());
+    }
+    ablage.add(stapel.removeLast());
   }
 
   final Random rng;
@@ -55,7 +57,7 @@ class Canasta {
   ({List<PdCard> hand, Map<int, List<PdCard>> auslagen, List<PdCard>? ablage})? _vor;
 
   CanTeam team(int p) => teams[p % 2];
-  bool get gefroren => ablage.any((c) => canWild(c) || c.rank == 3 && c.card.isRed);
+  bool get gefroren => ablage.any(canWild);
   int get zugWert => _zugWert;
   int noetig(int p) => canErst(stand[p % 2]);
 
@@ -116,7 +118,6 @@ class Canasta {
     _merke(mitAblage: true);
     final t = ablage.removeLast();
     hand[dran].addAll(ablage);
-    hand[dran].removeWhere(canRote3);
     ablage.clear();
     hand[dran].add(t);
     gezogen = true;
