@@ -2,9 +2,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../../core/sfx.dart';
-import '../../ui/guide.dart';
-import '../../ui/widgets.dart';
 import '../cards/hand_eval.dart';
 import '../cards/playing_card.dart';
 import '../extra/kit.dart';

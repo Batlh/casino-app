@@ -4,9 +4,16 @@ import 'package:flutter/material.dart';
 
 import '../../core/scope.dart';
 import '../../core/sfx.dart';
+import '../../core/theme.dart';
 import '../../core/wallet.dart';
 import '../../ui/guide.dart';
 import '../../ui/widgets.dart';
+
+export '../../core/scope.dart';
+export '../../core/sfx.dart';
+export '../../core/theme.dart';
+export '../../ui/guide.dart';
+export '../../ui/widgets.dart';
 
 /// Seite für einfache Spieltische: Mitte mit dem Spiel, darunter Meldung und Bedienung. Passt es nicht, wird gescrollt.
 class TischSeite extends StatelessWidget {
