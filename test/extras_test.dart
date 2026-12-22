@@ -59,7 +59,7 @@ void main() {
   });
 
   testWidgets('Spieleabend: Punkte nach Platz', (t) async {
-    await pumpApp(t, sizes['Desktop']!, screen: const SpieleabendScreen());
+    await pumpApp(t, const Size(1000, 2400), screen: const SpieleabendScreen());
     for (final n in ['Anna', 'Ben', 'Cem']) {
       await t.enterText(find.byType(TextField).first, n);
       await t.tap(find.text('Dazu'));
@@ -72,7 +72,7 @@ void main() {
     await t.tap(find.text('Eintragen'));
     await t.pump();
     expect(find.text('3 Punkte'), findsOneWidget);
-    expect(find.text('1 Punkte'), findsOneWidget);
+    expect(find.text('1 Punkt'), findsOneWidget);
     expect(find.text('0 Punkte'), findsOneWidget);
     expect(find.textContaining('Ben 3, Cem 1, Anna 0'), findsOneWidget);
   });
@@ -97,6 +97,7 @@ void main() {
 
   testWidgets('Große Schrift: Lobby und neue Spiele ohne Überlauf', (t) async {
     final alle = [...casinoExtra, ...kartenExtra, ...brettExtra, ...wuerfelExtra, ...kirmesExtra, ...raetselExtra];
+    final fehler = <String>[];
     for (final size in ['Handy klein', 'Handy']) {
       for (final e in [null, ...alle]) {
         await pumpApp(t, sizes[size]!);
@@ -108,10 +109,12 @@ void main() {
           await t.pump(const Duration(milliseconds: 500));
           expect(find.byType(GameFrame), findsOneWidget);
         }
-        expect(t.takeException(), isNull, reason: '${e?.name ?? 'Lobby'} auf $size');
+        final x = t.takeException();
+        if (x != null) fehler.add('${e?.name ?? 'Lobby'} auf $size: $x');
       }
     }
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(seconds: 6));
+    expect(fehler, isEmpty);
   });
 }

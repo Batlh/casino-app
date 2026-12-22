@@ -335,7 +335,7 @@ class _SpieleabendState extends State<SpieleabendScreen> {
             child: Row(children: [
               SizedBox(width: 34, child: Text('${1 + rang.where((x) => _summe(x) > _summe(n)).length}.', style: stil.copyWith(fontWeight: FontWeight.w800))),
               Expanded(child: Text(n, overflow: TextOverflow.ellipsis, style: stil.copyWith(fontWeight: FontWeight.w700))),
-              Text('${_summe(n)} Punkte', style: TextStyle(color: p.accent, fontSize: 16, fontWeight: FontWeight.w800)),
+              Text('${_summe(n)} ${_summe(n) == 1 ? 'Punkt' : 'Punkte'}', style: TextStyle(color: p.accent, fontSize: 16, fontWeight: FontWeight.w800)),
             ]),
           ),
         _titel(context, 'Spiel eintragen', _platz.length < _leute.length ? 'Tippt die Namen in der Reihenfolge an, der Sieger zuerst' : 'Reihenfolge steht'),
