@@ -91,7 +91,7 @@ class _FreeCellState extends State<FreeCellScreen> with PraemienSpiel {
         Widget karte(int von, int i, PlayingCard c) {
           final lauf = g.griff(von, i);
           final step = ch * 0.3;
-          final bild = PlayingCardView(width: cw, card: c);
+          final bild = PlayingCardView(width: cw, card: c, strip: von < 8 && i < g.spalten[von].length - 1);
           if (lauf.isEmpty) return GestureDetector(onTap: () => _tipp(von, i), child: bild);
           return Draggable<(int, int)>(
             data: (von, i),
@@ -135,7 +135,7 @@ class _FreeCellState extends State<FreeCellScreen> with PraemienSpiel {
         final top = ch * 1.12, raum = platz.height - top;
         for (var s = 0; s < 8; s++) {
           final k = g.spalten[s];
-          final step = k.length < 2 ? 0.0 : math.min(ch * 0.3, (raum - ch) / (k.length - 1));
+          final step = k.length < 2 ? 0.0 : math.min(ch * 0.38, (raum - ch) / (k.length - 1));
           kinder.add(Positioned(left: s * w, top: top, child: ziel(s, math.max(ch, raum), k.isEmpty ? CardSlot(width: cw) : const SizedBox())));
           for (var i = 0; i < k.length; i++) {
             kinder.add(Positioned(left: s * w, top: top + i * step, child: karte(s, i, k[i])));

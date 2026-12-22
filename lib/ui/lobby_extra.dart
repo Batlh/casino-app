@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../core/theme.dart';
+import '../games/brett/brett_screens.dart';
 import '../games/cards/playing_card.dart';
 import '../games/extra/kit.dart' show malText;
 import '../games/geschick/geschick_screens.dart';
@@ -116,7 +117,53 @@ final kartenExtra = <ExtraGame>[
     }
   }, () => const AbraeumScreen(AbraeumArt.golf)),
 ];
-final brettExtra = <ExtraGame>[];
+final brettExtra = <ExtraGame>[
+  ExtraGame('Xiangqi', 'Chinesisches Schach mit Fluss, Palast und Kanonen', const Color(0xFF7A2E1F), (c, s) {
+    final u = s.shortestSide * 0.26;
+    for (final (i, t) in ['帥', '炮', '將'].indexed) {
+      final o = Offset(s.width / 2 + (i - 1) * u * 1.25, s.height * (i == 1 ? 0.48 : 0.6));
+      final f = i < 2 ? const Color(0xFFB71C1C) : const Color(0xFF1B1B1B);
+      c.drawCircle(o + const Offset(3, 5), u * 0.55, Paint()..color = Colors.black38);
+      c.drawCircle(o, u * 0.55, Paint()..color = const Color(0xFFFFF3DC));
+      c.drawCircle(o, u * 0.47, Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2
+        ..color = f);
+      final tp = TextPainter(text: TextSpan(text: t, style: TextStyle(fontFamily: 'Kanji', fontSize: u * 0.62, height: 1, color: f)), textDirection: TextDirection.ltr)..layout();
+      tp.paint(c, o - Offset(tp.width / 2, tp.height / 2));
+    }
+  }, () => const XiangqiScreen()),
+  ExtraGame('Schiffe versenken', 'Flotte aufstellen, zielen, versenken', const Color(0xFF0E4A6E), (c, s) {
+    final u = s.shortestSide * 0.14, x0 = s.width / 2 - 3 * u, y0 = s.height * 0.26;
+    for (var i = 0; i < 24; i++) {
+      c.drawRect(Rect.fromLTWH(x0 + i % 6 * u, y0 + i ~/ 6 * u, u, u).deflate(1), Paint()..color = const Color(0xFF1E88C7));
+    }
+    c.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(x0 + u, y0 + u, u * 4, u).deflate(3), Radius.circular(u * 0.4)), Paint()..color = const Color(0xFF90A4AE));
+    for (final (x, y, t) in [(1, 1, true), (2, 1, true), (4, 0, false), (0, 3, false), (3, 2, false)]) {
+      final o = Offset(x0 + (x + 0.5) * u, y0 + (y + 0.5) * u);
+      t ? malText(c, o, '×', u * 1.2, const Color(0xFFFF5252)) : c.drawCircle(o, u * 0.14, Paint()..color = Colors.white);
+    }
+  }, () => const SchiffeScreen()),
+  ExtraGame('Kalaha', 'Steine säen, sammeln, schlagen', const Color(0xFF5A3A1F), (c, s) {
+    c.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(s.width / 2, s.height * 0.56), width: s.width * 0.84, height: s.height * 0.5), const Radius.circular(24)), Paint()..color = const Color(0xFFB97B45));
+    const f = [Color(0xFFE53935), Color(0xFF1E88E5), Color(0xFFFDD835), Color(0xFF43A047)];
+    for (var i = 0; i < 8; i++) {
+      final o = Offset(s.width * (0.23 + (i % 4) * 0.18), s.height * (0.45 + (i ~/ 4) * 0.22));
+      c.drawCircle(o, s.shortestSide * 0.095, Paint()..color = const Color(0xFF4A2A14));
+      for (var k = 0; k < 3; k++) {
+        c.drawCircle(o + Offset.fromDirection(k * 2.1 + i, s.shortestSide * 0.045), s.shortestSide * 0.026, Paint()..color = f[(i + k) % 4]);
+      }
+    }
+  }, () => const KalahaScreen()),
+  ExtraGame('Domino', 'Anlegen, ziehen, als Erster fertig sein', const Color(0xFF37474F), (c, s) {
+    for (final (i, t) in [(6, 4), (4, 4), (4, 1)].indexed) {
+      final d = s.shortestSide * 0.24, x = s.width / 2 + (i - 1) * d * 1.15;
+      for (var k = 0; k < 2; k++) {
+        paintWuerfel(c, Rect.fromLTWH(x - d / 2, s.height * 0.56 - d * 0.86 + k * d * 0.8, d, d), k == 0 ? t.$1 : t.$2);
+      }
+    }
+  }, () => const DominoScreen()),
+];
 final wuerfelExtra = <ExtraGame>[
   ExtraGame('Zehntausend', 'Sechs Würfel: sichern oder alles riskieren', const Color(0xFF7A3B1F), (c, s) {
     _wuerfelreihe(c, s, const [1, 1, 5]);
