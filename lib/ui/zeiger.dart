@@ -12,8 +12,11 @@ import 'package:flutter/services.dart';
 /// Der Zeiger schickt echte Berührungen an die App, darum funktioniert er in jedem Spiel. Spiele mit eigener
 /// Tastatursteuerung bekommen ihre Tasten zuerst.
 class ZeigerSteuerung extends StatefulWidget {
-  const ZeigerSteuerung({super.key, required this.aktiv, required this.child});
+  const ZeigerSteuerung({super.key, required this.aktiv, required this.zurueck, required this.child});
   final bool aktiv;
+
+  /// Taste B.
+  final VoidCallback zurueck;
   final Widget child;
 
   @override
@@ -57,7 +60,16 @@ class ZeigerSteuerungState extends State<ZeigerSteuerung> with SingleTickerProvi
     return c != null && (c.widget is EditableText || c.findAncestorWidgetOfExactType<EditableText>() != null);
   }
 
-  KeyEventResult _taster(FocusNode _, KeyEvent e) {
+  // Liegt der Tastaturfokus gerade nirgends in der App, kommen die Tasten hier an
+  KeyEventResult _rest(KeyEvent e) => _taster(null, e);
+
+  @override
+  void initState() {
+    super.initState();
+    FocusManager.instance.addLateKeyEventHandler(_rest);
+  }
+
+  KeyEventResult _taster(FocusNode? _, KeyEvent e) {
     if (!widget.aktiv) return KeyEventResult.ignored;
     final k = e.logicalKey;
     final spiel = k == LogicalKeyboardKey.gameButtonA || _blaettern.containsKey(k);
@@ -91,7 +103,7 @@ class ZeigerSteuerungState extends State<ZeigerSteuerung> with SingleTickerProvi
       return KeyEventResult.handled;
     }
     if (k == LogicalKeyboardKey.gameButtonB) {
-      if (e is KeyDownEvent) WidgetsBinding.instance.handlePopRoute();
+      if (e is KeyDownEvent) widget.zurueck();
       return KeyEventResult.handled;
     }
     final b = _blaettern[k];
@@ -155,6 +167,7 @@ class ZeigerSteuerungState extends State<ZeigerSteuerung> with SingleTickerProvi
 
   @override
   void dispose() {
+    FocusManager.instance.removeLateKeyEventHandler(_rest);
     _takt.dispose();
     _ort.dispose();
     super.dispose();

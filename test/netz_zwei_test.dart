@@ -97,9 +97,9 @@ void main() {
       if (fenster.evaluate().isEmpty) continue;
       var los = find.descendant(of: fenster, matching: find.byType(FilledButton));
       if (los.evaluate().isEmpty) los = find.descendant(of: fenster, matching: find.byType(InkWell));
-      await t.ensureVisible(los.last);
+      await t.ensureVisible(los.first);
       await t.pump();
-      await t.tap(los.last);
+      await t.tap(los.first);
       await t.pump();
       await t.pump(const Duration(milliseconds: 600));
     }

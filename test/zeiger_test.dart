@@ -1,19 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gluckspfennig/games/lege/lege_screens.dart';
 import 'package:gluckspfennig/ui/zeiger.dart';
+
+import 'extras_test.dart' show app;
+import 'widget_test.dart' show pumpApp;
 
 void main() {
   testWidgets('Zeiger: bewegen, tippen, ziehen, blättern, Textfeld', (t) async {
     t.view.physicalSize = const Size(400, 800);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
-    var tipps = 0;
+    var tipps = 0, zurueck = 0;
     var zug = 0.0;
     final rollen = ScrollController();
     addTearDown(rollen.dispose);
-    Widget app(bool an) => MaterialApp(
-          builder: (_, c) => ZeigerSteuerung(aktiv: an, child: c!),
+    Widget probe(bool an) => MaterialApp(
+          builder: (_, c) => ZeigerSteuerung(aktiv: an, zurueck: () => zurueck++, child: c!),
           home: Scaffold(
             body: Column(children: [
               const TextField(),
@@ -23,7 +27,7 @@ void main() {
             ]),
           ),
         );
-    await t.pumpWidget(app(false));
+    await t.pumpWidget(probe(false));
     await t.pump();
     final z = t.state<ZeigerSteuerungState>(find.byType(ZeigerSteuerung));
     Future<void> halte(LogicalKeyboardKey k, bool Function() bis) async {
@@ -39,7 +43,7 @@ void main() {
     // Ausgeschaltet passiert nichts
     await t.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     expect(z.ort.value, isNull);
-    await t.pumpWidget(app(true));
+    await t.pumpWidget(probe(true));
     await t.sendKeyEvent(LogicalKeyboardKey.enter);
     expect(z.ort.value, const Offset(200, 400));
     await halte(LogicalKeyboardKey.arrowUp, () => z.ort.value!.dy < 200);
@@ -58,6 +62,8 @@ void main() {
     expect(rollen.offset, greaterThan(100));
     final vor = rollen.offset;
     await halte(LogicalKeyboardKey.arrowDown, () => rollen.offset > vor + 100);
+    await t.sendKeyEvent(LogicalKeyboardKey.gameButtonB);
+    expect(zurueck, 1);
     // Im Textfeld gehören Pfeile und Leertaste dem Text, ein echter Finger blendet den Zeiger aus
     await t.tap(find.byType(TextField));
     await t.pump();
@@ -65,5 +71,31 @@ void main() {
     await t.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     expect(z.ort.value, isNull);
     await t.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('Zeiger in der ganzen App: Kachel öffnen, mit B zurück', (t) async {
+    await pumpApp(t, const Size(1000, 800));
+    app(t).settings.zeiger = true;
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 100));
+    final z = t.state<ZeigerSteuerungState>(find.byType(ZeigerSteuerung));
+    await t.sendKeyEvent(LogicalKeyboardKey.gameButtonA);
+    expect(z.ort.value, const Offset(500, 400));
+    t.state<NavigatorState>(find.byType(Navigator).first).push(MaterialPageRoute<void>(builder: (_) => const ElfScreen()));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 600));
+    expect(find.byType(ElfScreen), findsOneWidget);
+    // Der Pfeil bewegt auch über einem Spiel den Zeiger
+    await t.sendKeyDownEvent(LogicalKeyboardKey.arrowLeft);
+    await t.pump(const Duration(milliseconds: 50));
+    await t.pump(const Duration(milliseconds: 50));
+    await t.sendKeyUpEvent(LogicalKeyboardKey.arrowLeft);
+    expect(z.ort.value!.dx, lessThan(500));
+    await t.sendKeyEvent(LogicalKeyboardKey.gameButtonB);
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 600));
+    expect(find.byType(ElfScreen), findsNothing);
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 5));
   });
 }

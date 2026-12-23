@@ -156,7 +156,7 @@ class GluckspfennigApp extends StatelessWidget {
         builder: (context, child) => ListenableBuilder(
           listenable: settings,
           builder: (context, _) {
-            final app = ZeigerSteuerung(aktiv: settings.zeiger, child: child!);
+            final app = ZeigerSteuerung(aktiv: settings.zeiger, zurueck: () => DebugTrace.navigatorObserver.navigator?.maybePop(), child: child!);
             if (!settings.grosseSchrift) return app;
             final m = MediaQuery.of(context);
             return MediaQuery(data: m.copyWith(textScaler: TextScaler.linear(m.textScaler.scale(10) / 10 * 1.18)), child: app);
