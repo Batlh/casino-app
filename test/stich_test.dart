@@ -17,6 +17,7 @@ void runde(StichSpiel g, int karten) {
       }
     }
     if (g.phase == StichPhase.ende) break;
+    if (g.gesperrt) continue;
     if (g.phase == StichPhase.ansage) {
       final a = g.botAnsage(g.dran);
       expect(g.ansagen(g.dran).map((x) => x.wert), contains(a));

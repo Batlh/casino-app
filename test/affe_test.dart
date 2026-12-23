@@ -26,7 +26,7 @@ void main() {
           if (sheet.evaluate().isNotEmpty) {
             await t.tap(sheet.at(rng.nextInt(sheet.evaluate().length)), warnIfMissed: false);
           } else {
-            final knoepfe = find.descendant(of: find.byType(GameFrame), matching: find.byWidgetPredicate((w) => w is ActionButton && w.onPressed != null || w is ChoiceChip));
+            final knoepfe = find.descendant(of: find.byType(GameFrame), matching: find.byWidgetPredicate((w) => w is ActionButton && w.onPressed != null && !w.label.contains('Netz') || w is ChoiceChip));
             final n = knoepfe.evaluate().length, x = rng.nextInt(10);
             final hand = find.byType(HandFan);
             if (n > 0 && x < 5) {

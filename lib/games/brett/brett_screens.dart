@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../ui/net_duel_mixin.dart';
 import '../../ui/net_replay_mixin.dart';
 import '../board/board_setup.dart';
 import '../cards/card_widgets.dart' show showChoiceSheet;
@@ -20,7 +21,7 @@ class KalahaScreen extends StatefulWidget {
   State<KalahaScreen> createState() => _KalahaState();
 }
 
-class _KalahaState extends State<KalahaScreen> with PraemienSpiel {
+class _KalahaState extends State<KalahaScreen> with PraemienSpiel, NetDuelScreen {
   static const _lohn = [50, 100, 200];
   final _rng = math.Random();
   Kalaha _g = Kalaha();
@@ -29,12 +30,68 @@ class _KalahaState extends State<KalahaScreen> with PraemienSpiel {
   int _hand = 0, _token = 0;
   bool _busy = false, _aus = false;
 
-  bool _mensch(int s) => !_setup.vsComputer || (s == 0) == _setup.humanFirst;
-  String _name(int s) => !_setup.vsComputer ? 'Spieler ${s + 1}' : (_mensch(s) ? 'Du' : 'Computer');
+  List<String> _netz = const [];
+
+  @override
+  String get duelGame => 'kalaha';
+  @override
+  String get duelTitle => 'Kalaha';
+  @override
+  List<String> get duelSides => const ['Erste Seite', 'Zweite Seite'];
+
+  void _anfang() {
+    _token++;
+    _g = Kalaha();
+    _bild = [..._g.feld];
+    _hand = 0;
+    _busy = false;
+    _aus = false;
+    big = false;
+    _wartend.clear();
+    msg = '${_name(0)} ${_name(0) == 'Du' ? 'fängst' : 'fängt'} an';
+  }
+
+  @override
+  void duelStart(List<String> names, int mySeat, Map<String, Object?> options) => setState(() {
+        _netz = names;
+        _setup = const BoardSetup();
+        _anfang();
+      });
+
+  /// Züge des Gegners, die während der Animation ankommen.
+  final List<int> _wartend = [];
+
+  @override
+  bool duelApply(Object? move) {
+    if (move is! num) return false;
+    final m = move.toInt();
+    // Beim Nachspielen folgen mehrere Züge aufeinander: gegen die Stellung nach den wartenden prüfen
+    final k = _g.kopie();
+    for (final w in _wartend) {
+      k.ziehe(w);
+    }
+    if (_aus || k.vorbei || !k.zuege().contains(m)) return false;
+    if (_busy) {
+      _wartend.add(m);
+    } else {
+      _ziehe(m);
+    }
+    return true;
+  }
+
+  @override
+  void duelClosed() => setState(() {
+        _setup = const BoardSetup(level: 0);
+        _anfang();
+      });
+
+  bool _mensch(int s) => duelPlaying ? s == duelSeat : !_setup.vsComputer || (s == 0) == _setup.humanFirst;
+  String _name(int s) => duelPlaying ? (s == duelSeat ? 'Du' : _netz[s]) : !_setup.vsComputer ? 'Spieler ${s + 1}' : (_mensch(s) ? 'Du' : 'Computer');
 
   @override
   void dispose() {
     _token++;
+    duelDispose();
     super.dispose();
   }
 
@@ -44,12 +101,7 @@ class _KalahaState extends State<KalahaScreen> with PraemienSpiel {
     _token++;
     setState(() {
       _setup = s;
-      _g = Kalaha();
-      _bild = [..._g.feld];
-      _busy = false;
-      _aus = false;
-      big = false;
-      msg = '${_name(0)} ${_name(0) == 'Du' ? 'fängst' : 'fängt'} an';
+      _anfang();
     });
     _computer();
   }
@@ -59,6 +111,7 @@ class _KalahaState extends State<KalahaScreen> with PraemienSpiel {
     final t = _token;
     _busy = true;
     final wer = _g.dran;
+    if (duelPlaying && wer == duelSeat) duelSendMove(m);
     final anim = [..._g.feld];
     final weg = _g.ziehe(m);
     _hand = anim[m];
@@ -88,11 +141,15 @@ class _KalahaState extends State<KalahaScreen> with PraemienSpiel {
       praemie(_setup.vsComputer && _mensch(s) ? _lohn[_setup.level!] : 0, '${_name(s)} ${_name(s) == 'Du' ? 'gewinnst' : 'gewinnt'} ${math.max(a, b)} zu ${math.min(a, b)}.');
       return;
     }
+    if (_wartend.isNotEmpty) {
+      _ziehe(_wartend.removeAt(0));
+      return;
+    }
     _computer();
   }
 
   Future<void> _computer() async {
-    if (_mensch(_g.dran) || _aus) return;
+    if (duelPlaying || _mensch(_g.dran) || _aus) return;
     final t = _token;
     await Future<void>.delayed(app.settings.botDelay(600));
     if (!mounted || t != _token) return;
@@ -102,6 +159,9 @@ class _KalahaState extends State<KalahaScreen> with PraemienSpiel {
   @override
   Widget build(BuildContext context) => SpielSeite(
         title: 'Kalaha',
+        ersatz: duelScreen(),
+        network: duelActive ? null : duelOpenPanel,
+        actions: duelActions(context),
         background: _holz,
         guide: const GameGuide('Kalaha', [
           GuideSection('Ziel', 'Sammle mehr Steine in deinem Kalaha, der großen Mulde am Ende deiner Reihe. Dir gehören die sechs Mulden mit goldenem Rand.'),
@@ -117,7 +177,7 @@ class _KalahaState extends State<KalahaScreen> with PraemienSpiel {
           final s = hoch ? passend(platz.width, platz.height, 0.5) : passend(platz.width, platz.height, 2.3);
           return GestureDetector(
             onTapUp: (d) {
-              if (!_mensch(_g.dran)) return;
+              if (_busy || !_mensch(_g.dran)) return;
               for (var i = 0; i < 14; i++) {
                 if (i != 6 && i != 13 && (d.localPosition - _ort(i, s, hoch)).distance < _radius(s, hoch) * 1.15) _ziehe(i);
               }
@@ -125,7 +185,7 @@ class _KalahaState extends State<KalahaScreen> with PraemienSpiel {
             child: CustomPaint(size: s, painter: ArtPaint((c, z) => _male(c, z, hoch))),
           );
         },
-        controls: [ActionButton(primary: _aus, label: 'Neues Spiel', onPressed: _neu)],
+        controls: duelPlaying ? duelButtons(over: _aus) : [ActionButton(primary: _aus, label: 'Neues Spiel', onPressed: _neu), ActionButton(label: 'Im Netzwerk', onPressed: duelOpenPanel)],
       );
 
   static double _radius(Size s, bool hoch) => hoch ? math.min(s.height / 17.5, s.width / 5) : math.min(s.width / 17.5, s.height / 5);
@@ -369,7 +429,7 @@ class SchiffeScreen extends StatefulWidget {
   State<SchiffeScreen> createState() => _SchiffeState();
 }
 
-class _SchiffeState extends State<SchiffeScreen> with PraemienSpiel {
+class _SchiffeState extends State<SchiffeScreen> with PraemienSpiel, NetDuelScreen {
   static const _lohn = [60, 120, 220];
   final _rng = math.Random();
   late Flotte _ich = Flotte()..zufall(_rng);
@@ -378,9 +438,94 @@ class _SchiffeState extends State<SchiffeScreen> with PraemienSpiel {
   bool _dran = true;
   int _letzter = -1;
 
+  String _gegner = 'Der Computer';
+
+  @override
+  String get duelGame => 'schiffe';
+  @override
+  String get duelTitle => 'Schiffe versenken';
+  @override
+  List<String> get duelSides => const ['Erster Schuss', 'Zweiter Schuss'];
+
+  /// Hat die Gegenseite ihre Flotte schon geschickt?
+  bool _gegBereit = false, _ichBereit = false;
+
+  @override
+  void duelStart(List<String> names, int mySeat, Map<String, Object?> options) {
+    _neu();
+    setState(() {
+      _gegner = names[1 - mySeat];
+      _dran = mySeat == 0;
+      _gegBereit = _ichBereit = false;
+    });
+  }
+
+  /// Züge: ['f', Platz, Schiffe …] stellt die Flotte auf, ['s', Platz, Feld] ist ein Schuss.
+  @override
+  bool duelApply(Object? move) {
+    if (move is! List || move.length < 3) return false;
+    final mein = move[1] == duelSeat;
+    if (move[0] == 'f') {
+      final f = Flotte();
+      for (final x in move[2] as List) {
+        final s = [for (final y in x as List) (y as num).toInt()];
+        if (s.any((y) => y < 0 || y > 99) || !f.frei(s)) return false;
+        f.schiffe.add(s);
+      }
+      if ([for (final s in f.schiffe) s.length].join() != Flotte.laengen.join()) return false;
+      setState(() {
+        if (mein) {
+          _ich = f;
+          _ichBereit = true;
+        } else {
+          _geg = f;
+          _gegBereit = true;
+        }
+        _beide();
+      });
+      return true;
+    }
+    if (move[0] != 's' || _phase != 1 || mein != _dran) return false;
+    final feld = (move[2] as num).toInt();
+    if (feld < 0 || feld > 99 || (mein ? _geg : _ich).schuesse.contains(feld)) return false;
+    mein ? _treffe(feld) : _erhalte(feld);
+    return true;
+  }
+
+  void _beide() {
+    if (_ichBereit && _gegBereit && _phase == 0) {
+      _phase = 1;
+      _wahl = -1;
+      msg = _dran ? 'Du schießt zuerst' : '$_gegner schießt zuerst';
+    } else if (_ichBereit) {
+      msg = 'Warte auf $_gegner';
+    }
+  }
+
+  void _erhalte(int f) {
+    _letzter = f;
+    final e = _ich.schiesse(f);
+    app.sfx.play(e == 0 ? Sound.ball : Sound.lose);
+    setState(() {
+      msg = ['$_gegner trifft Wasser. Du bist dran', '$_gegner trifft!', '$_gegner versenkt ein Schiff!'][e];
+      if (e == 0) _dran = true;
+    });
+    if (_ich.alleWeg) {
+      _phase = 2;
+      praemie(0, 'Deine Flotte ist versenkt');
+    }
+  }
+
+  @override
+  void duelClosed() {
+    _gegner = 'Der Computer';
+    _neu();
+  }
+
   @override
   void dispose() {
     _token++;
+    duelDispose();
     super.dispose();
   }
 
@@ -397,6 +542,7 @@ class _SchiffeState extends State<SchiffeScreen> with PraemienSpiel {
       });
 
   void _stelle(int f) {
+    if (_ichBereit && duelPlaying) return;
     final i = _ich.schiffAuf(f);
     if (_wahl < 0) {
       if (i >= 0) setState(() => _wahl = i);
@@ -429,15 +575,20 @@ class _SchiffeState extends State<SchiffeScreen> with PraemienSpiel {
 
   void _schuss(int f) {
     if (_phase != 1 || !_dran || _geg.schuesse.contains(f)) return;
+    if (duelPlaying) duelSendMove(['s', duelSeat, f]);
+    _treffe(f);
+  }
+
+  void _treffe(int f) {
     final e = _geg.schiesse(f);
     app.sfx.play(e == 0 ? Sound.ball : Sound.coin);
     setState(() => msg = ['Wasser', 'Treffer! Du darfst nochmal', 'Versenkt! Du darfst nochmal'][e]);
     if (_geg.alleWeg) {
       _phase = 2;
-      praemie(_lohn[_stufe], 'Alle Schiffe versenkt!');
+      praemie(duelPlaying ? 0 : _lohn[_stufe], 'Alle Schiffe versenkt!');
     } else if (e == 0) {
       _dran = false;
-      _computer();
+      if (!duelPlaying) _computer();
     }
   }
 
@@ -465,6 +616,9 @@ class _SchiffeState extends State<SchiffeScreen> with PraemienSpiel {
   @override
   Widget build(BuildContext context) => SpielSeite(
         title: 'Schiffe versenken',
+        ersatz: duelScreen(),
+        network: duelActive ? null : duelOpenPanel,
+        actions: duelActions(context),
         background: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF0E4A6E), Color(0xFF072538)])),
         guide: const GameGuide('Schiffe versenken', [
           GuideSection('Aufstellen', 'Fünf Schiffe mit 5, 4, 3, 3 und 2 Feldern. Sie dürfen sich nicht berühren, auch nicht über Eck. Tipp ein Schiff an und dann ein Feld, um es zu versetzen; ein zweiter Tipp auf das Schiff dreht es. „Mischen“ würfelt eine neue Aufstellung.'),
@@ -472,7 +626,7 @@ class _SchiffeState extends State<SchiffeScreen> with PraemienSpiel {
           GuideSection('Münzen', 'Sieg: leicht 60, mittel 120, schwer 220. Der Computer schummelt nicht, er sieht nur seine Schüsse.'),
         ]),
         info: _phase == 0 ? 'Stell deine Flotte auf' : 'Gegner: noch ${[for (var i = 0; i < 5; i++) if (!_geg.versenkt(i)) Flotte.laengen[i]].join(', ')} · Du: noch ${[for (var i = 0; i < 5; i++) if (!_ich.versenkt(i)) Flotte.laengen[i]].join(', ')}',
-        message: msg.isEmpty ? (_phase == 0 ? (_wahl >= 0 ? 'Feld antippen zum Versetzen, Schiff zum Drehen' : 'Schiff antippen zum Versetzen') : 'Feuer frei!') : msg,
+        message: msg.isEmpty ? (_phase == 0 ? (_wahl >= 0 ? 'Feld antippen zum Versetzen, Schiff zum Drehen' : 'Schiff antippen zum Versetzen') : (_dran ? 'Feuer frei!' : '$_gegner ist dran')) : msg,
         big: big,
         field: (context, platz) {
           if (_phase == 0) {
@@ -496,18 +650,32 @@ class _SchiffeState extends State<SchiffeScreen> with PraemienSpiel {
         },
         controls: _phase == 0
             ? [
-                ActionButton(primary: true, label: 'Los geht’s', onPressed: () => setState(() {
-                      _phase = 1;
-                      _wahl = -1;
-                      msg = '';
-                    })),
-                ActionButton(label: 'Mischen', onPressed: () => setState(() {
+                ActionButton(
+                    primary: true,
+                    label: duelPlaying ? 'Flotte steht' : 'Los geht’s',
+                    onPressed: duelPlaying && _ichBereit
+                        ? null
+                        : () => setState(() {
+                              _wahl = -1;
+                              if (duelPlaying) {
+                                duelSendMove(['f', duelSeat, _ich.schiffe]);
+                                _ichBereit = true;
+                                _beide();
+                              } else {
+                                _phase = 1;
+                                msg = '';
+                              }
+                            })),
+                if (!duelPlaying || !_ichBereit) ActionButton(label: 'Mischen', onPressed: () => setState(() {
                       _ich.zufall(_rng);
                       _wahl = -1;
                     })),
-                for (final (i, s) in _stufen.indexed) ChoiceChip(label: Text(s), selected: _stufe == i, onSelected: (_) => setState(() => _stufe = i)),
+                if (duelPlaying) ActionButton(label: 'Tisch verlassen', onPressed: duelClose) else ActionButton(label: 'Im Netzwerk', onPressed: duelOpenPanel),
+                if (!duelPlaying) for (final (i, s) in _stufen.indexed) ChoiceChip(label: Text(s), selected: _stufe == i, onSelected: (_) => setState(() => _stufe = i)),
               ]
-            : [ActionButton(primary: _phase == 2, label: 'Neues Spiel', onPressed: _neu)],
+            : duelPlaying
+                ? duelButtons(over: _phase == 2)
+                : [ActionButton(primary: _phase == 2, label: 'Neues Spiel', onPressed: _neu)],
       );
 
   void _feld(Canvas c, Size z, Flotte f, bool zeig) {
@@ -560,7 +728,7 @@ class XiangqiScreen extends StatefulWidget {
   State<XiangqiScreen> createState() => _XiangqiState();
 }
 
-class _XiangqiState extends State<XiangqiScreen> with PraemienSpiel {
+class _XiangqiState extends State<XiangqiScreen> with PraemienSpiel, NetDuelScreen {
   static const _lohn = [80, 200, 400];
   static const _rot = ['', '帥', '仕', '相', '馬', '車', '炮', '兵'], _schwarz = ['', '將', '士', '象', '馬', '車', '砲', '卒'];
   static const _kurz = ['', 'F', 'L', 'E', 'P', 'W', 'K', 'S'];
@@ -572,12 +740,53 @@ class _XiangqiState extends State<XiangqiScreen> with PraemienSpiel {
   (int, int)? _letzter;
   bool _aus = false, _hilfe = true;
 
-  bool _mensch(bool rot) => !_setup.vsComputer || rot == _setup.humanFirst;
-  bool get _gedreht => _setup.vsComputer && !_setup.humanFirst;
+  @override
+  String get duelGame => 'xiangqi';
+  @override
+  String get duelTitle => 'Xiangqi';
+  @override
+  List<String> get duelSides => const ['Rot', 'Schwarz'];
+
+  void _anfang() {
+    _token++;
+    _g = Xiangqi();
+    _wahl = -1;
+    _ziele = const [];
+    _letzter = null;
+    _aus = false;
+    big = false;
+    msg = 'Rot beginnt';
+  }
+
+  @override
+  void duelStart(List<String> names, int mySeat, Map<String, Object?> options) => setState(() {
+        _setup = const BoardSetup();
+        _anfang();
+        msg = '${names[0]} (Rot) beginnt';
+      });
+
+  @override
+  bool duelApply(Object? move) {
+    if (move is! List || move.length != 2 || _aus) return false;
+    final v = (move[0] as num).toInt(), n = (move[1] as num).toInt();
+    if (v < 0 || v > 89 || !_g.zuegeVon(v).contains(n)) return false;
+    _ziehe(v, n);
+    return true;
+  }
+
+  @override
+  void duelClosed() => setState(() {
+        _setup = const BoardSetup(level: 0);
+        _anfang();
+      });
+
+  bool _mensch(bool rot) => duelPlaying ? rot == (duelSeat == 0) : !_setup.vsComputer || rot == _setup.humanFirst;
+  bool get _gedreht => duelPlaying ? duelSeat == 1 : _setup.vsComputer && !_setup.humanFirst;
 
   @override
   void dispose() {
     _token++;
+    duelDispose();
     super.dispose();
   }
 
@@ -587,13 +796,7 @@ class _XiangqiState extends State<XiangqiScreen> with PraemienSpiel {
     _token++;
     setState(() {
       _setup = s;
-      _g = Xiangqi();
-      _wahl = -1;
-      _ziele = const [];
-      _letzter = null;
-      _aus = false;
-      big = false;
-      msg = 'Rot beginnt';
+      _anfang();
     });
     _computer();
   }
@@ -610,6 +813,7 @@ class _XiangqiState extends State<XiangqiScreen> with PraemienSpiel {
   }
 
   void _ziehe(int von, int nach) {
+    if (duelPlaying && _mensch(_g.rot)) duelSendMove([von, nach]);
     app.sfx.play(_g.feld[nach] == 0 ? Sound.chip : Sound.coin);
     _g.ziehe(von, nach);
     _letzter = (von, nach);
@@ -632,7 +836,7 @@ class _XiangqiState extends State<XiangqiScreen> with PraemienSpiel {
   }
 
   Future<void> _computer() async {
-    if (_aus || _mensch(_g.rot)) return;
+    if (duelPlaying || _aus || _mensch(_g.rot)) return;
     final t = _token;
     await Future<void>.delayed(app.settings.botDelay(400));
     if (!mounted || t != _token) return;
@@ -643,6 +847,9 @@ class _XiangqiState extends State<XiangqiScreen> with PraemienSpiel {
   @override
   Widget build(BuildContext context) => SpielSeite(
         title: 'Xiangqi',
+        ersatz: duelScreen(),
+        network: duelActive ? null : duelOpenPanel,
+        actions: duelActions(context),
         background: _holz,
         guide: const GameGuide('Xiangqi', [
           GuideSection('Ziel', 'Chinesisches Schach: Setze den gegnerischen Feldherrn matt. Gezogen wird auf den Schnittpunkten. Rot beginnt. Wer keinen Zug mehr hat, verliert ebenfalls.'),
@@ -666,7 +873,7 @@ class _XiangqiState extends State<XiangqiScreen> with PraemienSpiel {
           );
         },
         controls: [
-          ActionButton(primary: _aus, label: 'Neues Spiel', onPressed: _neu),
+          if (duelPlaying) ...duelButtons(over: _aus) else ...[ActionButton(primary: _aus, label: 'Neues Spiel', onPressed: _neu), ActionButton(label: 'Im Netzwerk', onPressed: duelOpenPanel)],
           FilterChip(label: const Text('Buchstaben'), selected: _hilfe, onSelected: (v) => setState(() => _hilfe = v)),
         ],
       );
