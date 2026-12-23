@@ -957,9 +957,11 @@ class _XiangqiState extends State<XiangqiScreen> with PraemienSpiel, NetDuelScre
   }
 }
 
-/// Stellung eines Zweierspiels als Text, für Tests.
-String brettBild(Object state) => switch (state) {
-      _KalahaState k => '${k._g.feld}',
-      _XiangqiState x => '${x._g.feld}',
-      _ => '',
+/// Spielstand eines Zweierspiels, für Tests.
+@visibleForTesting
+Object? brettStand(Object state) => switch (state) {
+      _KalahaState k => k._g,
+      _XiangqiState x => x._g,
+      _SchiffeState s => (dran: s._phase == 1 && s._dran, vorbei: s._phase == 2, ich: s._ich, gegner: s._geg),
+      _ => null,
     };

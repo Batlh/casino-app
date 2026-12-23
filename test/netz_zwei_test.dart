@@ -144,6 +144,7 @@ void main() {
           if (runden < 2) {
             await t.tap(find.descendant(of: a, matching: find.byWidgetPredicate((w) => w is ActionButton && w.primary && w.onPressed != null)).first);
             await warte(t, 6);
+            debugPrint('$name: Gastgeber vorbei=${ta.spiel.vorbei} log=${ta.spiel.actionLog.length}, Gast log=${tb.spiel.actionLog.length}, Knöpfe ${[for (final w in t.widgetList<ActionButton>(find.byType(ActionButton))) '${w.label}/${w.primary}/${w.onPressed != null}']}');
             expect(tb.spiel.vorbei, isFalse, reason: 'nächste Runde kommt beim Gast an');
           }
         }
@@ -154,51 +155,83 @@ void main() {
     }, timeout: const Timeout(Duration(minutes: 4)));
   });
 
-  testWidgets('Zwei Geräte: Xiangqi und Kalaha', (t) async {
-    for (final (f, typ) in <(Widget Function(), Type)>[(() => const XiangqiScreen(), XiangqiScreen), (() => const KalahaScreen(), KalahaScreen)]) {
-      final (a, b) = await verbinde(t, f, typ);
-      final da = t.state(find.descendant(of: a, matching: find.byType(typ))) as NetDuelScreen;
-      final db = t.state(find.descendant(of: b, matching: find.byType(typ))) as NetDuelScreen;
-      expect((da.duelSeat, db.duelSeat), (0, 1));
-      // Zufällig tippen, bis beide gezogen haben; danach müssen die Bretter gleich sein
-      final rng = Random(2);
-      for (var i = 0; i < 260; i++) {
-        final x = i.isEven ? a : b;
-        final r = t.getRect(find.descendant(of: x, matching: find.byWidgetPredicate((w) => w is CustomPaint && w.painter.runtimeType.toString() == 'ArtPaint')).first);
-        await t.tapAt(Offset(r.left + rng.nextDouble() * r.width, r.top + rng.nextDouble() * r.height));
-        await t.pump(const Duration(milliseconds: 50));
-        if (i % 4 == 3) await warte(t, 2);
-        expect(t.takeException(), isNull);
+  /// Mitte eines Feldes auf dem Brett von Seite [x] antippen.
+  Future<void> tippe(WidgetTester t, Finder x, double fx, double fy) async {
+    final r = t.getRect(find.descendant(of: x, matching: find.byWidgetPredicate((w) => w is CustomPaint && w.painter.runtimeType.toString() == 'ArtPaint')).first);
+    await t.tapAt(Offset(r.left + fx * r.width, r.top + fy * r.height));
+    await t.pump(const Duration(milliseconds: 30));
+  }
+
+  testWidgets('Zwei Geräte: Xiangqi', (t) async {
+    final (a, b) = await verbinde(t, () => const XiangqiScreen(), XiangqiScreen);
+    Xiangqi stand(Finder x) => brettStand(t.state(find.descendant(of: x, matching: find.byType(XiangqiScreen))))! as Xiangqi;
+    final rng = Random(2);
+    var n = 0;
+    for (; n < 40; n++) {
+      final x = n.isEven ? a : b, g = stand(x);
+      expect(g.rot, n.isEven, reason: 'Zug $n ist angekommen');
+      final zuege = [for (var v = 0; v < 90; v++) if (g.feld[v] != 0 && (g.feld[v] > 0) == g.rot) for (final z in g.zuegeVon(v)) (v, z)];
+      if (zuege.isEmpty) break;
+      final (v, z) = zuege[rng.nextInt(zuege.length)];
+      for (final f in [v, z]) {
+        final i = n.isEven ? f : 89 - f; // Schwarz sieht das Brett gedreht
+        await tippe(t, x, (i % 9 + 0.5) / 9, (i ~/ 9 + 0.5) / 10);
       }
-      await warte(t, 20);
-      final bild = [for (final d in [da, db]) brettBild(d)];
-      expect(bild[0], bild[1]);
-      expect(bild[0], isNot(typ == KalahaScreen ? '${Kalaha().feld}' : '${Xiangqi().feld}'), reason: 'es wurde gezogen');
-      await weg(t);
+      await warte(t, 3);
+      expect('${stand(b).feld}', '${stand(a).feld}');
     }
+    expect(n, greaterThan(10));
+    await weg(t);
+  });
+
+  testWidgets('Zwei Geräte: Kalaha', (t) async {
+    final (a, b) = await verbinde(t, () => const KalahaScreen(), KalahaScreen);
+    Kalaha stand(Finder x) => brettStand(t.state(find.descendant(of: x, matching: find.byType(KalahaScreen))))! as Kalaha;
+    final anfang = '${stand(a).feld}';
+    var wechsel = 0;
+    for (var i = 0; i < 60; i++) {
+      for (final x in [a, b]) {
+        final vorher = '${stand(x).feld}';
+        // Alle Mulden abklopfen, bis eine zieht
+        for (final (fx, fy) in [for (final fy in [0.08, 0.2, 0.32, 0.44, 0.56, 0.68, 0.8, 0.92]) for (final fx in [0.08, 0.2, 0.32, 0.44, 0.56, 0.68, 0.8, 0.92]) (fx, fy)]) {
+          await tippe(t, x, fx, fy);
+          if ('${stand(x).feld}' != vorher) break;
+        }
+        await warte(t, 10);
+        expect('${stand(b).feld}', '${stand(a).feld}');
+        if ('${stand(x).feld}' != vorher) wechsel++;
+      }
+      if (stand(a).zuege().isEmpty) break;
+    }
+    expect('${stand(a).feld}', isNot(anfang));
+    expect(wechsel, greaterThan(4));
+    await weg(t);
   }, timeout: const Timeout(Duration(minutes: 4)));
 
   testWidgets('Zwei Geräte: Schiffe versenken', (t) async {
     final (a, b) = await verbinde(t, () => const SchiffeScreen(), SchiffeScreen);
+    stand(Finder x) => brettStand(t.state(find.descendant(of: x, matching: find.byType(SchiffeScreen))))! as ({bool dran, bool vorbei, Flotte ich, Flotte gegner});
     // Der zweite Platz ist zuerst fertig: Die Flotten dürfen sich trotzdem nicht kreuzen
     await t.tap(find.descendant(of: b, matching: find.text('Flotte steht')));
     await warte(t, 3);
     await t.tap(find.descendant(of: a, matching: find.text('Flotte steht')));
     await warte(t, 6);
     expect(find.text('Du schießt zuerst'), findsOneWidget);
-    for (var i = 0; i < 220; i++) {
+    for (var i = 0; i < 220 && !stand(a).vorbei; i++) {
       for (final x in [a, b]) {
-        final ziel = find.descendant(of: x, matching: find.byWidgetPredicate((w) => w is CustomPaint && w.painter.runtimeType.toString() == 'ArtPaint'));
-        if (ziel.evaluate().isEmpty) continue;
-        final r = t.getRect(ziel.first);
-        await t.tapAt(Offset(r.left + (i % 10 + 0.5) * r.width / 10, r.top + (i ~/ 10 % 10 + 0.5) * r.height / 10));
-        await t.pump(const Duration(milliseconds: 20));
-        await warte(t);
+        final s = stand(x);
+        if (!s.dran) continue;
+        final f = [for (var k = 0; k < 100; k++) if (!s.gegner.schuesse.contains(k)) k].first;
+        await tippe(t, x, (f % 10 + 0.5) / 10, (f ~/ 10 + 0.5) / 10);
+        await warte(t, 2);
       }
       expect(t.takeException(), isNull);
-      if (find.textContaining('Alle Schiffe versenkt').evaluate().isNotEmpty) break;
     }
     await warte(t, 4);
+    final sa = stand(a), sb = stand(b);
+    expect(sa.vorbei && sb.vorbei, isTrue);
+    expect('${sa.ich.schiffe}', '${sb.gegner.schiffe}');
+    expect('${sa.gegner.schuesse}', '${sb.ich.schuesse}');
     expect(find.textContaining('Alle Schiffe versenkt'), findsOneWidget);
     expect(find.textContaining('Deine Flotte ist versenkt'), findsOneWidget);
     await weg(t);
