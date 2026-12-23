@@ -90,6 +90,12 @@ void main() {
     await t.pump();
     final a = find.byKey(const ValueKey('a')), b = find.byKey(const ValueKey('b'));
     await t.pump(const Duration(milliseconds: 600));
+    // Manche Spiele fragen beim Öffnen nach Gegner und Stufe: Fenster schließen
+    for (final x in [a, b]) {
+      t.state<NavigatorState>(find.descendant(of: x, matching: find.byType(Navigator)).first).popUntil((r) => r.isFirst);
+    }
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 600));
     Finder in_(Finder w, Finder x) => find.descendant(of: w, matching: x);
     for (final x in [a, b]) {
       final s = t.state(in_(x, find.byType(typ)));
