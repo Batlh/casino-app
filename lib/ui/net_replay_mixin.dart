@@ -282,7 +282,7 @@ mixin NetReplayScreen<T extends StatefulWidget> on State<T> {
         onClose: replayClose,
       );
     }
-    if (_panel) {
+    if (_panel && h == null) {
       return NetStartPanel(
         name: _name,
         onName: (v) {

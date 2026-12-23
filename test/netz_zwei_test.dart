@@ -104,6 +104,7 @@ void main() {
       final ta = tisch(a), tb = tisch(b);
       expect(ta.replayPlaying && tb.replayPlaying, isTrue);
       expect((ta.ich, tb.ich), (0, 1));
+      expect(find.byType(NetStartPanel), findsNothing, reason: 'beide sehen den Tisch');
       expect((ta.name(0), tb.name(1)), ('Du', 'Du'));
       final zuege = [0, 0];
       var runden = 0;
@@ -144,7 +145,6 @@ void main() {
           if (runden < 2) {
             await t.tap(find.descendant(of: a, matching: find.byWidgetPredicate((w) => w is ActionButton && w.primary && w.onPressed != null)).first);
             await warte(t, 6);
-            debugPrint('$name: Gastgeber vorbei=${ta.spiel.vorbei} log=${ta.spiel.actionLog.length}, Gast log=${tb.spiel.actionLog.length}, Knöpfe ${[for (final w in t.widgetList<ActionButton>(find.byType(ActionButton))) '${w.label}/${w.primary}/${w.onPressed != null}']}');
             expect(tb.spiel.vorbei, isFalse, reason: 'nächste Runde kommt beim Gast an');
           }
         }

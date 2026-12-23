@@ -274,7 +274,7 @@ mixin NetSharedTable<T extends StatefulWidget> on State<T> {
         minPlayers: 1,
       );
     }
-    if (_panel) {
+    if (_panel && h == null) {
       return NetStartPanel(
         name: _name,
         onName: (v) {
