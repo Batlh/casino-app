@@ -2,10 +2,11 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gluckspfennig/core/scope.dart';
 import 'package:gluckspfennig/core/settings.dart';
 import 'package:gluckspfennig/core/sfx.dart';
+import 'package:gluckspfennig/core/theme.dart';
 import 'package:gluckspfennig/core/wallet.dart';
-import 'package:gluckspfennig/main.dart';
 import 'package:gluckspfennig/games/brett/brett_engine.dart';
 import 'package:gluckspfennig/games/brett/brett_screens.dart';
 import 'package:gluckspfennig/games/extra/netz.dart';
@@ -38,7 +39,13 @@ void main() {
     addTearDown(t.view.reset);
     SharedPreferences.setMockInitialValues({'settings.botSpeed': 'fast'});
     final prefs = await SharedPreferences.getInstance();
-    GluckspfennigApp app(Key k) => GluckspfennigApp(key: k, wallet: Wallet(prefs), sfx: Sfx(prefs, silent: true), settings: Settings(prefs));
+    Widget app(Key k) => AppScope(
+          key: k,
+          wallet: Wallet(prefs),
+          sfx: Sfx(prefs, silent: true),
+          settings: Settings(prefs),
+          child: MaterialApp(theme: buildTheme(Brightness.light), home: screen()),
+        );
     await t.pumpWidget(Directionality(
       textDirection: TextDirection.ltr,
       child: Row(children: [
@@ -51,10 +58,6 @@ void main() {
     ));
     await t.pump();
     final a = find.byKey(const ValueKey('a')), b = find.byKey(const ValueKey('b'));
-    for (final x in [a, b]) {
-      t.state<NavigatorState>(find.descendant(of: x, matching: find.byType(Navigator)).first).push(MaterialPageRoute<void>(builder: (_) => screen()));
-    }
-    await t.pump();
     await t.pump(const Duration(milliseconds: 600));
     Finder in_(Finder w, Finder x) => find.descendant(of: w, matching: x);
     for (final x in [a, b]) {
