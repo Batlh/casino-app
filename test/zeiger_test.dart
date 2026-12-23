@@ -43,7 +43,9 @@ void main() {
     // Ausgeschaltet passiert nichts
     await t.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     expect(z.ort.value, isNull);
+    FocusManager.instance.primaryFocus?.unfocus();
     await t.pumpWidget(probe(true));
+    await t.pump();
     await t.sendKeyEvent(LogicalKeyboardKey.enter);
     expect(z.ort.value, const Offset(200, 400));
     await halte(LogicalKeyboardKey.arrowUp, () => z.ort.value!.dy < 200);
