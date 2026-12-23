@@ -133,6 +133,8 @@ class _ShogiScreenState extends State<ShogiScreen> with NetDuelScreen {
   @override
   void dispose() {
     _persist();
+    _token++;
+    duelDispose();
     super.dispose();
   }
 

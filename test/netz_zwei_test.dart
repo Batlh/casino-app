@@ -91,14 +91,17 @@ void main() {
     final a = find.byKey(const ValueKey('a')), b = find.byKey(const ValueKey('b'));
     await t.pump(const Duration(milliseconds: 600));
     // Manche Spiele fragen beim Öffnen nach Gegner und Stufe: mit der Vorauswahl anfangen
-    for (final x in [a, b]) {
-      final los = find.descendant(of: find.descendant(of: x, matching: find.byType(BottomSheet)), matching: find.byWidgetPredicate((w) => w is FilledButton));
-      if (los.evaluate().isEmpty) continue;
+    for (var i = 0; i < 6; i++) {
+      final x = [a, b][i % 2], fenster = find.descendant(of: x, matching: find.byType(BottomSheet));
+      if (fenster.evaluate().isEmpty) continue;
+      var los = find.descendant(of: fenster, matching: find.byType(FilledButton));
+      if (los.evaluate().isEmpty) los = find.descendant(of: fenster, matching: find.byType(InkWell));
       await t.ensureVisible(los.last);
       await t.pump();
       await t.tap(los.last);
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 600));
     }
-    await t.pump();
     await t.pump(const Duration(milliseconds: 600));
     Finder in_(Finder w, Finder x) => find.descendant(of: w, matching: x);
     for (final x in [a, b]) {
