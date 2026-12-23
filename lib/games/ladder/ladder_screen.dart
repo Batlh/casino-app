@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../core/stil.dart';
 import '../../core/debug_log.dart';
 import '../../core/scope.dart';
 import '../../core/settings.dart';
@@ -298,7 +299,7 @@ class _LadderScreenState extends State<LadderScreen> with NetReplayScreen {
                     border: Border.all(color: i == g.current && !g.over ? p.accent : p.panelEdge),
                   ),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    CircleAvatar(radius: 8, backgroundColor: seatColors[i]),
+                    CircleAvatar(radius: 8, backgroundColor: seatColors[i], child: Farbzeichen(i, size: 13)),
                     const SizedBox(width: 6),
                     Text('${_seats[i].name} · ${g.positions[i]}', style: TextStyle(color: i == g.current && !g.over ? p.onAccent : p.onFelt, fontWeight: FontWeight.w700)),
                   ]),
@@ -382,6 +383,7 @@ class _LadderPainter extends CustomPainter {
       final c = base + shift;
       canvas.drawCircle(c + Offset(u * 0.03, u * 0.05), u * 0.2, Paint()..color = Colors.black38);
       canvas.drawCircle(c, u * 0.2, Paint()..color = seatColors[i]);
+      malFarbzeichen(canvas, c, u * 0.12, i);
       canvas.drawCircle(c, u * 0.2, Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = u * 0.04

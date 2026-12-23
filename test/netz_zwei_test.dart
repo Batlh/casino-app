@@ -90,9 +90,13 @@ void main() {
     await t.pump();
     final a = find.byKey(const ValueKey('a')), b = find.byKey(const ValueKey('b'));
     await t.pump(const Duration(milliseconds: 600));
-    // Manche Spiele fragen beim Öffnen nach Gegner und Stufe: Fenster schließen
+    // Manche Spiele fragen beim Öffnen nach Gegner und Stufe: mit der Vorauswahl anfangen
     for (final x in [a, b]) {
-      t.state<NavigatorState>(find.descendant(of: x, matching: find.byType(Navigator)).first).popUntil((r) => r.isFirst);
+      final los = find.descendant(of: find.descendant(of: x, matching: find.byType(BottomSheet)), matching: find.byWidgetPredicate((w) => w is FilledButton));
+      if (los.evaluate().isEmpty) continue;
+      await t.ensureVisible(los.last);
+      await t.pump();
+      await t.tap(los.last);
     }
     await t.pump();
     await t.pump(const Duration(milliseconds: 600));
@@ -128,7 +132,7 @@ void main() {
     expect(t.takeException(), isNull);
     await t.pumpWidget(const SizedBox());
     await warte(t, 10);
-    await t.pump(const Duration(seconds: 8));
+    await t.pump(const Duration(seconds: 30));
   }
 
   final tische = <String, (Widget Function(), Type)>{

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../core/stil.dart';
 import '../../core/debug_log.dart';
 import '../../core/scope.dart';
 import '../../core/settings.dart';
@@ -357,7 +358,7 @@ class _MadnScreenState extends State<MadnScreen> with NetReplayScreen {
                             border: Border.all(color: i == g.current && g.phase != MadnPhase.over ? p.accent : p.panelEdge),
                           ),
                           child: Row(mainAxisSize: MainAxisSize.min, children: [
-                            CircleAvatar(radius: 8, backgroundColor: seatColors[i]),
+                            CircleAvatar(radius: 8, backgroundColor: seatColors[i], child: Farbzeichen(i, size: 13)),
                             const SizedBox(width: 6),
                             Text(
                               '${_seats[i].name} · ${g.pieces[i].where((x) => x >= MadnGame.goalStart).length}/4',
@@ -514,7 +515,7 @@ class _MadnPainter extends CustomPainter {
         }
         canvas.drawCircle(c + Offset(u * 0.04, u * 0.06), u * 0.28, Paint()..color = Colors.black38);
         canvas.drawCircle(c, u * 0.28, Paint()..color = seatColors[s]);
-        canvas.drawCircle(c - Offset(u * 0.08, u * 0.08), u * 0.09, Paint()..color = Colors.white54);
+        farbzeichen.value ? malFarbzeichen(canvas, c, u * 0.17, s) : canvas.drawCircle(c - Offset(u * 0.08, u * 0.08), u * 0.09, Paint()..color = Colors.white54);
         canvas.drawCircle(c, u * 0.28, Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = u * 0.04

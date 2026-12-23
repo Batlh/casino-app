@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../core/stil.dart';
 import '../../core/theme.dart';
 import '../../ui/widgets.dart';
 import 'eins_engine.dart';
@@ -80,6 +81,10 @@ void paintEinsCard(Canvas canvas, Rect rect, EinsFace? face, {bool dark = false}
   // Ecke oben links
   final corner = rect.topLeft + Offset(w * 0.17, w * 0.2);
   _symbol(canvas, face, corner, w * 0.34, big: false, colors: colors);
+
+  // Farbhilfe: Zeichen der Farbe oben rechts, bei Kraftkarten auch in der zweiten Farbe
+  if (face.color != null) malFarbzeichen(canvas, rect.topRight + Offset(-w * 0.2, w * 0.2), w * 0.12, face.color!.index % 4);
+  if (face.flexColor != null) malFarbzeichen(canvas, rect.bottomRight - Offset(w * 0.17, w * 0.2), w * 0.09, face.flexColor!.index % 4);
 
   // Abzeichen unten
   final badgeAt = rect.bottomLeft + Offset(w * 0.2, -w * 0.2);
@@ -361,6 +366,10 @@ void _wheel(Canvas c, Offset o, double r, List<EinsColor> colors) {
     );
   }
   c.drawCircle(o, r, _stroke(r * 0.1));
+  for (var i = 0; i < 4; i++) {
+    final a = -math.pi / 4 + i * math.pi / 2;
+    malFarbzeichen(c, o + Offset(math.cos(a), math.sin(a)) * (r * 0.58), r * 0.24, colors[i].index % 4);
+  }
 }
 
 void _back(Canvas c, Rect r) {
@@ -468,14 +477,17 @@ Future<EinsColor?> showColorPicker(
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(color: _cream, width: 3),
                         ),
-                        child: Text(
-                          colorName(c),
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w700,
-                            fontSize: 16,
+                        child: Column(mainAxisSize: MainAxisSize.min, children: [
+                          Text(
+                            colorName(c),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 16,
+                            ),
                           ),
-                        ),
+                          Farbzeichen(c.index % 4, size: 22),
+                        ]),
                       ),
                     ),
                   ),

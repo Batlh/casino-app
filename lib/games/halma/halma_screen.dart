@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../core/stil.dart';
 import '../../core/debug_log.dart';
 import '../../core/scope.dart';
 import '../../core/settings.dart';
@@ -327,7 +328,7 @@ class _HalmaScreenState extends State<HalmaScreen> with NetReplayScreen {
                         border: Border.all(color: i == g.current && !g.over ? p.accent : p.panelEdge),
                       ),
                       child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        CircleAvatar(radius: 8, backgroundColor: seatColors[i]),
+                        CircleAvatar(radius: 8, backgroundColor: seatColors[i], child: Farbzeichen(i, size: 13)),
                         const SizedBox(width: 6),
                         Text(
                           '${_seats[i].name} · ${_inTarget(g, i)}/10',
@@ -430,7 +431,7 @@ class _HalmaPainter extends CustomPainter {
       if (v < 0) continue;
       canvas.drawCircle(c + Offset(unit * 0.05, unit * 0.08), unit * 0.4, Paint()..color = Colors.black38);
       canvas.drawCircle(c, unit * 0.4, Paint()..color = seatColors[v]);
-      canvas.drawCircle(c - Offset(unit * 0.12, unit * 0.12), unit * 0.12, Paint()..color = Colors.white54);
+      farbzeichen.value ? malFarbzeichen(canvas, c, unit * 0.23, v) : canvas.drawCircle(c - Offset(unit * 0.12, unit * 0.12), unit * 0.12, Paint()..color = Colors.white54);
       if (i == sel) {
         canvas.drawCircle(c, unit * 0.5, Paint()
           ..style = PaintingStyle.stroke

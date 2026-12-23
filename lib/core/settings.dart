@@ -44,6 +44,7 @@ class Settings extends ChangeNotifier {
         ) {
     tileHints.value = mahjongHints;
     vierfarben.value = vierfarbenblatt;
+    farbzeichen.value = farbhilfe;
     wuerfelStil.value = wuerfel;
   }
 
@@ -52,6 +53,14 @@ class Settings extends ChangeNotifier {
   set vierfarbenblatt(bool value) {
     _prefs.setBool('settings.vierfarben', value);
     vierfarben.value = value;
+    notifyListeners();
+  }
+
+  /// Farbhilfe: Zeichen auf den Farben von Eins!, Viererkette und den Spielfiguren.
+  bool get farbhilfe => _prefs.getBool('settings.farbhilfe') ?? false;
+  set farbhilfe(bool value) {
+    _prefs.setBool('settings.farbhilfe', value);
+    farbzeichen.value = value;
     notifyListeners();
   }
 

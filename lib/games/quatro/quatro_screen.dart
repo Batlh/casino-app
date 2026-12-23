@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../core/stil.dart';
 import '../../core/scope.dart';
 import '../../core/sfx.dart';
 import '../../core/theme.dart';
@@ -602,6 +603,7 @@ class TileView extends StatelessWidget {
           ),
         ),
         ),
+        Positioned(left: size * 0.05, bottom: size * 0.05, child: Farbzeichen(tile.color.index % 4, size: size * 0.27)),
         if (icon != null)
           Positioned(
             right: size * 0.04,

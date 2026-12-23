@@ -153,6 +153,13 @@ Widget _general(BuildContext context) {
           ),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
+            title: Text('Farbhilfe', style: TextStyle(color: p.ink, fontSize: 17)),
+            subtitle: Text('Jede Farbe bekommt zusätzlich ein Zeichen, in Eins!, Viererkette, Mensch ärgere dich nicht, Halma und Leiterspiel.', style: TextStyle(color: p.inkSoft)),
+            value: app.settings.farbhilfe,
+            onChanged: (v) => app.settings.farbhilfe = v,
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
             title: Text('Automatisch nach Updates suchen', style: TextStyle(color: p.ink, fontSize: 17)),
             subtitle: Text(
               'Fragt beim Start bei GitHub nach, ob es eine neue Version gibt, und bietet sie zum Installieren an. '
