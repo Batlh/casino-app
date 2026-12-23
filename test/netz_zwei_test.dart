@@ -14,11 +14,42 @@ import 'package:gluckspfennig/games/lege/canasta_engine.dart';
 import 'package:gluckspfennig/games/lege/elf_engine.dart';
 import 'package:gluckspfennig/games/lege/lege_screens.dart';
 import 'package:gluckspfennig/games/lege/rommee_engine.dart';
+import 'package:gluckspfennig/games/arschloch/ah_screen.dart';
+import 'package:gluckspfennig/games/madn/madn_screen.dart';
+import 'package:gluckspfennig/games/ladder/ladder_screen.dart';
+import 'package:gluckspfennig/games/quatro/quatro_screen.dart';
+import 'package:gluckspfennig/games/pikdame/pd_screen.dart';
+import 'package:gluckspfennig/games/kniffel/kniffel_screen.dart';
+import 'package:gluckspfennig/games/memory/memory_screen.dart';
+import 'package:gluckspfennig/games/hearts/hearts_screen.dart';
+import 'package:gluckspfennig/games/halma/halma_screen.dart';
+import 'package:gluckspfennig/games/mahjong/riichi_screen.dart';
+import 'package:gluckspfennig/games/craps/craps_screen.dart';
+import 'package:gluckspfennig/games/gluecksrad/gluecksrad_screen.dart';
+import 'package:gluckspfennig/games/sicbo/sicbo_screen.dart';
+import 'package:gluckspfennig/games/horses/horse_screen.dart';
+import 'package:gluckspfennig/games/blackjack/blackjack_screen.dart';
+import 'package:gluckspfennig/games/caribbean/caribbean_screen.dart';
+import 'package:gluckspfennig/games/keno/keno_screen.dart';
+import 'package:gluckspfennig/games/threecard/three_card_screen.dart';
+import 'package:gluckspfennig/games/baccarat/baccarat_screen.dart';
+import 'package:gluckspfennig/games/roulette/roulette_screen.dart';
+import 'package:gluckspfennig/games/backgammon/bg_screen.dart';
+import 'package:gluckspfennig/games/reversi/reversi_screen.dart';
+import 'package:gluckspfennig/games/chess/chess_screen.dart';
+import 'package:gluckspfennig/games/shogi/shogi_screen.dart';
+import 'package:gluckspfennig/games/go/go_screen.dart';
+import 'package:gluckspfennig/games/dame/dame_screen.dart';
+import 'package:gluckspfennig/games/muehle/muehle_screen.dart';
 import 'package:gluckspfennig/games/stich/stich_engine.dart';
 import 'package:gluckspfennig/games/stich/stich_screen.dart';
+import 'package:gluckspfennig/games/wuerfel/wuerfel_engine.dart';
+import 'package:gluckspfennig/games/wuerfel/wuerfel_partien.dart';
+import 'package:gluckspfennig/games/wuerfel/wuerfel_screens.dart';
 import 'package:gluckspfennig/ui/net_duel_mixin.dart';
 import 'package:gluckspfennig/ui/net_panels.dart';
 import 'package:gluckspfennig/ui/net_replay_mixin.dart';
+import 'package:gluckspfennig/ui/net_shared_mixin.dart';
 import 'package:gluckspfennig/ui/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -62,7 +93,13 @@ void main() {
     Finder in_(Finder w, Finder x) => find.descendant(of: w, matching: x);
     for (final x in [a, b]) {
       final s = t.state(in_(x, find.byType(typ)));
-      s is NetReplayScreen ? s.replayOpenPanel() : (s as NetDuelScreen).duelOpenPanel();
+      if (s is NetReplayScreen) {
+        s.replayOpenPanel();
+      } else if (s is NetDuelScreen) {
+        s.duelOpenPanel();
+      } else {
+        (s as NetSharedTable).sharedOpenPanel();
+      }
     }
     await t.pump();
     await t.tap(in_(a, find.text('Tisch eröffnen')));
@@ -96,6 +133,9 @@ void main() {
     'Doppelkopf': (() => StichScreen(doppelkopf), StichScreen),
     'Schafkopf': (() => StichScreen(schafkopf), StichScreen),
     'Watten': (() => StichScreen(watten), StichScreen),
+    'Zehntausend': (() => const ZehntausendScreen(), ZehntausendScreen),
+    'Mäxchen': (() => const MaexchenScreen(), MaexchenScreen),
+    'Schocken': (() => const SchockenScreen(), SchockenScreen),
   };
   tische.forEach((name, e) {
     testWidgets('Zwei Geräte: $name', (t) async {
@@ -109,7 +149,7 @@ void main() {
       final zuege = [0, 0];
       var runden = 0;
       final rng = Random(4);
-      for (var i = 0; i < 700 && runden < 2; i++) {
+      for (var i = 0; i < 1500 && runden < 2; i++) {
         // Beide Seiten lassen den Computer für sich denken, der Zug geht aber den echten Weg über das Netz
         for (final (k, x) in [ta, tb].indexed) {
           final s = x.spiel;
@@ -153,6 +193,49 @@ void main() {
       expect(zuege.every((z) => z > 0), isTrue, reason: '$zuege');
       await weg(t);
     }, timeout: const Timeout(Duration(minutes: 4)));
+  });
+
+  // Die älteren Netzspiele: Nach dem Start müssen beide den Tisch sehen, nicht mehr die Netzauswahl
+  <Type, Widget Function()>{
+    ArschlochScreen: () => const ArschlochScreen(),
+    MadnScreen: () => const MadnScreen(),
+    LadderScreen: () => const LadderScreen(),
+    QuatroScreen: () => const QuatroScreen(),
+    PikDameScreen: () => const PikDameScreen(),
+    KniffelScreen: () => const KniffelScreen(),
+    MemoryScreen: () => const MemoryScreen(),
+    HeartsScreen: () => const HeartsScreen(),
+    HalmaScreen: () => const HalmaScreen(),
+    RiichiScreen: () => const RiichiScreen(),
+    CrapsScreen: () => const CrapsScreen(),
+    GluecksradScreen: () => const GluecksradScreen(),
+    SicBoScreen: () => const SicBoScreen(),
+    HorseScreen: () => const HorseScreen(),
+    BlackjackScreen: () => const BlackjackScreen(),
+    CaribbeanScreen: () => const CaribbeanScreen(),
+    KenoScreen: () => const KenoScreen(),
+    ThreeCardScreen: () => const ThreeCardScreen(),
+    BaccaratScreen: () => const BaccaratScreen(),
+    RouletteScreen: () => const RouletteScreen(),
+    BgScreen: () => const BgScreen(),
+    ReversiScreen: () => const ReversiScreen(),
+    ChessScreen: () => const ChessScreen(),
+    ShogiScreen: () => const ShogiScreen(),
+    GoScreen: () => const GoScreen(),
+    DameScreen: () => const DameScreen(),
+    MuehleScreen: () => const MuehleScreen(),
+  }.forEach((typ, f) {
+    testWidgets('Zwei Geräte sehen den Tisch: $typ', (t) async {
+      final (a, b) = await verbinde(t, f, typ);
+      for (final x in [a, b]) {
+        final s = t.state(find.descendant(of: x, matching: find.byType(typ)));
+        expect(s is NetReplayScreen ? s.replayPlaying : s is NetDuelScreen ? s.duelPlaying : (s as NetSharedTable).sharedPlaying, isTrue);
+      }
+      expect(find.byType(NetStartPanel), findsNothing);
+      expect(find.byType(NetHostLobby), findsNothing);
+      expect(find.byType(NetGuestWaiting), findsNothing);
+      await weg(t);
+    });
   });
 
   /// Mitte eines Feldes auf dem Brett von Seite [x] antippen.
@@ -249,6 +332,16 @@ List<Object?>? _naechster(NetzSpiel s, Random rng) {
     final k = s.bot();
     return k != null ? ['l', k.farbe, k.zahl] : [s.darfZiehen ? 'z' : 'w'];
   }
+  if (s is Zehntausend) {
+    if (!s.geworfen) return ['w', <int>[]];
+    final f = s.frei, i = [for (final k in zehntausendBeste([for (final x in f) s.w[x]])) f[k]];
+    return [s.offen + s.punkte(i) >= Zehntausend.mindest ? 's' : 'w', i];
+  }
+  if (s is Maexchen) {
+    if (s.geworfen) return ['a', max(maexchenRang(s.wahr), s.angesagt + 1)];
+    return s.angesagt < 0 ? ['w'] : [s.angesagt == 20 ? 'h' : s.angesagt > 9 ? 'z' : 'w'];
+  }
+  if (s is Schocken) return s.wuerfe == 0 ? ['w', <int>[]] : ['s'];
   if (s is Rommee) {
     final h = s.hand[s.dran];
     if (!s.gezogen) return ['s'];

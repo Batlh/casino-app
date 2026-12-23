@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gluckspfennig/games/wuerfel/wuerfel_engine.dart';
+import 'package:gluckspfennig/games/wuerfel/wuerfel_partien.dart';
 
 void main() {
   test('Zehntausend: Wertung', () {
@@ -51,5 +52,49 @@ void main() {
     expect(schockWert([3, 1, 2]).deckel, 2);
     expect(schockBesser((w: [6, 5, 4], wuerfe: 1, platz: 2), (w: [4, 5, 6], wuerfe: 2, platz: 0)), isTrue);
     expect(schockBesser((w: [6, 5, 4], wuerfe: 2, platz: 2), (w: [4, 5, 6], wuerfe: 2, platz: 0)), isFalse);
+  });
+
+  test('Partien laufen bis zum Ende und lassen sich nachspielen', () {
+    for (var seed = 0; seed < 60; seed++) {
+      for (final neu in <WuerfelPartie Function()>[
+        () => Zehntausend(2 + seed % 3, Random(seed)),
+        () => Maexchen(2 + seed % 3, Random(seed)),
+        () => Schocken(2 + seed % 3, Random(seed)),
+      ]) {
+        final g = neu();
+        for (var i = 0; !g.vorbei; i++) {
+          final n = g.actionLog.length;
+          g.botSchritt();
+          expect(g.actionLog.length, n + 1, reason: '${g.runtimeType} hängt fest');
+          expect(i, lessThan(6000));
+          if (g is Schocken && !g.vorbei) expect(g.deckel.fold(g.stapel, (int a, d) => a + d), Schocken.deckelGesamt);
+        }
+        final h = neu();
+        for (final a in g.actionLog) {
+          expect(h.tue(a), isTrue);
+        }
+        expect(h.sieger, g.sieger);
+        expect(h.wurf, g.wurf);
+      }
+    }
+  });
+
+  test('Unerlaubte Züge werden abgelehnt', () {
+    final z = Zehntausend(2, Random(1));
+    expect(z.sichere([]), isFalse);
+    expect(z.wirf([0]), isFalse);
+    final m = Maexchen(2, Random(1));
+    expect(m.zweifle(), isFalse);
+    expect(m.sage(3), isFalse);
+    m.wirf();
+    expect(m.wirf(), isFalse);
+    expect(m.sage(20), isTrue);
+    expect(m.wirf(), isFalse, reason: 'Mäxchen lässt sich nicht überbieten');
+    final s = Schocken(2, Random(1));
+    expect(s.stehe(), isFalse);
+    expect(s.wirf([1]), isFalse);
+    expect(s.wirf([]), isTrue);
+    expect(s.wirf([0, 1, 2]), isFalse);
+    expect(s.actionLog.length, 1);
   });
 }
