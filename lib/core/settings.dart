@@ -64,6 +64,13 @@ class Settings extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Zeiger für Gamepad und Tastatur (ui/zeiger.dart).
+  bool get zeiger => _prefs.getBool('settings.zeiger') ?? false;
+  set zeiger(bool value) {
+    _prefs.setBool('settings.zeiger', value);
+    notifyListeners();
+  }
+
   /// Größere Schrift in der ganzen App.
   bool get grosseSchrift => _prefs.getBool('settings.grosseSchrift') ?? false;
   set grosseSchrift(bool value) {

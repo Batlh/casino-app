@@ -160,6 +160,17 @@ Widget _general(BuildContext context) {
           ),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
+            title: Text('Gamepad und Tastatur', style: TextStyle(color: p.ink, fontSize: 17)),
+            subtitle: Text(
+              'Steuerkreuz oder Pfeiltasten bewegen einen Zeiger. A, Enter oder Leertaste tippt, gedrückt halten zieht. B geht zurück, Schultertasten oder Bild auf und ab blättern. '
+              'Ein Gamepad geht nur unter Android, am PC die Tastatur.',
+              style: TextStyle(color: p.inkSoft),
+            ),
+            value: app.settings.zeiger,
+            onChanged: (v) => app.settings.zeiger = v,
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
             title: Text('Automatisch nach Updates suchen', style: TextStyle(color: p.ink, fontSize: 17)),
             subtitle: Text(
               'Fragt beim Start bei GitHub nach, ob es eine neue Version gibt, und bietet sie zum Installieren an. '

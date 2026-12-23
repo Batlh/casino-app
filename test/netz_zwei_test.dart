@@ -46,6 +46,7 @@ import 'package:gluckspfennig/games/stich/stich_screen.dart';
 import 'package:gluckspfennig/games/wuerfel/wuerfel_engine.dart';
 import 'package:gluckspfennig/games/wuerfel/wuerfel_partien.dart';
 import 'package:gluckspfennig/games/wuerfel/wuerfel_screens.dart';
+import 'package:gluckspfennig/ui/extras_screens.dart';
 import 'package:gluckspfennig/ui/net_duel_mixin.dart';
 import 'package:gluckspfennig/ui/net_panels.dart';
 import 'package:gluckspfennig/ui/net_replay_mixin.dart';
@@ -91,7 +92,7 @@ void main() {
     final a = find.byKey(const ValueKey('a')), b = find.byKey(const ValueKey('b'));
     await t.pump(const Duration(milliseconds: 600));
     // Manche Spiele fragen beim Öffnen nach Gegner und Stufe: mit der Vorauswahl anfangen
-    for (var i = 0; i < 6; i++) {
+    for (var i = 0; i < 12; i++) {
       final x = [a, b][i % 2], fenster = find.descendant(of: x, matching: find.byType(BottomSheet));
       if (fenster.evaluate().isEmpty) continue;
       var los = find.descendant(of: fenster, matching: find.byType(FilledButton));
@@ -249,6 +250,62 @@ void main() {
       expect(find.byType(NetGuestWaiting), findsNothing);
       await weg(t);
     });
+  });
+
+  testWidgets('Zwei Geräte: Spieleabend-Tafel', (t) async {
+    t.view.physicalSize = const Size(1700, 2400);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    SharedPreferences.setMockInitialValues({'save.spieleabend': '{"leute":["Anna","Ben"],"runden":[]}'});
+    final prefs = await SharedPreferences.getInstance();
+    await t.pumpWidget(Directionality(
+      textDirection: TextDirection.ltr,
+      child: Row(children: [
+        for (final k in ['a', 'b'])
+          SizedBox(
+            width: 850,
+            child: AppScope(
+              key: ValueKey(k),
+              wallet: Wallet(prefs),
+              sfx: Sfx(prefs, silent: true),
+              settings: Settings(prefs),
+              child: MaterialApp(theme: buildTheme(Brightness.light), home: const SpieleabendScreen()),
+            ),
+          ),
+      ]),
+    ));
+    await t.pump();
+    final a = find.byKey(const ValueKey('a')), b = find.byKey(const ValueKey('b'));
+    Finder in_(Finder w, Finder x) => find.descendant(of: w, matching: x);
+    await t.tap(in_(a, find.text('Tafel teilen')));
+    await warte(t, 8);
+    final port = RegExp(r':(\d+)').allMatches(t.widget<Text>(in_(a, find.textContaining('Von Hand beitreten'))).data!).last[1]!;
+    await t.tap(in_(b, find.text('Tafel ansehen')));
+    await warte(t, 6);
+    await t.enterText(in_(b, find.byType(TextField)).last, '127.0.0.1:$port');
+    await t.tap(in_(b, find.text('Verbinden')));
+    await warte(t, 12);
+    expect(in_(a, find.textContaining('Verbunden: Gast')), findsOneWidget);
+    // Gast trägt sich ein und danach ein Spiel, beides erscheint auf beiden Geräten
+    await t.enterText(in_(b, find.byType(TextField)).first, 'Cem');
+    await t.tap(in_(b, find.text('Dazu')));
+    await warte(t, 5);
+    expect(find.widgetWithText(ChoiceChip, 'Cem'), findsNWidgets(2));
+    for (final n in ['Cem', 'Anna', 'Ben']) {
+      await t.tap(in_(b, find.widgetWithText(ChoiceChip, n)));
+      await t.pump();
+    }
+    await t.tap(in_(b, find.text('Eintragen')));
+    await warte(t, 5);
+    expect(find.textContaining('Cem 3, Anna 1, Ben 0'), findsNWidgets(2));
+    // Gastgeber löscht, Gast sieht es; danach macht der Gastgeber zu
+    await t.tap(in_(a, find.text('Letztes löschen')));
+    await warte(t, 5);
+    expect(find.textContaining('Cem 3, Anna 1, Ben 0'), findsNothing);
+    await t.tap(in_(a, find.text('Nicht mehr teilen')));
+    await warte(t, 10);
+    expect(in_(b, find.text('Die Tafel wird nicht mehr geteilt')), findsOneWidget);
+    await weg(t);
   });
 
   /// Mitte eines Feldes auf dem Brett von Seite [x] antippen.

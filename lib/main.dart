@@ -20,6 +20,7 @@ import 'core/umzug.dart';
 import 'core/version.dart';
 import 'core/wallet.dart';
 import 'ui/lobby_screen.dart';
+import 'ui/zeiger.dart';
 
 Future<void> main() async {
   // Alle Fehler landen im Protokoll (Einstellungen → Fehlersuche), die App läuft weiter
@@ -155,9 +156,10 @@ class GluckspfennigApp extends StatelessWidget {
         builder: (context, child) => ListenableBuilder(
           listenable: settings,
           builder: (context, _) {
-            if (!settings.grosseSchrift) return child!;
+            final app = ZeigerSteuerung(aktiv: settings.zeiger, child: child!);
+            if (!settings.grosseSchrift) return app;
             final m = MediaQuery.of(context);
-            return MediaQuery(data: m.copyWith(textScaler: TextScaler.linear(m.textScaler.scale(10) / 10 * 1.18)), child: child!);
+            return MediaQuery(data: m.copyWith(textScaler: TextScaler.linear(m.textScaler.scale(10) / 10 * 1.18)), child: app);
           },
         ),
         home: const LobbyScreen(),
