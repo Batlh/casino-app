@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -111,7 +112,6 @@ class _KalahaState extends State<KalahaScreen> with PraemienSpiel, NetDuelScreen
     final t = _token;
     _busy = true;
     final wer = _g.dran;
-    if (duelPlaying && wer == duelSeat) duelSendMove(m);
     final anim = [..._g.feld];
     final weg = _g.ziehe(m);
     _hand = anim[m];
@@ -179,7 +179,11 @@ class _KalahaState extends State<KalahaScreen> with PraemienSpiel, NetDuelScreen
             onTapUp: (d) {
               if (_busy || !_mensch(_g.dran)) return;
               for (var i = 0; i < 14; i++) {
-                if (i != 6 && i != 13 && (d.localPosition - _ort(i, s, hoch)).distance < _radius(s, hoch) * 1.15) _ziehe(i);
+                if (i == 6 || i == 13 || (d.localPosition - _ort(i, s, hoch)).distance >= _radius(s, hoch) * 1.15) continue;
+                if (_aus || !_g.zuege().contains(i)) return;
+                if (duelPlaying) duelSendMove(i);
+                _ziehe(i);
+                return;
               }
             },
             child: CustomPaint(size: s, painter: ArtPaint((c, z) => _male(c, z, hoch))),
@@ -480,6 +484,11 @@ class _SchiffeState extends State<SchiffeScreen> with PraemienSpiel, NetDuelScre
         } else {
           _geg = f;
           _gegBereit = true;
+          if (duelSeat == 1 && _ichBereit) {
+            scheduleMicrotask(() {
+              if (mounted && duelPlaying) duelSendMove(['f', 1, _ich.schiffe]);
+            });
+          }
         }
         _beide();
       });
@@ -658,8 +667,9 @@ class _SchiffeState extends State<SchiffeScreen> with PraemienSpiel, NetDuelScre
                         : () => setState(() {
                               _wahl = -1;
                               if (duelPlaying) {
-                                duelSendMove(['f', duelSeat, _ich.schiffe]);
                                 _ichBereit = true;
+                                // Reihenfolge fest: erst Platz 0, dann Platz 1, sonst kreuzen sich die Züge
+                                if (duelSeat == 0 || _gegBereit) duelSendMove(['f', duelSeat, _ich.schiffe]);
                                 _beide();
                               } else {
                                 _phase = 1;
@@ -803,7 +813,10 @@ class _XiangqiState extends State<XiangqiScreen> with PraemienSpiel, NetDuelScre
 
   void _tipp(int i) {
     if (_aus || !_mensch(_g.rot)) return;
-    if (_ziele.contains(i)) return _ziehe(_wahl, i);
+    if (_ziele.contains(i)) {
+      if (duelPlaying) duelSendMove([_wahl, i]);
+      return _ziehe(_wahl, i);
+    }
     setState(() {
       final eigen = _g.feld[i] != 0 && (_g.feld[i] > 0) == _g.rot;
       _wahl = eigen && _wahl != i ? i : -1;
@@ -813,7 +826,6 @@ class _XiangqiState extends State<XiangqiScreen> with PraemienSpiel, NetDuelScre
   }
 
   void _ziehe(int von, int nach) {
-    if (duelPlaying && _mensch(_g.rot)) duelSendMove([von, nach]);
     app.sfx.play(_g.feld[nach] == 0 ? Sound.chip : Sound.coin);
     _g.ziehe(von, nach);
     _letzter = (von, nach);
@@ -944,3 +956,10 @@ class _XiangqiState extends State<XiangqiScreen> with PraemienSpiel, NetDuelScre
     tp.paint(c, m - Offset(tp.width / 2, tp.height / 2));
   }
 }
+
+/// Stellung eines Zweierspiels als Text, für Tests.
+String brettBild(Object state) => switch (state) {
+      _KalahaState k => '${k._g.feld}',
+      _XiangqiState x => '${x._g.feld}',
+      _ => '',
+    };

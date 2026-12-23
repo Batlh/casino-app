@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gluckspfennig/core/scope.dart';
 import 'package:gluckspfennig/games/cards/card_widgets.dart';
 import 'package:gluckspfennig/ui/lobby_extra.dart';
+import 'package:gluckspfennig/ui/net_panels.dart';
 import 'package:gluckspfennig/ui/widgets.dart';
 
 import 'widget_test.dart' show pumpApp, sizes;
@@ -22,6 +23,12 @@ void main() {
         final app = t.widget<AppScope>(find.byType(AppScope));
         app.wallet.credit(100000);
         for (var i = 0; i < 220; i++) {
+          if (find.byType(NetStartPanel).evaluate().isNotEmpty) {
+            // Hier keine echten Verbindungen, die prüft netz_zwei_test.dart
+            await t.tap(find.descendant(of: find.byType(NetStartPanel), matching: find.text('Zurück')));
+            await t.pump();
+            continue;
+          }
           final sheet = find.descendant(of: find.byType(BottomSheet), matching: find.byWidgetPredicate((w) => w is ListTile || w is ActionButton || w is InkWell));
           if (sheet.evaluate().isNotEmpty) {
             await t.tap(sheet.at(rng.nextInt(sheet.evaluate().length)), warnIfMissed: false);
