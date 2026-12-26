@@ -174,13 +174,18 @@ final Map<RubbelKind, _Bau> _bau2 = {
     ]..shuffle(rng));
   },
   RubbelKind.zahlenstapel: (s, prize, rng) {
-    final win = prize > 0 ? rng.nextInt(5) : -1;
-    while (true) {
-      final b = [for (var i = 0; i < 5; i++) i == win ? prize : _printedAmount(s, rng)];
-      if (win < 0) b.sort();
-      // Lange Reihen zahlen nie weniger als kurze
-      if ([for (var i = 1; i < 5; i++) b[i] >= b[i - 1]].contains(false)) continue;
-      return RubbelLos(sorte: s, prize: prize, rows: [for (final x in b) RubbelZeile(0, 0, x)], card: [
+    final stufen = _betraege(s);
+    // Hohe Gewinne liegen auf den langen Reihen: Lange Reihen zahlen nie weniger als kurze
+    final win = prize > 0 ? max(rng.nextInt(5), min(4, stufen.indexOf(prize) - 2)) : -1;
+    final b = [for (var i = 0; i < 5; i++) if (i <= win) _gedruckt(s, rng, bis: prize) else if (win < 0) _printedAmount(s, rng)]..sort();
+    if (win >= 0) {
+      b[win] = prize;
+      while (b.length < 5) {
+        final a = stufen.indexOf(b.last);
+        b.add(stufen[min(stufen.length - 1, a + rng.nextInt(2))]);
+      }
+    }
+    return RubbelLos(sorte: s, prize: prize, rows: [for (final x in b) RubbelZeile(0, 0, x)], card: [
         for (var i = 0; i < 5; i++)
           ...() {
             final a = 1 + rng.nextInt(9);
@@ -190,7 +195,6 @@ final Map<RubbelKind, _Bau> _bau2 = {
             }
           }(),
       ]);
-    }
   },
   RubbelKind.knappdaneben: (s, prize, rng) {
     final trost = prize == s.price && rng.nextInt(5) > 0;

@@ -808,9 +808,16 @@ RubbelLos _makeWelt(RubbelSorte s, int prize, Random rng, int wunsch) {
         final calls = {for (final f in felder) if (f != 12) card[f]};
         calls.addAll(zahlen(75).where((z) => !calls.contains(z)).take(24 - calls.length));
         // Beträge steigen von der Linie über die Ecken zum X
-        final b = [_printedAmount(s, rng), _printedAmount(s, rng), _printedAmount(s, rng)];
-        if (fig >= 0) b[fig] = prize;
-        if (b[0] > b[1] || b[1] > b[2]) continue;
+        final b = [_printedAmount(s, rng), _printedAmount(s, rng), _printedAmount(s, rng)]..sort();
+        if (fig >= 0) {
+          b[fig] = prize;
+          for (var k = 0; k < fig; k++) {
+            b[k] = min(b[k], prize);
+          }
+          for (var k = fig + 1; k < 3; k++) {
+            b[k] = max(b[k], prize);
+          }
+        }
         final l = RubbelLos(sorte: s, prize: prize, card: card, calls: calls.toList()..sort(), rows: [for (final x in b) RubbelZeile(0, 0, x)]);
         if (_evaluateWelt(l) == prize) return l;
       }

@@ -99,6 +99,9 @@ void main() {
       }
       await tester.pump(const Duration(milliseconds: 300));
       await snap('rubbel_eu_${s.id}');
+      final aus = find.byKey(const ValueKey('risiko:aus'));
+      if (aus.evaluate().isNotEmpty) await tester.tap(aus);
+      await tester.pump(const Duration(milliseconds: 300));
       if (s.kind == RubbelKind.losheft) {
         for (var i = 1; i < 4; i++) {
           await tester.tap(find.byKey(ValueKey('seite:$i')));

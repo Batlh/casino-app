@@ -67,6 +67,27 @@ void main() {
     expect((schlaegt(1, 0), schlaegt(2, 1), schlaegt(0, 2)), (true, true, true));
   });
 
+  test('Kein Los braucht zum Bedrucken spürbar lange, auch nicht beim Hauptgewinn', () {
+    for (final s in rubbelSorten) {
+      for (final p in [0, ...s.table.map((p) => p.amount)]) {
+        final w = Stopwatch()..start();
+        for (var i = 0; i < 40; i++) {
+          makeRubbelLosFor(s, p, Random(i + 999));
+        }
+        // Großzügig: 40 Lose in zwei Sekunden, damit langsame Prüfrechner nicht stören
+        expect(w.elapsedMilliseconds, lessThan(2000), reason: '${s.name} bei $p');
+      }
+    }
+  });
+
+  test('Zahlenstapel: lange Reihen zahlen nie weniger als kurze', () {
+    for (final l in lose('zahlenstapel')) {
+      for (var i = 1; i < 5; i++) {
+        expect(l.rows[i].amount, greaterThanOrEqualTo(l.rows[i - 1].amount));
+      }
+    }
+  });
+
   test('Jede Sorte hat eine Zeichnung (das Losheft zeichnet seine Seiten)', () {
     for (final s in rubbelSorten.where((s) => s.land != 'Klassiker' && s.kind != RubbelKind.losheft)) {
       expect(euAspect(s.kind) ?? weltAspect(s.kind) ?? mehrAspect(s.kind), isNotNull, reason: s.name);
