@@ -21,8 +21,13 @@ import 'core/version.dart';
 import 'core/wallet.dart';
 import 'ui/lobby_screen.dart';
 import 'ui/zeiger.dart';
+import 'games/pinball/experimental_r193/lab_screen.dart';
 
 Future<void> main() async {
+  if (const bool.fromEnvironment('PINBALL_R193_LAB')) {
+    runApp(const R193LabApp());
+    return;
+  }
   // Alle Fehler landen im Protokoll (Einstellungen → Fehlersuche), die App läuft weiter
   runZonedGuarded(() async {
     WidgetsFlutterBinding.ensureInitialized();

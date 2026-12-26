@@ -1,0 +1,63 @@
+name: Kandidat prüfen
+# Nur für Prüfzweige: testen und eine Windows-EXE als Artefakt bauen. Nur Leserechte, kein Release.
+on:
+  push:
+    branches: [pruef-r194b]
+permissions:
+  contents: read
+jobs:
+  tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter --version
+      - run: flutter pub get
+      - run: flutter analyze --no-fatal-infos --no-fatal-warnings lib test
+        continue-on-error: true
+      - name: Alle Tests
+        shell: bash
+        run: |
+          # Der Einstiegstest verlangt den Schalter, darum getrennt von den alten Tests
+          flutter test --reporter expanded $(ls test/*_test.dart | grep -v /r193_)
+      - name: Neue Tests mit Schalter
+        if: always()
+        run: flutter test --reporter expanded --dart-define=PINBALL_R193_LAB=true test/r193_app_entry_test.dart test/r193_live_widget_test.dart
+      - name: Neue Tests ohne Schalter (so liefe es im normalen Prüflauf)
+        if: always()
+        continue-on-error: true
+        run: flutter test --reporter expanded test/r193_app_entry_test.dart test/r193_live_widget_test.dart
+      - name: Engine als Programm, Laufzeit messen
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p out
+          dart compile exe tool/r193_live_smoke.dart -o out/smoke.exe
+          for i in 1 2 3; do ./out/smoke.exe > out/smoke_$i.json; grep -o "\"status\":\"[^\"]*\",\"runtimeMs\":[0-9]*" out/smoke_$i.json; done
+          cat out/smoke_1.json
+          dart tool/r193_worker_smoke.dart
+  exe:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v6
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter create --platforms=windows --project-name gluckspfennig --org io.github.batlh.pruefung .
+      - run: flutter build windows --release --dart-define=PINBALL_R193_LAB=true
+      - uses: actions/upload-artifact@v6
+        with:
+          name: r194b-labor-windows
+          path: build/windows/x64/runner/Release/
+          if-no-files-found: error
+          retention-days: 14
