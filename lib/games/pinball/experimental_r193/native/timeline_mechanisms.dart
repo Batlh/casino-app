@@ -395,6 +395,9 @@ Hit? sweepTimelineMesh(Scene scene, V p, V delta, Triangle tri) {
   final dist = offset.length;
   if (dist < scene.radius - 1e-5) throw StateError('overlap ${tri.id}');
   if (delta.length == 0) return null;
+  // Versuch Claude: Ein Treffer verlangt Abstand == Radius (1e-6). Pro Schritt nähert sich die Kugel
+  // höchstens um |delta|, weiter entfernte Flächen können also nicht treffen. Reserve 1e-3 mm.
+  if (dist > scene.radius + delta.length + 1e-3) return null;
   Hit? best;
   void candidate(double t, V normal) {
     if (t >= -1e-10 && t <= 1 && normal.finite && delta.dot(normal) < -1e-9) {
