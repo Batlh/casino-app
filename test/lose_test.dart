@@ -7,7 +7,7 @@ import 'package:gluckspfennig/games/lose/lose_engine.dart';
 void main() {
   test('Quoten und Gewinnchancen der Sorten', () {
     for (final s in rubbelSorten) {
-      final q = expectedPayout(s.table) / s.price;
+      final q = ausschuettung(s);
       expect(q, inInclusiveRange(0.6, 0.8), reason: s.name);
       expect(winChance(s.table), lessThan(s.kind == RubbelKind.adventskalender ? 1.000001 : 1));
     }

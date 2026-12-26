@@ -67,8 +67,8 @@ void main() {
     expect((schlaegt(1, 0), schlaegt(2, 1), schlaegt(0, 2)), (true, true, true));
   });
 
-  test('Jede Sorte hat eine Zeichnung', () {
-    for (final s in rubbelSorten.where((s) => s.land != 'Klassiker')) {
+  test('Jede Sorte hat eine Zeichnung (das Losheft zeichnet seine Seiten)', () {
+    for (final s in rubbelSorten.where((s) => s.land != 'Klassiker' && s.kind != RubbelKind.losheft)) {
       expect(euAspect(s.kind) ?? weltAspect(s.kind) ?? mehrAspect(s.kind), isNotNull, reason: s.name);
     }
   });

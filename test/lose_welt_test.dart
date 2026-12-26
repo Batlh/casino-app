@@ -100,7 +100,7 @@ void main() {
         if (makeRubbelLos(s, rng).prize > 0) gewinne++;
       }
       // Höchstens fünf Standardabweichungen neben der angegebenen Gewinnchance
-      final p = winChance(s.table);
+      final p = min(1.0, winChance(s.table));
       expect((gewinne / n - p).abs(), lessThanOrEqualTo(5 * sqrt(p * (1 - p) / n) + 1e-9), reason: '${s.name}: $gewinne von $n');
     }
   });
