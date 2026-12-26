@@ -121,22 +121,106 @@ class _LosFrame extends StatelessWidget {
   }
 }
 
-/// Sortenwahl als eine waagerecht scrollbare Zeile, damit das Los auch auf kleinen Bildschirmen Platz hat.
-Widget _chips<T>(List<T> items, T selected, String Function(T) label, void Function(T)? onSelect) => Center(
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (final s in items)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                child: ChoiceChip(label: Text(label(s)), selected: s == selected, onSelected: onSelect == null ? null : (_) => onSelect(s)),
+/// Ein Eintrag der Sortenwahl.
+typedef LosWahl<T> = ({T wert, String id, String name, int preis, String info, List<int> farben, String gruppe});
+
+/// Aufklappliste zur Auswahl: ein breites Feld mit der gewählten Sorte, darunter klappen alle Sorten untereinander auf,
+/// nach Gruppen sortiert. So sieht man auch auf kleinen Bildschirmen alles, ohne zur Seite zu wischen.
+class _LosAuswahl<T> extends StatelessWidget {
+  const _LosAuswahl({super.key, required this.sorten, required this.gewaehlt, required this.onWahl});
+  final List<LosWahl<T>> sorten;
+  final T gewaehlt;
+  final void Function(T)? onWahl;
+
+  @override
+  Widget build(BuildContext context) {
+    final jetzt = sorten.firstWhere((s) => s.wert == gewaehlt, orElse: () => sorten.first);
+    return LayoutBuilder(
+      builder: (context, box) => PopupMenuButton<T>(
+        tooltip: 'Los wählen',
+        enabled: onWahl != null,
+        initialValue: gewaehlt,
+        position: PopupMenuPosition.under,
+        constraints: BoxConstraints(minWidth: math.min(box.maxWidth, 280), maxWidth: 420),
+        onSelected: (v) => onWahl?.call(v),
+        itemBuilder: (context) => [
+          for (final (i, s) in sorten.indexed) ...[
+            if (s.gruppe.isNotEmpty && (i == 0 || sorten[i - 1].gruppe != s.gruppe))
+              PopupMenuItem<T>(
+                enabled: false,
+                height: 34,
+                child: Text(s.gruppe, style: TextStyle(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.w800, fontSize: 14)),
               ),
+            PopupMenuItem<T>(
+              key: ValueKey('los:${s.id}'),
+              value: s.wert,
+              child: Row(children: [
+                _Farbfeld(s.farben),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(s.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
+                    Text(s.info, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5)),
+                  ]),
+                ),
+                const SizedBox(width: 8),
+                Text(losAmount(s.preis), style: const TextStyle(fontWeight: FontWeight.w700)),
+              ]),
+            ),
           ],
+        ],
+        child: _Feld(
+          links: _Farbfeld(jetzt.farben),
+          text: '${jetzt.name} · ${losAmount(jetzt.preis)}',
+          an: onWahl != null,
         ),
       ),
     );
+  }
+}
+
+class _Farbfeld extends StatelessWidget {
+  const _Farbfeld(this.farben);
+  final List<int> farben;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: 22,
+        height: 28,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(5),
+          border: Border.all(color: Colors.white70),
+          gradient: LinearGradient(colors: [Color(farben[0]), Color(farben[1])], begin: Alignment.topLeft, end: Alignment.bottomRight),
+        ),
+      );
+}
+
+/// Geschlossenes Auswahlfeld mit Pfeil nach unten.
+class _Feld extends StatelessWidget {
+  const _Feld({required this.links, required this.text, required this.an});
+  final Widget links;
+  final String text;
+  final bool an;
+
+  @override
+  Widget build(BuildContext context) {
+    final farbe = Palette.of(context).onFelt;
+    return Opacity(
+      opacity: an ? 1 : 0.55,
+      child: Container(
+        height: 46,
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), border: Border.all(color: farbe.withValues(alpha: 0.55)), color: farbe.withValues(alpha: 0.08)),
+        child: Row(children: [
+          links,
+          const SizedBox(width: 8),
+          Expanded(child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: farbe, fontWeight: FontWeight.w700, fontSize: 16))),
+          Icon(Icons.arrow_drop_down, color: farbe),
+        ]),
+      ),
+    );
+  }
+}
 
 // ================================================================ Rubbellose
 
@@ -260,28 +344,48 @@ class _RubbelScreenState extends State<RubbelScreen> {
       title: 'Rubbellose',
       guide: rubbelGuide(),
       child: _LosFrame(
-        chooser: Row(children: [
-          PopupMenuButton<String>(
-            tooltip: 'Lose nach Land',
-            enabled: !_active,
-            onSelected: (v) {
-              _land = v == 'Alle' ? null : v;
-              _choose(rubbelSorten.firstWhere((s) => _land == null || s.land == _land));
-            },
-            itemBuilder: (_) => [for (final l in ['Alle', ...losLaender]) PopupMenuItem(value: l, child: Text(l == 'Alle' ? 'Alle Lose' : l))],
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(Icons.filter_list, color: Palette.of(context).onFelt, size: 20),
-                Text(_land ?? 'Alle', style: TextStyle(color: Palette.of(context).onFelt, fontWeight: FontWeight.w700)),
-              ]),
-            ),
+        chooser: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 620),
+            child: Row(children: [
+              Expanded(
+                flex: 2,
+                child: PopupMenuButton<String>(
+                  key: const ValueKey('losland'),
+                  tooltip: 'Lose nach Land',
+                  enabled: !_active,
+                  position: PopupMenuPosition.under,
+                  initialValue: _land ?? 'Alle',
+                  onSelected: (v) {
+                    _land = v == 'Alle' ? null : v;
+                    if (_land != null && _sorte.land != _land) _choose(rubbelSorten.firstWhere((s) => s.land == _land));
+                    setState(() {});
+                  },
+                  itemBuilder: (_) => [
+                    for (final l in ['Alle', ...losLaender])
+                      PopupMenuItem(value: l, child: Text('${l == 'Alle' ? 'Alle Lose' : l} (${rubbelSorten.where((s) => l == 'Alle' || s.land == l).length})')),
+                  ],
+                  child: _Feld(links: Icon(Icons.filter_list, color: Palette.of(context).onFelt, size: 20), text: _land ?? 'Alle', an: !_active),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                flex: 3,
+                child: _LosAuswahl<RubbelSorte>(
+                  key: const ValueKey('loswahl'),
+                  sorten: [
+                    for (final l in losLaender)
+                      for (final s in rubbelSorten)
+                        if (s.land == l && (_land == null || _land == l))
+                          (wert: s, id: s.id, name: s.name, preis: s.price, info: 'Hauptgewinn ${losAmount(s.topPrize)}', farben: s.colors, gruppe: l),
+                  ],
+                  gewaehlt: _sorte,
+                  onWahl: _active ? null : _choose,
+                ),
+              ),
+            ]),
           ),
-          Expanded(
-            child: _chips<RubbelSorte>([for (final s in rubbelSorten) if (_land == null || s.land == _land) s], _sorte,
-                (s) => '${s.name} · ${losAmount(s.price)}', _active ? null : _choose),
-          ),
-        ]),
+        ),
         ticket: SizedBox(
           width: 340,
           child: DecoratedBox(
@@ -643,14 +747,29 @@ class _PullTabScreenState extends State<PullTabScreen> {
       title: 'Pull-Tabs',
       guide: pullGuide(),
       child: _LosFrame(
-        chooser: _chips<PullSorte>(pullSorten, _sorte, (s) => '${s.name} · ${losAmount(s.price)}', _active ? null : (s) => setState(() {
-              _sorte = s;
-              _tab = null;
-              _open.clear();
-              _paid = false;
-              _big = false;
-              _message = 'Sorte wählen und Los kaufen';
-            })),
+        chooser: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420),
+            child: _LosAuswahl<PullSorte>(
+              key: const ValueKey('loswahl'),
+              sorten: [
+                for (final s in pullSorten)
+                  (wert: s, id: s.id, name: s.name, preis: s.price, info: 'Gewinnchance ${_odds(s.table)}', farben: s.colors, gruppe: ''),
+              ],
+              gewaehlt: _sorte,
+              onWahl: _active
+                  ? null
+                  : (s) => setState(() {
+                        _sorte = s;
+                        _tab = null;
+                        _open.clear();
+                        _paid = false;
+                        _big = false;
+                        _message = 'Sorte wählen und Los kaufen';
+                      }),
+            ),
+          ),
+        ),
         ticket: Container(
           width: 340,
           padding: const EdgeInsets.all(12),

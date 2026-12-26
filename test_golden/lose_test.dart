@@ -9,6 +9,7 @@ import 'package:gluckspfennig/games/lose/lose_screens.dart';
 import 'package:gluckspfennig/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../test/lose_neu_screen_test.dart' show waehleLos;
 import 'screens_test.dart' show loadFonts;
 
 void main() {
@@ -34,9 +35,15 @@ void main() {
     await tester.runAsync(loadFonts);
     await start(tester, const RubbelScreen(seed: 11));
     await snap('rubbel_start');
+    await tester.tap(find.byKey(const ValueKey('loswahl')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    await snap('rubbel_liste');
+    await tester.tapAt(const Offset(5, 845));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     for (final (i, name) in ['Glücksklee', 'Goldrausch', 'Diamantfieber'].indexed) {
-      await tester.tap(find.textContaining(name).first);
-      await tester.pump();
+      await waehleLos(tester, [...rubbelSorten.map((s) => (s.name, s.id)), ...pullSorten.map((s) => (s.name, s.id))].firstWhere((s) => s.$1 == name).$2);
       await tester.tap(find.textContaining('Los kaufen:'));
       await tester.pump();
       // Ein Stück freirubbeln
@@ -57,10 +64,7 @@ void main() {
     await start(tester, const RubbelScreen(seed: 23));
     for (final name in ['Sternenreihe', 'Zahlenduell', 'Würfelwerk', 'Wortschatz', 'Rasterfund', 'Kristallpfad']) {
       for (var k = 0; k < 2; k++) {
-        await tester.ensureVisible(find.textContaining(name).first);
-        await tester.pump();
-        await tester.tap(find.textContaining(name).first);
-        await tester.pump();
+        await waehleLos(tester, rubbelSorten.firstWhere((s) => s.name == name).id);
         await tester.tap(find.textContaining('Los kaufen:'));
         await tester.pump();
         if (k == 0) {
@@ -82,10 +86,7 @@ void main() {
     await tester.runAsync(loadFonts);
     await start(tester, const RubbelScreen(seed: 8));
     for (final s in rubbelSorten.where((s) => s.land != 'Klassiker')) {
-      await tester.ensureVisible(find.textContaining(s.name).first);
-      await tester.pump();
-      await tester.tap(find.textContaining(s.name).first);
-      await tester.pump();
+      await waehleLos(tester, s.id);
       await tester.tap(find.textContaining('Los kaufen:'));
       await tester.pump();
       await tester.tap(find.text('Alles aufrubbeln'));
@@ -100,8 +101,7 @@ void main() {
     await tester.runAsync(loadFonts);
     await start(tester, const PullTabScreen(seed: 5));
     for (final (i, name) in ['Kirsch-Tabs', 'Glocken-Tabs', 'Goldbarren-Tabs'].indexed) {
-      await tester.tap(find.textContaining(name).first);
-      await tester.pump();
+      await waehleLos(tester, [...rubbelSorten.map((s) => (s.name, s.id)), ...pullSorten.map((s) => (s.name, s.id))].firstWhere((s) => s.$1 == name).$2);
       await tester.tap(find.textContaining('Los kaufen:'));
       await tester.pump();
       await snap('pull_${i}_neu');
