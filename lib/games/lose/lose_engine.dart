@@ -11,6 +11,7 @@ part 'lose_block2.dart';
 part 'lose_block3.dart';
 part 'lose_block4.dart';
 part 'lose_block5.dart';
+part 'lose_block6.dart';
 
 /// Rubbellose und Pull-Tabs. Jedes Los wird erst beim Kauf ausgewürfelt: Zuerst der Gewinn nach der
 /// Gewinntabelle der Sorte, dann wird das Los passend dazu „bedruckt“. Es gibt keinen begrenzten Stapel.
@@ -71,7 +72,8 @@ enum RubbelKind { dreiGleiche, gewinnzahlen, symbolSuche, sternenreihe, zahlendu
   baseball, farbrichtung, kartenpaare, zahlenstapel, knappdaneben, dreiinfolge,
   dreitafeln, mahjongblatt, ziehungsmaschine, meisterschuetze, einszweidrei, bilderraetsel,
   gluecksnummer, wachsendesfeld, kettenfall, losheft, risikoleiter,
-  goldzonen, kreuzfeuer, doppelwuerfel, rentenbeutel, farbbalken, mauerwerk, lottoschein, zielpunkte }
+  goldzonen, kreuzfeuer, doppelwuerfel, rentenbeutel, farbbalken, mauerwerk, lottoschein, zielpunkte,
+  bluetenlos, scoparunde, siebeneinhalb, zehnerfreunde, sonnenwoche, dartrunde, angelglueck, allezehne }
 
 class RubbelSorte {
   const RubbelSorte({
@@ -334,6 +336,7 @@ const rubbelSorten = [
   ..._sorten3,
   ..._sorten4,
   ..._sorten5,
+  ..._sorten6,
 ];
 
 /// Symbole der Symbolsuche außer dem Diamanten.

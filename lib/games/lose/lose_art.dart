@@ -217,6 +217,17 @@ void paintLosSymbol(Canvas canvas, Rect rect, String name) {
       }
       canvas.drawCircle(c, w * 0.4, strokeOf(ink, 2));
       canvas.drawCircle(c, w * 0.09, fillOf(Colors.white));
+    case 'Stiefel':
+      final stiefel = Path()
+        ..moveTo(c.dx - w * 0.22, c.dy - w * 0.38)
+        ..lineTo(c.dx + w * 0.08, c.dy - w * 0.38)
+        ..lineTo(c.dx + w * 0.08, c.dy + w * 0.08)
+        ..quadraticBezierTo(c.dx + w * 0.38, c.dy + w * 0.1, c.dx + w * 0.36, c.dy + w * 0.32)
+        ..lineTo(c.dx - w * 0.22, c.dy + w * 0.32)
+        ..close();
+      shaded(canvas, stiefel, const Color(0xFF8D6E63), const Color(0xFF3E2723));
+      canvas.drawLine(c.translate(-w * 0.24, w * 0.35), c.translate(w * 0.37, w * 0.35), strokeOf(ink, w * 0.06));
+      canvas.drawLine(c.translate(-w * 0.22, -w * 0.28), c.translate(w * 0.08, -w * 0.28), strokeOf(const Color(0xFFBCAAA4), w * 0.05));
     case 'Papier':
       final blatt = Path()
         ..moveTo(c.dx - w * 0.26, c.dy - w * 0.36)
