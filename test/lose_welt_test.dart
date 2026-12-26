@@ -91,12 +91,17 @@ void main() {
     }
   });
 
-  test('Alle Sorten: gekaufte Lose gehen immer auf', () {
+  test('Alle Sorten: gekaufte Lose gehen immer auf und gewinnen so oft wie angegeben', () {
     final rng = Random(1);
     for (final s in rubbelSorten) {
-      for (var i = 0; i < 1500; i++) {
-        makeRubbelLos(s, rng);
+      const n = 1500;
+      var gewinne = 0;
+      for (var i = 0; i < n; i++) {
+        if (makeRubbelLos(s, rng).prize > 0) gewinne++;
       }
+      // Höchstens fünf Standardabweichungen neben der angegebenen Gewinnchance
+      final p = winChance(s.table);
+      expect((gewinne / n - p).abs(), lessThanOrEqualTo(5 * sqrt(p * (1 - p) / n) + 1e-9), reason: '${s.name}: $gewinne von $n');
     }
   });
 
