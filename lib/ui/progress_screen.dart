@@ -140,9 +140,11 @@ class _TaskCard extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             Row(children: [
-              Text(task.goal >= 100 ? '${formatCoins(have)} / ${formatCoins(task.goal)}' : '$have / ${task.goal}',
-                  style: TextStyle(color: p.inkSoft)),
-              const Spacer(),
+              Expanded(
+                child: Text(task.goal >= 100 ? '${formatCoins(have)} / ${formatCoins(task.goal)}' : '$have / ${task.goal}',
+                    style: TextStyle(color: p.inkSoft), maxLines: 1, overflow: TextOverflow.ellipsis),
+              ),
+              const SizedBox(width: 8),
               if (claimed)
                 Text('Abgeholt', style: TextStyle(color: p.inkSoft, fontWeight: FontWeight.w700))
               else

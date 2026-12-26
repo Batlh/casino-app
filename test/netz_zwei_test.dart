@@ -65,6 +65,13 @@ void main() {
     }
   }
 
+  /// Warten, bis etwas eintritt, statt eine feste Zeit: Unter Windows brauchen Nachrichten länger.
+  Future<void> bis(WidgetTester t, bool Function() da, {int max = 250}) async {
+    for (var i = 0; i < max && !da(); i++) {
+      await warte(t);
+    }
+  }
+
   Future<(Finder, Finder)> verbinde(WidgetTester t, Widget Function() screen, Type typ) async {
     t.view.physicalSize = const Size(1700, 900);
     t.view.devicePixelRatio = 1;
@@ -124,8 +131,9 @@ void main() {
     await warte(t, 6);
     await t.enterText(in_(b, find.descendant(of: find.byType(NetBrowsePanel), matching: find.byType(TextField))), '127.0.0.1:$port');
     await t.tap(in_(b, find.text('Verbinden')));
-    await warte(t, 12);
     final start = in_(a, find.byWidgetPredicate((w) => w is ActionButton && w.primary && w.onPressed != null));
+    await bis(t, () => start.evaluate().isNotEmpty);
+    await warte(t, 4);
     expect(start, findsOneWidget, reason: 'Gast ist am Tisch');
     await t.tap(start);
     await warte(t, 8);
@@ -191,14 +199,14 @@ void main() {
         await warte(t);
         expect(t.takeException(), isNull, reason: '$name Schritt $i');
         if (ta.spiel.vorbei) {
-          await warte(t, 14);
+          await bis(t, () => tb.spiel.vorbei && ta.fertig && tb.fertig);
           expect(tb.spiel.vorbei, isTrue);
           expect(tb.spiel.actionLog.toString(), ta.spiel.actionLog.toString());
           expect(ta.fertig && tb.fertig, isTrue);
           runden++;
           if (runden < 2) {
             await t.tap(find.descendant(of: a, matching: find.byWidgetPredicate((w) => w is ActionButton && w.primary && w.onPressed != null)).first);
-            await warte(t, 6);
+            await bis(t, () => !tb.spiel.vorbei);
             expect(tb.spiel.vorbei, isFalse, reason: 'nächste Runde kommt beim Gast an');
           }
         }

@@ -14,8 +14,15 @@ import 'wallet.dart';
 class Progress extends ChangeNotifier {
   Progress({DateTime Function()? clock}) : _clock = clock ?? DateTime.now;
 
+  /// Uhr für Tests: Aufgaben hängen vom Tag ab.
+  @visibleForTesting
+  set uhr(DateTime Function() u) {
+    _clock = u;
+    notifyListeners();
+  }
+
   static const _key = 'progress';
-  final DateTime Function() _clock;
+  DateTime Function() _clock;
   SharedPreferences? _prefs;
   Wallet? _wallet;
 

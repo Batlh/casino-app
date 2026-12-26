@@ -1,0 +1,30 @@
+name: Kandidat prüfen
+on:
+  push:
+    branches: [pruef-testfix]
+permissions:
+  contents: read
+jobs:
+  tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze --no-fatal-infos --no-fatal-warnings lib test
+      - name: Netz dreimal, Aufgaben
+        run: flutter test --reporter expanded test/netz_zwei_test.dart test/netz_zwei_test.dart test/widget_test.dart
+      - name: Netz nochmal
+        if: always()
+        run: flutter test --reporter expanded test/netz_zwei_test.dart
+      - name: Alle Tests
+        if: always()
+        run: flutter test --reporter expanded
