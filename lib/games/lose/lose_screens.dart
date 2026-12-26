@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:math' show min;
 
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/debug_log.dart';
 import '../../core/scope.dart';
@@ -16,6 +17,7 @@ import 'lose_engine.dart';
 import 'lose_eu_art.dart';
 import 'lose_mehr_art.dart';
 import 'lose_welt_art.dart';
+import 'nachziehung.dart';
 
 String _odds(List<LosPrize> t) => winChance(t) > 0.999 ? 'jedes Los' : '1 zu ${(1 / winChance(t)).toStringAsFixed(1).replaceAll('.', ',')}';
 String _oneIn(double c) => c <= 0 ? '–' : '1 zu ${1 / c >= 100 ? losAmount((1 / c).round()) : (1 / c).toStringAsFixed(1).replaceAll('.', ',')}';
@@ -61,6 +63,17 @@ GameGuide rubbelGuide() => GameGuide('Rubbellose', [
         'Selbst wählen',
         'Bei der Wunschzahl suchst du dir vor dem Kauf eine Zahl von 1 bis 9 aus. Welche du nimmst, ändert an den Chancen nichts.',
       ),
+      GuideSection(
+        'Glücksnummer',
+        'Jedes Los dieser Sorte trägt eine vierstellige Nummer. Ab dem nächsten Tag wird für jeden Kauftag eine Zahl gezogen, sobald du die '
+            'Rubbellose öffnest. Es zählen die richtigen Endziffern: ${[for (final e in nachziehungGewinne.entries) '${e.key} richtig ${losAmount(e.value)}'].join(', ')}. '
+            'Die Ausschüttung unten enthält beides, das Rubbeln und die Ziehung.',
+      ),
+      const GuideSection(
+        'Risikoleiter',
+        'Nach einem Gewinn kannst du auszahlen oder bis zu viermal riskieren. Hinter zwei von drei Türen wird aus dem Betrag das Anderthalbfache, '
+            'hinter einer ist alles weg. Im Durchschnitt gewinnt man dadurch weder mehr noch weniger.',
+      ),
       const GuideSection(
         'Lose nach Land',
         'Das Land nennt, woher die Spielidee stammt: zum Beispiel Kreuzworträtsel aus Frankreich, Pferderennen aus der Schweiz, '
@@ -71,7 +84,7 @@ GameGuide rubbelGuide() => GameGuide('Rubbellose', [
         GuideSection(
           '${s.name} (${losAmount(s.price)})',
           '${s.rule} Gewinnchance ${_odds(s.table)}, mehr als der Einsatz ${_oneIn(netWinChance(s.table, s.price))}, '
-              'Hauptgewinn ${losAmount(s.topPrize)}, Ausschüttung ${(expectedPayout(s.table) / s.price * 100).toStringAsFixed(1).replaceAll('.', ',')} %. '
+              'Hauptgewinn ${losAmount(s.topPrize)}, Ausschüttung ${(ausschuettung(s) * 100).toStringAsFixed(1).replaceAll('.', ',')} %. '
               'Gewinne: ${[for (final p in s.table) '${losAmount(p.amount)} (${_oneIn(p.chance)})'].join(', ')}.',
         ),
     ]);
@@ -239,14 +252,34 @@ class RubbelScreen extends StatefulWidget {
   State<RubbelScreen> createState() => _RubbelScreenState();
 }
 
-class _RubbelScreenState extends State<RubbelScreen> {
+class _RubbelScreenState extends State<RubbelScreen> with SingleTickerProviderStateMixin {
   late final math.Random _rng = widget.seed == null ? math.Random.secure() : math.Random(widget.seed);
   RubbelSorte _sorte = rubbelSorten.first;
   String? _land;
   RubbelLos? _los;
-  final List<Offset> _scratch = [];
-  final Set<int> _cells = {};
+
+  /// Freigerubbelte Stellen je Seite; außer beim Losheft gibt es nur eine Seite.
+  List<List<Offset>> _scratch = [[]];
+  List<Set<int>> _cells = [{}];
+  List<bool> _seiteOffen = [false];
+  int _seite = 0;
   bool _revealed = false;
+
+  /// Was nach dem Aufrubbeln noch abläuft: Glücksrad, Kettenfall, Wachsendes Feld. Der Gewinn steht da schon fest.
+  late final AnimationController _ablauf = AnimationController(vsync: this)
+    ..addListener(() => setState(() {}))
+    ..addStatusListener((st) {
+      if (st == AnimationStatus.completed) _fertig();
+    });
+  bool _laeuft = false;
+
+  /// Risikoleiter: Betrag, der gerade auf dem Spiel steht, und die erreichte Stufe.
+  int? _risiko;
+  int _risikoStufe = 0;
+
+  /// Glücksnummern, die auf ihre Ziehung warten.
+  Nachziehung? _nachziehung;
+
   String _message = 'Sorte wählen und Los kaufen';
   bool _big = false;
 
@@ -266,19 +299,76 @@ class _RubbelScreenState extends State<RubbelScreen> {
     super.didChangeDependencies();
     _wallet;
   }
-  bool get _active => _los != null && !_revealed;
+
+  @override
+  void initState() {
+    super.initState();
+    _ablauf; // vor dispose anlegen
+    SharedPreferences.getInstance().then((prefs) {
+      if (!mounted) return;
+      _nachziehung = Nachziehung(prefs);
+      WidgetsBinding.instance.addPostFrameCallback((_) => _ziehen());
+    });
+  }
+
+  /// Zieht fällige Glücksnummern, schreibt Gewinne gut und zeigt das Ergebnis.
+  void _ziehen() {
+    final n = _nachziehung;
+    if (n == null || !mounted) return;
+    final z = n.auswerten(_rng);
+    setState(() {});
+    if (z.isEmpty) return;
+    final summe = z.fold(0, (a, x) => a + x.summe);
+    _app.wallet.credit(summe);
+    _app.sfx.play(summe > 0 ? Sound.win : Sound.lose);
+    debugLog.info('lose', 'Glücksnummern gezogen: ${z.length} Tage, Gewinn $summe');
+    String vier(int x) => '$x'.padLeft(4, '0');
+    showDialog<void>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(summe > 0 ? 'Glücksnummer: +${formatCoins(summe)}' : 'Glücksnummer: kein Treffer'),
+        content: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            for (final x in z) ...[
+              Text('Ziehung für den ${x.tag.split('-').reversed.join('.')}: ${vier(x.zahl)}', style: const TextStyle(fontWeight: FontWeight.w700)),
+              for (final (nummer, gewinn) in x.lose.take(20)) Text('${vier(nummer)}  ${gewinn > 0 ? '+${formatCoins(gewinn)}' : 'kein Gewinn'}'),
+              if (x.lose.length > 20) Text('und ${x.lose.length - 20} weitere'),
+              const SizedBox(height: 8),
+            ],
+          ]),
+        ),
+        actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('OK'))],
+      ),
+    );
+  }
+
+  /// Ein Los ist noch nicht abgerechnet: So lange lässt sich kein anderes wählen.
+  bool get _active => _los != null && (!_revealed || _risiko != null);
+
+  /// Das Los, das gerade zu sehen ist; beim Losheft die aufgeschlagene Seite.
+  RubbelLos? get _sicht => _los == null || _los!.seiten.isEmpty ? _los : _los!.seiten[_seite];
+
+  void _neu(int seiten) {
+    _scratch = [for (var i = 0; i < seiten; i++) []];
+    _cells = [for (var i = 0; i < seiten; i++) {}];
+    _seiteOffen = List.filled(seiten, false);
+    _seite = 0;
+    _revealed = false;
+    _laeuft = false;
+    _risiko = null;
+    _risikoStufe = 0;
+    _big = false;
+  }
 
   void _choose(RubbelSorte s) => setState(() {
         _sorte = s;
         _los = null;
-        _scratch.clear();
-        _cells.clear();
-        _revealed = false;
-        _big = false;
+        _neu(1);
         _message = 'Sorte wählen und Los kaufen';
       });
 
   void _buy() {
+    _ziehen();
     if (!_app.wallet.spend(_sorte.price)) {
       setState(() => _message = 'Nicht genug Münzen');
       return;
@@ -286,44 +376,95 @@ class _RubbelScreenState extends State<RubbelScreen> {
     _app.sfx.play(Sound.card);
     final los = makeRubbelLos(_sorte, _rng, wunsch: _wunsch);
     _app.wallet.holdPending('rubbel', los.prize);
+    if (los.sorte.kind == RubbelKind.gluecksnummer) {
+      final n = _nachziehung;
+      // Kauf, bevor der Speicher geladen ist: Nummer trotzdem nicht verlieren
+      n != null ? n.merken(los.target) : SharedPreferences.getInstance().then((p) => Nachziehung(p).merken(los.target));
+    }
     setState(() {
       _los = los;
-      _scratch.clear();
-      _cells.clear();
-      _revealed = false;
-      _big = false;
+      _neu(math.max(1, los.seiten.length));
       _message = 'Rubbel frei!';
     });
   }
 
   void _rub(Offset p, Size size) {
-    if (!_active) return;
+    if (_los == null || _revealed || _laeuft || _seiteOffen[_seite]) return;
     final n = Offset(p.dx / size.width, p.dy / size.height);
-    final cover = rubbelCover(_los!.sorte.kind);
+    final cover = rubbelCover(_sicht!.sorte.kind);
     var inCover = 0;
     setState(() {
-      _scratch.add(n);
+      _scratch[_seite].add(n);
       for (var gx = 0; gx < _grid; gx++) {
         for (var gy = 0; gy < _grid; gy++) {
           final c = Offset((gx + 0.5) / _grid, (gy + 0.5) / _grid);
           if (!cover.contains(c)) continue;
           inCover++;
           final d = Offset((c.dx - n.dx), (c.dy - n.dy) * size.height / size.width);
-          if (d.distance < _radius) _cells.add(gx * _grid + gy);
+          if (d.distance < _radius) _cells[_seite].add(gx * _grid + gy);
         }
       }
     });
-    if (_cells.length > inCover * 0.7) _reveal();
+    if (_cells[_seite].length > inCover * 0.7) _seiteFertig();
   }
 
+  /// Eine Seite ist freigerubbelt. Beim Losheft geht es erst weiter, wenn alle Seiten offen sind.
+  void _seiteFertig() {
+    final los = _los!;
+    if (los.seiten.isEmpty) return _reveal();
+    final gewinn = los.seiten[_seite].prize;
+    setState(() {
+      _seiteOffen[_seite] = true;
+      _message = 'Seite ${_seite + 1}: ${gewinn > 0 ? '+${formatCoins(gewinn)}' : 'nichts'} · weiterblättern';
+    });
+    _app.sfx.play(gewinn > 0 ? Sound.coin : Sound.card);
+    if (_seiteOffen.every((x) => x)) _reveal();
+  }
+
+  /// Alles aufdecken. Hat das Los noch einen Ablauf, startet er; sonst wird gleich abgerechnet.
   void _reveal() {
     final los = _los;
     if (los == null || _revealed) return;
+    if (_laeuft) {
+      _ablauf.value = 1; // Überspringen
+      return;
+    }
+    final schritte = losSchritte(los);
+    final rad = los.sorte.kind == RubbelKind.grossesrad && los.prize > 0;
+    if ((schritte > 0 || rad) && !MediaQuery.disableAnimationsOf(context)) {
+      setState(() {
+        _laeuft = true;
+        _message = rad ? 'Drei Räder: Es dreht sich!' : los.sorte.kind == RubbelKind.kettenfall ? 'Kettenfall!' : 'Das Feld wächst!';
+      });
+      _app.sfx.play(Sound.coin);
+      _ablauf.duration = Duration(milliseconds: rad ? 3200 : 700 * (schritte + 1));
+      _ablauf.forward(from: 0);
+      return;
+    }
+    _fertig();
+  }
+
+  void _fertig() {
+    final los = _los;
+    if (los == null || _revealed) return;
+    _seiteOffen = List.filled(_seiteOffen.length, true);
+    if (los.sorte.kind == RubbelKind.risikoleiter && los.prize > 0) {
+      // Noch nicht gutschreiben: Der Betrag kann auf der Leiter steigen oder verloren gehen
+      setState(() {
+        _revealed = true;
+        _laeuft = false;
+        _risiko = los.prize;
+        _message = 'Gewonnen: ${formatCoins(los.prize)} · Riskieren?';
+      });
+      _app.sfx.play(Sound.coin);
+      return;
+    }
     final wallet = _app.wallet;
     wallet.settlePending('rubbel', los.prize);
     debugLog.info('lose', '${los.sorte.name} für ${los.sorte.price}: ${los.prize > 0 ? 'Gewinn ${los.prize}' : 'Niete'} · Stand ${wallet.balance}');
     setState(() {
       _revealed = true;
+      _laeuft = false;
       _big = los.prize > los.sorte.price;
       _message = los.prize > los.sorte.price
           ? 'Gewonnen: +${formatCoins(los.prize)}'
@@ -337,11 +478,44 @@ class _RubbelScreenState extends State<RubbelScreen> {
     wallet.refillIfBroke(min: _sorte.price);
   }
 
+  /// Eine der drei Türen: zwei bringen das Anderthalbfache, eine verliert alles.
+  void _tuer(int i) {
+    final r = _risiko;
+    if (r == null) return;
+    final gut = _rng.nextInt(risikoTueren) != i;
+    final neu = gut ? risikoGewinn(r) : 0;
+    _app.wallet.holdPending('rubbel', neu);
+    if (gut && _risikoStufe + 1 < risikoStufen) {
+      _app.sfx.play(Sound.coin);
+      setState(() {
+        _risiko = neu;
+        _risikoStufe++;
+        _message = 'Gut gegangen: ${formatCoins(neu)} · Riskieren?';
+      });
+      return;
+    }
+    _risikoStufe++;
+    _auszahlen(neu);
+  }
+
+  void _auszahlen(int betrag) {
+    _app.wallet.settlePending('rubbel', betrag);
+    debugLog.info('lose', 'Risikoleiter: Stufe $_risikoStufe, ausgezahlt $betrag');
+    setState(() {
+      _risiko = null;
+      _big = betrag > _los!.sorte.price;
+      _message = betrag > 0 ? 'Ausgezahlt: +${formatCoins(betrag)}' : 'Falsche Tür, alles weg';
+    });
+    _app.sfx.play(betrag > 0 ? Sound.win : Sound.lose);
+    _app.wallet.refillIfBroke(min: _sorte.price);
+  }
+
   @override
   void dispose() {
+    _ablauf.dispose();
     // Ein angefangenes Los wird beim Verlassen aufgedeckt, der Gewinn geht nicht verloren
     final los = _los;
-    if (los != null && !_revealed) _wallet.settlePending('rubbel', los.prize);
+    if (los != null && _active) _wallet.settlePending('rubbel', _risiko ?? los.prize);
     super.dispose();
   }
 
@@ -447,17 +621,87 @@ class _RubbelScreenState extends State<RubbelScreen> {
                         ),
                     ]),
                   ],
+                  if (s.kind == RubbelKind.losheft) ...[
+                    const SizedBox(height: 8),
+                    Row(children: [
+                      for (final (i, x) in heftSeiten.indexed)
+                        Expanded(
+                          child: GestureDetector(
+                            key: ValueKey('seite:$i'),
+                            behavior: HitTestBehavior.opaque,
+                            onTap: los == null ? null : () => setState(() => _seite = i),
+                            child: Container(
+                              height: 40,
+                              margin: const EdgeInsets.symmetric(horizontal: 2),
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                borderRadius: const BorderRadius.vertical(top: Radius.circular(10)),
+                                color: Color(x.colors[0]).withValues(alpha: i == _seite ? 1 : 0.55),
+                                border: Border.all(color: i == _seite ? const Color(0xFFFFD54F) : Colors.white54, width: i == _seite ? 2 : 1),
+                              ),
+                              child: Text(los != null && _seiteOffen[i] ? '${x.name} ✓' : x.name,
+                                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 14)),
+                            ),
+                          ),
+                        ),
+                    ]),
+                    const SizedBox(height: 4),
+                    Text(heftSeiten[_seite].rule, style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w700)),
+                  ],
+                  if (s.kind == RubbelKind.gluecksnummer && (_nachziehung?.offen ?? 0) > 0)
+                    Text(_nachziehung!.offen == 1 ? '1 Nummer wartet auf die Ziehung' : '${_nachziehung!.offen} Nummern warten auf die Ziehung',
+                        style: const TextStyle(color: Color(0xFFFFE082), fontSize: 14, fontWeight: FontWeight.w700)),
+                  if (s.kind == RubbelKind.risikoleiter) ...[
+                    const SizedBox(height: 8),
+                    Row(children: [
+                      for (var i = 0; i <= risikoStufen; i++)
+                        Expanded(
+                          child: Container(
+                            height: 34,
+                            margin: const EdgeInsets.symmetric(horizontal: 2),
+                            padding: const EdgeInsets.symmetric(horizontal: 2),
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(7),
+                              color: _revealed && los != null && los.prize > 0 && i == _risikoStufe && (_risiko != null || _message.startsWith('Ausgezahlt'))
+                                  ? const Color(0xFFFFD54F)
+                                  : Colors.white24,
+                            ),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                _revealed && los != null && los.prize > 0
+                                    ? losAmount([for (var k = 0; k < i; k++) k].fold(los.prize, (a, _) => risikoGewinn(a)))
+                                    : i == 0 ? 'Gewinn' : const ['', '× 1,5', '× 2,25', '× 3,4', '× 5,1'][i],
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                  color: _revealed && los != null && los.prize > 0 && i == _risikoStufe && (_risiko != null || _message.startsWith('Ausgezahlt'))
+                                      ? const Color(0xFF241410)
+                                      : Colors.white,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ]),
+                  ],
                   const SizedBox(height: 10),
                   LayoutBuilder(
                     builder: (context, box) {
-                      final size = Size(box.maxWidth, box.maxWidth * rubbelAspect(s.kind));
+                      final size = Size(box.maxWidth, box.maxWidth * rubbelAspect(s.kind == RubbelKind.losheft ? heftSeiten[_seite].kind : s.kind));
                       return GestureDetector(
                         onPanStart: (d) => _rub(d.localPosition, size),
                         onPanUpdate: (d) => _rub(d.localPosition, size),
                         onTapDown: (d) => _rub(d.localPosition, size),
                         child: CustomPaint(
                           size: size,
-                          painter: _RubbelPainter(los, _scratch, covered: los != null && !_revealed, radius: _radius),
+                          painter: _RubbelPainter(
+                            _sicht,
+                            _scratch[_seite],
+                            covered: los != null && !_revealed && !_laeuft && !_seiteOffen[_seite],
+                            radius: _radius,
+                            lauf: _laeuft ? _ablauf.value : 1,
+                          ),
                         ),
                       );
                     },
@@ -470,8 +714,11 @@ class _RubbelScreenState extends State<RubbelScreen> {
         message: _message,
         big: _big,
         buttons: [
-          if (_active)
-            ActionButton(primary: true, label: 'Alles aufrubbeln', onPressed: _reveal)
+          if (_risiko case final r?) ...[
+            ActionButton(key: const ValueKey('risiko:aus'), primary: true, label: 'Auszahlen: ${formatCoins(r)}', onPressed: () => _auszahlen(r)),
+            for (var i = 0; i < risikoTueren; i++) ActionButton(key: ValueKey('tuer:$i'), label: 'Tür ${i + 1}', onPressed: () => _tuer(i)),
+          ] else if (_active)
+            ActionButton(primary: true, label: _laeuft ? 'Überspringen' : 'Alles aufrubbeln', onPressed: _reveal)
           else
             ActionButton(primary: true, label: 'Los kaufen: ${formatCoins(_sorte.price)}', onPressed: _buy),
         ],
@@ -481,11 +728,14 @@ class _RubbelScreenState extends State<RubbelScreen> {
 }
 
 class _RubbelPainter extends CustomPainter {
-  _RubbelPainter(this.los, this.scratch, {required this.covered, required this.radius});
+  _RubbelPainter(this.los, this.scratch, {required this.covered, required this.radius, this.lauf = 1});
   final RubbelLos? los;
   final List<Offset> scratch;
   final bool covered;
   final double radius;
+
+  /// Fortschritt eines Ablaufs nach dem Aufrubbeln, 0 bis 1.
+  final double lauf;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -673,9 +923,9 @@ class _RubbelPainter extends CustomPainter {
         if (euAspect(l.sorte.kind) != null) {
           paintEuLos(canvas, size, l, covered: covered, field: field, mark: mark);
         } else if (weltAspect(l.sorte.kind) != null) {
-          paintWeltLos(canvas, size, l, covered: covered, mark: mark);
+          paintWeltLos(canvas, size, l, covered: covered, mark: mark, lauf: lauf);
         } else {
-          paintMehrLos(canvas, size, l, covered: covered, mark: mark);
+          paintMehrLos(canvas, size, l, covered: covered, mark: mark, phase: lauf >= 1 ? losSchritte(l) : (lauf * (losSchritte(l) + 1)).floor());
         }
     }
 

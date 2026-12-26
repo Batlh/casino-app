@@ -13,6 +13,7 @@ const losLaender = [
   'Bulgarien', 'USA', 'Kanada', 'Japan', 'Taiwan', 'Südafrika', 'Australien',
   'Türkei', 'China',
   'Vietnam',
+  'Polen',
 ];
 
 /// Kreuzwort: ab so vielen vollständigen Wörtern gibt es Gewinne (kleinster Gewinn), je Wort mehr eine Stufe höher.

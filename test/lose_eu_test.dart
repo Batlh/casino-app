@@ -12,8 +12,11 @@ void main() {
     for (final s in eu) {
       final w = s.table.fold(0, (a, p) => a + p.weight);
       expect(w, lessThanOrEqualTo(losDenominator), reason: s.name);
-      expect(expectedPayout(s.table) / s.price, inInclusiveRange(0.65, 0.75), reason: s.name);
-      if (s.kind != RubbelKind.adventskalender) expect(winChance(s.table), inInclusiveRange(0.25, 0.35), reason: s.name);
+      expect(ausschuettung(s), inInclusiveRange(0.65, 0.75), reason: s.name);
+      // Adventskalender gewinnt immer, bei der Glücksnummer kommt die Ziehung noch dazu
+      if (s.kind != RubbelKind.adventskalender) {
+        expect(winChance(s.table), inInclusiveRange(s.kind == RubbelKind.gluecksnummer ? 0.2 : 0.25, 0.35), reason: s.name);
+      }
     }
   });
 

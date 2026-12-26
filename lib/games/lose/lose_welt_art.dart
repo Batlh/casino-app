@@ -86,7 +86,7 @@ void _karte(Canvas canvas, Rect r, PlayingCard k) {
 }
 
 /// Zeichnet ein Los der Sorten aus aller Welt.
-void paintWeltLos(Canvas canvas, Size size, RubbelLos l, {required bool covered, required void Function(Rect) mark}) {
+void paintWeltLos(Canvas canvas, Size size, RubbelLos l, {required bool covered, required void Function(Rect) mark, double lauf = 1}) {
   final w = size.width, h = size.height;
   final dark = Color(l.sorte.colors[0]);
   final amounts = [for (final p in l.sorte.table) p.amount];
@@ -209,22 +209,26 @@ void paintWeltLos(Canvas canvas, Size size, RubbelLos l, {required bool covered,
         if (an && n > 2) text(Rect.fromLTWH(w * 0.86, r.top, w * 0.12, r.height * 0.36), '× ${wunschFaktor[n]}', farbe: const Color(0xFFBF360C), s: 0.8);
       }
     case RubbelKind.grossesrad:
+      final dreht = l.grid.where((x) => x == 'Rad').length >= 3;
       for (final (i, g) in l.grid.indexed) {
         final r = _zelle(Rect.fromLTWH(0, 0, w, h * 0.27), 6, 1, i, 3);
         kasten(r, _blass);
-        if (treffer.isNotEmpty && g == 'Rad') mark(r);
+        if (dreht && !covered && g == 'Rad') mark(r);
         paintLosSymbol(canvas, r.deflate(2), g);
       }
       final c = Offset(w / 2, h * 0.66), rad = h * 0.295;
       final n = amounts.length;
-      // Das Rad steht so, dass das ausgeloste Feld oben unter dem Zeiger liegt
+      // Bei drei Rädern dreht es sich nach dem Aufrubbeln ([lauf] 0 bis 1) und bleibt mit dem ausgelosten Feld unter dem Zeiger stehen
+      final ruhe = covered || (dreht && lauf <= 0);
+      final stand = ruhe ? 0.0 : dreht ? (l.target + 4.0 * n) * Curves.easeOutCubic.transform(lauf) : 0.0;
+      final steht = !covered && lauf >= 1;
       for (var i = 0; i < n; i++) {
-        final a = -math.pi / 2 + (i - l.target - 0.5) * 2 * math.pi / n;
+        final a = -math.pi / 2 + (i - stand - 0.5) * 2 * math.pi / n;
         final p = Path()
           ..moveTo(c.dx, c.dy)
           ..arcTo(Rect.fromCircle(center: c, radius: rad), a, 2 * math.pi / n, false)
           ..close();
-        canvas.drawPath(p, fillOf(treffer.contains(i) ? _gelb : _wegFarben[i % 5].withValues(alpha: 0.28 + 0.12 * (i % 2))));
+        canvas.drawPath(p, fillOf(steht && treffer.contains(i) ? _gelb : _wegFarben[i % 5].withValues(alpha: 0.28 + 0.12 * (i % 2))));
         canvas.drawPath(p, strokeOf(dark, 1.5));
         final m = a + math.pi / n;
         canvas.save();

@@ -9,6 +9,7 @@ part 'lose_mehr.dart';
 part 'lose_block1.dart';
 part 'lose_block2.dart';
 part 'lose_block3.dart';
+part 'lose_block4.dart';
 
 /// Rubbellose und Pull-Tabs. Jedes Los wird erst beim Kauf ausgewürfelt: Zuerst der Gewinn nach der
 /// Gewinntabelle der Sorte, dann wird das Los passend dazu „bedruckt“. Es gibt keinen begrenzten Stapel.
@@ -67,7 +68,8 @@ enum RubbelKind { dreiGleiche, gewinnzahlen, symbolSuche, sternenreihe, zahlendu
   golfrunde,
   zeilenpaar, sternfaktor, linienprodukt, zahlenkette, neunoderweniger, scherestein,
   baseball, farbrichtung, kartenpaare, zahlenstapel, knappdaneben, dreiinfolge,
-  dreitafeln, mahjongblatt, ziehungsmaschine, meisterschuetze, einszweidrei, bilderraetsel }
+  dreitafeln, mahjongblatt, ziehungsmaschine, meisterschuetze, einszweidrei, bilderraetsel,
+  gluecksnummer, wachsendesfeld, kettenfall, losheft, risikoleiter }
 
 class RubbelSorte {
   const RubbelSorte({
@@ -132,6 +134,8 @@ class RubbelLos {
     this.letters = const [],
     this.card = const [],
     this.calls = const [],
+    this.bretter = const [],
+    this.seiten = const [],
   });
   final RubbelSorte sorte;
   final int prize;
@@ -159,6 +163,12 @@ class RubbelLos {
   /// Rasterfund: 16 Zahlen der Karte (4 × 4, zeilenweise) und 10 Abrufzahlen.
   final List<int> card;
   final List<int> calls;
+
+  /// Kettenfall: das Feld vor und nach jeder Kette.
+  final List<List<String>> bretter;
+
+  /// Losheft: ein kleines Los je Seite.
+  final List<RubbelLos> seiten;
 }
 
 const rubbelSorten = [
@@ -320,6 +330,7 @@ const rubbelSorten = [
   ..._sorten1,
   ..._sorten2,
   ..._sorten3,
+  ..._sorten4,
 ];
 
 /// Symbole der Symbolsuche außer dem Diamanten.

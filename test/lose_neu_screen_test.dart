@@ -18,6 +18,16 @@ Future<void> waehleLos(WidgetTester tester, String id) async {
   await tester.pump(const Duration(milliseconds: 400));
 }
 
+/// Alles aufdecken und einen Ablauf (Glücksrad, Kettenfall, Wachsendes Feld) zu Ende laufen lassen.
+Future<void> aufrubbeln(WidgetTester tester) async {
+  await tester.tap(find.text('Alles aufrubbeln'));
+  await tester.pump();
+  for (var i = 0; i < 60 && find.text('Überspringen').evaluate().isNotEmpty; i++) {
+    await tester.pump(const Duration(milliseconds: 250));
+  }
+  await tester.pump(const Duration(milliseconds: 300));
+}
+
 void main() {
   for (final size in ['Handy klein', 'Handy', 'Handy quer', 'Desktop']) {
     testWidgets('Neue Rubbellose ohne Layoutfehler: $size', (tester) async {
@@ -31,8 +41,7 @@ void main() {
         final area = tester.getCenter(find.byType(CustomPaint).last);
         await tester.dragFrom(area - const Offset(60, 0), const Offset(120, 20));
         await tester.pump();
-        await tester.tap(find.text('Alles aufrubbeln'));
-        await tester.pump(const Duration(milliseconds: 300));
+        await aufrubbeln(tester);
         expect(tester.takeException(), isNull, reason: '$name aufgedeckt bei $size');
         expect(find.textContaining(RegExp('Gewonnen|Einsatz zurück|Kleiner Gewinn|Niete')), findsOneWidget, reason: name);
       }

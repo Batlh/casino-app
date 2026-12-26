@@ -196,7 +196,7 @@ const _weltSorten = [
     price: 300,
     land: 'Frankreich',
     kind: RubbelKind.grossesrad,
-    rule: 'Findest du 3 Räder, gewinnst du den Betrag, auf den der Zeiger des Glücksrads zeigt.',
+    rule: 'Findest du 3 Räder, dreht sich das Glücksrad: Du gewinnst den Betrag, bei dem es stehen bleibt.',
     colors: [0xFF4E1A3D, 0xFFFF8A65],
     table: [
       LosPrize.weighted(300, 17000),

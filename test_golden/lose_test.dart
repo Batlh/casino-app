@@ -9,7 +9,7 @@ import 'package:gluckspfennig/games/lose/lose_screens.dart';
 import 'package:gluckspfennig/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../test/lose_neu_screen_test.dart' show waehleLos;
+import '../test/lose_neu_screen_test.dart' show aufrubbeln, waehleLos;
 import 'screens_test.dart' show loadFonts;
 
 void main() {
@@ -94,11 +94,18 @@ void main() {
         await tester.tap(find.textContaining('Los kaufen:'));
         await tester.pump();
         if (k == 0) await snap('rubbel_eu_${s.id}_zu');
-        await tester.tap(find.text('Alles aufrubbeln'));
-        await tester.pump(const Duration(milliseconds: 300));
+        await aufrubbeln(tester);
         if (find.textContaining('Gewonnen').evaluate().isNotEmpty) break;
       }
+      await tester.pump(const Duration(milliseconds: 300));
       await snap('rubbel_eu_${s.id}');
+      if (s.kind == RubbelKind.losheft) {
+        for (var i = 1; i < 4; i++) {
+          await tester.tap(find.byKey(ValueKey('seite:$i')));
+          await tester.pump(const Duration(milliseconds: 300));
+          await snap('rubbel_eu_${s.id}_s$i');
+        }
+      }
     }
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 4));
