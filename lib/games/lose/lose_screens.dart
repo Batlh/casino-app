@@ -14,6 +14,7 @@ import '../slots/art_kit.dart' show strokeOf;
 import 'lose_art.dart';
 import 'lose_engine.dart';
 import 'lose_eu_art.dart';
+import 'lose_welt_art.dart';
 
 String _odds(List<LosPrize> t) => winChance(t) > 0.999 ? 'jedes Los' : '1 zu ${(1 / winChance(t)).toStringAsFixed(1).replaceAll('.', ',')}';
 String _oneIn(double c) => c <= 0 ? '–' : '1 zu ${1 / c >= 100 ? losAmount((1 / c).round()) : (1 / c).toStringAsFixed(1).replaceAll('.', ',')}';
@@ -27,14 +28,14 @@ double rubbelAspect(RubbelKind k) => switch (k) {
       RubbelKind.wortschatz => 1.15,
       RubbelKind.rasterfund => 1.25,
       RubbelKind.kristallpfad => 1.12,
-      _ => euAspect(k) ?? 0.8,
+      _ => euAspect(k) ?? weltAspect(k) ?? 0.8,
     };
 
 /// Teil der Spielfläche unter der Rubbelschicht (Anteile von Breite/Höhe). Wörter bzw. Karte bleiben sichtbar.
 Rect rubbelCover(RubbelKind k) => switch (k) {
       RubbelKind.wortschatz => const Rect.fromLTRB(0, 0.43, 1, 1),
       RubbelKind.rasterfund => const Rect.fromLTRB(0, 0.6, 1, 1),
-      _ => euCover(k) ?? const Rect.fromLTRB(0, 0, 1, 1),
+      _ => euCover(k) ?? weltCover(k) ?? const Rect.fromLTRB(0, 0, 1, 1),
     };
 
 GameGuide rubbelGuide() => GameGuide('Rubbellose', [
@@ -56,10 +57,14 @@ GameGuide rubbelGuide() => GameGuide('Rubbellose', [
             'das steht dann auch so da. Wie oft du mehr als den Einsatz bekommst, steht bei jeder Sorte extra.',
       ),
       const GuideSection(
+        'Selbst wählen',
+        'Bei der Wunschzahl suchst du dir vor dem Kauf eine Zahl von 1 bis 9 aus. Welche du nimmst, ändert an den Chancen nichts.',
+      ),
+      const GuideSection(
         'Lose nach Land',
-        'Die Spielideen der Gruppen Frankreich, Luxemburg und Deutschland sind dort bei Rubbellosen üblich: Sternzeichen und '
-            'Kreuzworträtsel, zwei Zonen mit Freilos und Multiplikatoren, die Glücks-7, Monatsrenten und Adventskalender. '
-            'Namen, Bilder, Preise und Chancen sind eigene, es sind keine echten Lose.',
+        'Das Land nennt, woher die Spielidee stammt: zum Beispiel Kreuzworträtsel aus Frankreich, Pferderennen aus der Schweiz, '
+            'fallende Kugeln aus Spanien oder die Bildertafel aus den USA. Namen, Bilder, Preise und Chancen sind eigene, es sind '
+            'keine echten Lose.',
       ),
       for (final s in rubbelSorten)
         GuideSection(
@@ -244,6 +249,9 @@ class _RubbelScreenState extends State<RubbelScreen> {
   String _message = 'Sorte wählen und Los kaufen';
   bool _big = false;
 
+  /// Selbst gewählte Zahl für die Sorte Wunschzahl.
+  int _wunsch = 7;
+
   static const _grid = 24;
   static const _radius = 0.075;
 
@@ -275,7 +283,7 @@ class _RubbelScreenState extends State<RubbelScreen> {
       return;
     }
     _app.sfx.play(Sound.card);
-    final los = makeRubbelLos(_sorte, _rng);
+    final los = makeRubbelLos(_sorte, _rng, wunsch: _wunsch);
     _app.wallet.holdPending('rubbel', los.prize);
     setState(() {
       _los = los;
@@ -407,6 +415,34 @@ class _RubbelScreenState extends State<RubbelScreen> {
                       style: const TextStyle(color: Colors.white70, fontSize: 12.5)),
                   const SizedBox(height: 4),
                   Text(s.rule, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 14)),
+                  if (s.kind == RubbelKind.wunschzahl) ...[
+                    const SizedBox(height: 8),
+                    Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                      for (var i = 1; i <= 9; i++)
+                        Semantics(
+                          button: true,
+                          selected: i == _wunsch,
+                          label: 'Wunschzahl $i',
+                          excludeSemantics: true,
+                          child: GestureDetector(
+                            key: ValueKey('wunsch:$i'),
+                            behavior: HitTestBehavior.opaque,
+                            onTap: _active ? null : () => setState(() => _wunsch = i),
+                            child: Container(
+                              width: 32,
+                              height: 40,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(8),
+                                color: i == _wunsch ? const Color(0xFFFFD54F) : Colors.white24,
+                                border: Border.all(color: Colors.white70),
+                              ),
+                              child: Text('$i', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18, color: i == _wunsch ? const Color(0xFF241410) : Colors.white)),
+                            ),
+                          ),
+                        ),
+                    ]),
+                  ],
                   const SizedBox(height: 10),
                   LayoutBuilder(
                     builder: (context, box) {
@@ -630,7 +666,11 @@ class _RubbelPainter extends CustomPainter {
         }
         valueStrip(Rect.fromLTWH(0, gh, size.width, size.height - gh), l.value, won);
       default:
-        paintEuLos(canvas, size, l, covered: covered, field: field, mark: mark);
+        if (euAspect(l.sorte.kind) != null) {
+          paintEuLos(canvas, size, l, covered: covered, field: field, mark: mark);
+        } else {
+          paintWeltLos(canvas, size, l, covered: covered, mark: mark);
+        }
     }
 
     if (!covered) return;

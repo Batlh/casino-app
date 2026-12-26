@@ -118,6 +118,119 @@ void paintLosSymbol(Canvas canvas, Rect rect, String name) {
       sparkle(canvas, c.translate(-w * 0.12, -w * 0.12), w * 0.08);
     case 'Fels':
       shaded(canvas, polygon(c.translate(0, w * 0.05), w * 0.36, 8, squash: 0.72, rotation: 0.2), const Color(0xFF9E9E9E), const Color(0xFF424242));
+    case 'Herz':
+      final herz = Path()
+        ..moveTo(c.dx, c.dy + w * 0.36)
+        ..cubicTo(c.dx - w * 0.62, c.dy - w * 0.06, c.dx - w * 0.28, c.dy - w * 0.48, c.dx, c.dy - w * 0.16)
+        ..cubicTo(c.dx + w * 0.28, c.dy - w * 0.48, c.dx + w * 0.62, c.dy - w * 0.06, c.dx, c.dy + w * 0.36)
+        ..close();
+      shaded(canvas, herz, const Color(0xFFFF8A80), const Color(0xFFC2185B));
+    case 'Klee':
+      canvas.drawLine(c, c.translate(w * 0.12, w * 0.4), strokeOf(const Color(0xFF2E7D32), w * 0.06));
+      for (final o in const [Offset(-0.17, -0.17), Offset(0.17, -0.17), Offset(-0.17, 0.13), Offset(0.17, 0.13)]) {
+        final b = Path()..addOval(Rect.fromCircle(center: c + o * w, radius: w * 0.18));
+        shaded(canvas, b, const Color(0xFF81C784), const Color(0xFF1B5E20), width: 1.2);
+      }
+    case 'Sonne':
+      for (var i = 0; i < 8; i++) {
+        final d = Offset(math.cos(i * math.pi / 4), math.sin(i * math.pi / 4));
+        canvas.drawLine(c + d * w * 0.3, c + d * w * 0.44, strokeOf(const Color(0xFFF57C00), w * 0.07));
+      }
+      shaded(canvas, Path()..addOval(Rect.fromCircle(center: c, radius: w * 0.25)), const Color(0xFFFFF176), const Color(0xFFFB8C00));
+    case 'Fisch':
+      final fisch = Path()
+        ..moveTo(c.dx + w * 0.4, c.dy)
+        ..quadraticBezierTo(c.dx + w * 0.1, c.dy - w * 0.36, c.dx - w * 0.2, c.dy)
+        ..lineTo(c.dx - w * 0.42, c.dy - w * 0.22)
+        ..lineTo(c.dx - w * 0.42, c.dy + w * 0.22)
+        ..lineTo(c.dx - w * 0.2, c.dy)
+        ..quadraticBezierTo(c.dx + w * 0.1, c.dy + w * 0.36, c.dx + w * 0.4, c.dy)
+        ..close();
+      shaded(canvas, fisch, const Color(0xFF80DEEA), const Color(0xFF00838F));
+      canvas.drawCircle(c.translate(w * 0.24, -w * 0.05), w * 0.035, fillOf(ink));
+    case 'Pilz':
+      canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: c.translate(0, w * 0.18), width: w * 0.24, height: w * 0.4), Radius.circular(w * 0.08)), fillOf(const Color(0xFFEFEBE9)));
+      final hut = Path()
+        ..addArc(Rect.fromCenter(center: c.translate(0, w * 0.06), width: w * 0.8, height: w * 0.8), math.pi, math.pi)
+        ..close();
+      shaded(canvas, hut, const Color(0xFFEF5350), const Color(0xFFB71C1C));
+      for (final o in const [Offset(-0.2, -0.08), Offset(0.02, -0.2), Offset(0.22, -0.06)]) {
+        canvas.drawCircle(c + o * w, w * 0.06, fillOf(Colors.white));
+      }
+    case 'Anker':
+      final p = strokeOf(const Color(0xFF37474F), w * 0.08);
+      canvas.drawCircle(c.translate(0, -w * 0.31), w * 0.08, p);
+      canvas.drawLine(c.translate(0, -w * 0.22), c.translate(0, w * 0.36), p);
+      canvas.drawLine(c.translate(-w * 0.18, -w * 0.1), c.translate(w * 0.18, -w * 0.1), p);
+      canvas.drawArc(Rect.fromCenter(center: c.translate(0, w * 0.04), width: w * 0.68, height: w * 0.64), math.pi * 0.08, math.pi * 0.84, false, p);
+    case 'Pokal':
+      for (final d in [-1.0, 1.0]) {
+        canvas.drawArc(Rect.fromCenter(center: c.translate(d * w * 0.24, -w * 0.16), width: w * 0.26, height: w * 0.3), d < 0 ? math.pi * 0.5 : -math.pi * 0.5, math.pi, false,
+            strokeOf(const Color(0xFFB8860B), w * 0.05));
+      }
+      final kelch = Path()
+        ..moveTo(c.dx - w * 0.26, c.dy - w * 0.38)
+        ..lineTo(c.dx + w * 0.26, c.dy - w * 0.38)
+        ..quadraticBezierTo(c.dx + w * 0.24, c.dy + w * 0.08, c.dx + w * 0.05, c.dy + w * 0.12)
+        ..lineTo(c.dx + w * 0.05, c.dy + w * 0.24)
+        ..lineTo(c.dx + w * 0.22, c.dy + w * 0.38)
+        ..lineTo(c.dx - w * 0.22, c.dy + w * 0.38)
+        ..lineTo(c.dx - w * 0.05, c.dy + w * 0.24)
+        ..lineTo(c.dx - w * 0.05, c.dy + w * 0.12)
+        ..quadraticBezierTo(c.dx - w * 0.24, c.dy + w * 0.08, c.dx - w * 0.26, c.dy - w * 0.38)
+        ..close();
+      shaded(canvas, kelch, const Color(0xFFFFF176), const Color(0xFFB8860B));
+    case 'Ballon':
+      canvas.drawPath(
+        Path()
+          ..moveTo(c.dx, c.dy + w * 0.24)
+          ..quadraticBezierTo(c.dx + w * 0.1, c.dy + w * 0.34, c.dx - w * 0.02, c.dy + w * 0.46),
+        strokeOf(ink, 1.5),
+      );
+      shaded(canvas, Path()..addOval(Rect.fromCenter(center: c.translate(0, -w * 0.12), width: w * 0.62, height: w * 0.72)), const Color(0xFFF06292), const Color(0xFFAD1457));
+    case 'Schlüssel':
+      final m = strokeOf(const Color(0xFFB8860B), w * 0.09);
+      canvas.drawCircle(c.translate(-w * 0.24, 0), w * 0.15, m);
+      canvas.drawLine(c.translate(-w * 0.09, 0), c.translate(w * 0.4, 0), m);
+      canvas.drawLine(c.translate(w * 0.24, 0), c.translate(w * 0.24, w * 0.16), m);
+      canvas.drawLine(c.translate(w * 0.37, 0), c.translate(w * 0.37, w * 0.2), m);
+    case 'Geist':
+      // Schlichtes Bettlaken-Gespenst
+      final laken = Path()
+        ..moveTo(c.dx - w * 0.3, c.dy + w * 0.36)
+        ..quadraticBezierTo(c.dx - w * 0.34, c.dy - w * 0.4, c.dx, c.dy - w * 0.4)
+        ..quadraticBezierTo(c.dx + w * 0.34, c.dy - w * 0.4, c.dx + w * 0.3, c.dy + w * 0.36)
+        ..quadraticBezierTo(c.dx + w * 0.15, c.dy + w * 0.2, c.dx, c.dy + w * 0.36)
+        ..quadraticBezierTo(c.dx - w * 0.15, c.dy + w * 0.2, c.dx - w * 0.3, c.dy + w * 0.36)
+        ..close();
+      shaded(canvas, laken, Colors.white, const Color(0xFFB0BEC5));
+      canvas.drawOval(Rect.fromCenter(center: c.translate(-w * 0.1, -w * 0.1), width: w * 0.08, height: w * 0.13), fillOf(ink));
+      canvas.drawOval(Rect.fromCenter(center: c.translate(w * 0.1, -w * 0.1), width: w * 0.08, height: w * 0.13), fillOf(ink));
+      canvas.drawOval(Rect.fromCenter(center: c.translate(0, w * 0.08), width: w * 0.1, height: w * 0.12), fillOf(ink));
+    case 'Rad':
+      for (var i = 0; i < 6; i++) {
+        final t = Path()
+          ..moveTo(c.dx, c.dy)
+          ..arcTo(Rect.fromCircle(center: c, radius: w * 0.4), i * math.pi / 3, math.pi / 3, false)
+          ..close();
+        canvas.drawPath(t, fillOf(const [Color(0xFFE53935), Color(0xFFFDD835), Color(0xFF1E88E5)][i % 3]));
+      }
+      canvas.drawCircle(c, w * 0.4, strokeOf(ink, 2));
+      canvas.drawCircle(c, w * 0.09, fillOf(Colors.white));
+    case 'Pferd':
+      // Pferdekopf von der Seite, wie eine Springerfigur
+      final kopf = Path()
+        ..moveTo(c.dx - w * 0.26, c.dy + w * 0.4)
+        ..quadraticBezierTo(c.dx - w * 0.32, c.dy - w * 0.12, c.dx - w * 0.02, c.dy - w * 0.28)
+        ..lineTo(c.dx + w * 0.02, c.dy - w * 0.42)
+        ..lineTo(c.dx + w * 0.1, c.dy - w * 0.28)
+        ..quadraticBezierTo(c.dx + w * 0.2, c.dy - w * 0.22, c.dx + w * 0.4, c.dy + w * 0.06)
+        ..quadraticBezierTo(c.dx + w * 0.36, c.dy + w * 0.2, c.dx + w * 0.24, c.dy + w * 0.16)
+        ..quadraticBezierTo(c.dx + w * 0.12, c.dy + w * 0.06, c.dx + w * 0.06, c.dy + w * 0.08)
+        ..quadraticBezierTo(c.dx + w * 0.06, c.dy + w * 0.24, c.dx + w * 0.18, c.dy + w * 0.4)
+        ..close();
+      shaded(canvas, kopf, const Color(0xFFBCAAA4), const Color(0xFF4E342E), width: 1.2);
+      canvas.drawCircle(c.translate(w * 0.11, -w * 0.12), w * 0.035, fillOf(ink));
     case 'N':
     case 'O':
     case 'S':

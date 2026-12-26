@@ -1,6 +1,10 @@
 import 'dart:math';
 
+import '../cards/hand_eval.dart';
+import '../cards/playing_card.dart';
+
 part 'lose_eu.dart';
+part 'lose_welt.dart';
 
 /// Rubbellose und Pull-Tabs. Jedes Los wird erst beim Kauf ausgewürfelt: Zuerst der Gewinn nach der
 /// Gewinntabelle der Sorte, dann wird das Los passend dazu „bedruckt“. Es gibt keinen begrenzten Stapel.
@@ -52,7 +56,11 @@ double netWinChance(List<LosPrize> table, int price) => table.where((p) => p.amo
 // ---------------------------------------------------------------- Rubbellose
 
 enum RubbelKind { dreiGleiche, gewinnzahlen, symbolSuche, sternenreihe, zahlenduell, wuerfelwerk, wortschatz, rasterfund, kristallpfad,
-  sternzeichen, einundzwanzig, kreuzwort, zwanzigfach, doppelzone, symbolkasse, viererpack, glueckssieben, traumrente, adventskalender }
+  sternzeichen, einundzwanzig, kreuzwort, zwanzigfach, doppelzone, symbolkasse, viererpack, glueckssieben, traumrente, adventskalender,
+  farbrouten, hochdruck, pokalleiter, segmentrad, wunschzahl, grossesrad, zeilensumme, tresorknacker, sammelkalender,
+  siebenjagd, pferderennen, schatzkarte, bingofiguren, muenzsumme, puzzlebild, schluesselkammer, kugelfall, preistoepfe,
+  rezeptbuch, koordinatenfund, bildertafel, geisterlabyrinth, pokertisch, lospaeckchen, dreieckslos, ballonjagd, viererreihen,
+  golfrunde }
 
 class RubbelSorte {
   const RubbelSorte({
@@ -301,6 +309,7 @@ const rubbelSorten = [
     ],
   ),
   ..._euSorten,
+  ..._weltSorten,
 ];
 
 /// Symbole der Symbolsuche außer dem Diamanten.
@@ -308,16 +317,17 @@ const rubbelNieten = ['Kohle', 'Stein', 'Spitzhacke', 'Laterne', 'Hufeisen'];
 
 /// Würfelt ein Los aus: erst den Gewinn, dann das passende Bild. Danach wird das fertige Bild unabhängig nach der
 /// Spielregel ausgewertet; stimmt das nicht genau mit dem ausgewürfelten Gewinn überein, ist das ein Programmfehler.
-RubbelLos makeRubbelLos(RubbelSorte s, Random rng) {
+/// [wunsch] ist die selbst gewählte Zahl (1 bis 9) der Sorte Wunschzahl; an den Chancen ändert sie nichts.
+RubbelLos makeRubbelLos(RubbelSorte s, Random rng, {int wunsch = 7}) {
   final prize = drawPrize(s.table, rng);
-  final los = makeRubbelLosFor(s, prize, rng);
+  final los = makeRubbelLosFor(s, prize, rng, wunsch: wunsch);
   final check = evaluateRubbelLos(los);
   if (check != prize) throw StateError('${s.name}: Bild ergibt $check statt $prize');
   return los;
 }
 
 /// Bedruckt ein Los der Sorte [s] passend zum vorgegebenen Gewinn [prize] (0 = Niete).
-RubbelLos makeRubbelLosFor(RubbelSorte s, int prize, Random rng) {
+RubbelLos makeRubbelLosFor(RubbelSorte s, int prize, Random rng, {int wunsch = 7}) {
   switch (s.kind) {
     case RubbelKind.dreiGleiche:
     case RubbelKind.gewinnzahlen:
@@ -336,7 +346,7 @@ RubbelLos makeRubbelLosFor(RubbelSorte s, int prize, Random rng) {
     case RubbelKind.kristallpfad:
       return _makeKristallpfad(s, prize, rng);
     default:
-      return _makeEu(s, prize, rng);
+      return _euSorten.contains(s) ? _makeEu(s, prize, rng) : _makeWelt(s, prize, rng, wunsch);
   }
 }
 
@@ -657,7 +667,7 @@ int evaluateRubbelLos(RubbelLos l) {
       final w = kristallWeg(l.grid);
       return w != null && l.grid[w.last] == 'Kristall' ? l.value : 0;
     default:
-      return _evaluateEu(l);
+      return _euSorten.contains(l.sorte) ? _evaluateEu(l) : _evaluateWelt(l);
   }
 }
 

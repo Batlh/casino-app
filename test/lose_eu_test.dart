@@ -7,7 +7,9 @@ void main() {
   final eu = rubbelSorten.where((s) => s.land != 'Klassiker').toList();
 
   test('Quoten: 65 bis 75 Prozent, Gewichte passen in 100.000', () {
-    expect(eu.length, 10);
+    expect(eu.length, 38);
+    expect(rubbelSorten.map((s) => s.id).toSet().length, rubbelSorten.length);
+    expect(rubbelSorten.map((s) => s.land).toSet(), losLaender.toSet());
     for (final s in eu) {
       final w = s.table.fold(0, (a, p) => a + p.weight);
       expect(w, lessThanOrEqualTo(losDenominator), reason: s.name);

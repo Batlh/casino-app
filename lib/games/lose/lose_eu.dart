@@ -8,7 +8,10 @@ const sternzeichen = [
 ];
 
 /// Sortengruppen für die Auswahl.
-const losLaender = ['Klassiker', 'Frankreich', 'Luxemburg', 'Deutschland'];
+const losLaender = [
+  'Klassiker', 'Deutschland', 'Frankreich', 'Luxemburg', 'Belgien', 'Niederlande', 'Schweiz', 'Italien', 'Spanien', 'Tschechien',
+  'Bulgarien', 'USA', 'Kanada', 'Japan', 'Taiwan', 'Südafrika', 'Australien',
+];
 
 /// Kreuzwort: ab so vielen vollständigen Wörtern gibt es Gewinne (kleinster Gewinn), je Wort mehr eine Stufe höher.
 const kreuzwortAb = 3;

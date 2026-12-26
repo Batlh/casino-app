@@ -87,10 +87,15 @@ void main() {
     await start(tester, const RubbelScreen(seed: 8));
     for (final s in rubbelSorten.where((s) => s.land != 'Klassiker')) {
       await waehleLos(tester, s.id);
-      await tester.tap(find.textContaining('Los kaufen:'));
-      await tester.pump();
-      await tester.tap(find.text('Alles aufrubbeln'));
-      await tester.pump(const Duration(milliseconds: 300));
+      // Bis zu 40 Käufe, damit nach Möglichkeit ein Gewinn im Bild ist
+      for (var k = 0; k < 40; k++) {
+        await tester.tap(find.textContaining('Los kaufen:'));
+        await tester.pump();
+        if (k == 0) await snap('rubbel_eu_${s.id}_zu');
+        await tester.tap(find.text('Alles aufrubbeln'));
+        await tester.pump(const Duration(milliseconds: 300));
+        if (find.textContaining('Gewonnen').evaluate().isNotEmpty) break;
+      }
       await snap('rubbel_eu_${s.id}');
     }
     await tester.pumpWidget(const SizedBox());
