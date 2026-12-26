@@ -14,6 +14,7 @@ const losLaender = [
   'Türkei', 'China',
   'Vietnam',
   'Polen',
+  'Portugal',
 ];
 
 /// Kreuzwort: ab so vielen vollständigen Wörtern gibt es Gewinne (kleinster Gewinn), je Wort mehr eine Stufe höher.

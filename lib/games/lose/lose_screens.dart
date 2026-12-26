@@ -639,8 +639,13 @@ class _RubbelScreenState extends State<RubbelScreen> with SingleTickerProviderSt
                                 color: Color(x.colors[0]).withValues(alpha: i == _seite ? 1 : 0.55),
                                 border: Border.all(color: i == _seite ? const Color(0xFFFFD54F) : Colors.white54, width: i == _seite ? 2 : 1),
                               ),
-                              child: Text(los != null && _seiteOffen[i] ? '${x.name} ✓' : x.name,
-                                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 14)),
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                                  Text(x.name, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 14)),
+                                  if (los != null && _seiteOffen[i]) Icon(Icons.check, key: ValueKey('fertig:$i'), color: const Color(0xFFFFD54F), size: 16),
+                                ]),
+                              ),
                             ),
                           ),
                         ),

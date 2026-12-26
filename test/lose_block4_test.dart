@@ -167,11 +167,11 @@ void main() {
       // Die ganze Seite in Zeilen freirubbeln
       final box = tester.getRect(find.byWidgetPredicate((w) => w is CustomPaint && w.painter.runtimeType.toString() == '_RubbelPainter'));
       for (var y = box.top + 10; y < box.bottom - 5; y += box.height / 12) {
-        if (find.text('Seite ${i + 1} ✓').evaluate().isNotEmpty) break;
+        if (find.byKey(ValueKey('fertig:$i')).evaluate().isNotEmpty) break;
         await tester.timedDragFrom(Offset(box.left + 6, y), Offset(box.width - 12, 0), const Duration(milliseconds: 200));
         await tester.pump();
       }
-      expect(find.text('Seite ${i + 1} ✓'), findsOneWidget);
+      expect(find.byKey(ValueKey('fertig:$i')), findsOneWidget);
     }
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.textContaining('Los kaufen:'), findsOneWidget);
