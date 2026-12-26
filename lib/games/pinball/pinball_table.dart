@@ -236,12 +236,19 @@ class Ball {
 }
 
 class PinballTable {
-  PinballTable({Random? rng, TableSpec? spec})
+  PinballTable({Random? rng, TableSpec? spec, bool r17aQaRoundedHeel = false})
       : _rng = rng ?? Random.secure(),
-        spec = spec ?? neonNightTable {
+        spec = spec ?? neonNightTable,
+        _r17aQaRoundedHeel = r17aQaRoundedHeel {
+    // This is a private QA-only compatibility switch for the measured
+    // historical V10 R17A+O4 table. Preserve all stable tables by default.
+    if (_r17aQaRoundedHeel && this.spec.id != 'neonstadt_v10') {
+      throw ArgumentError('R17A rounded heel is only for the V10 QA table');
+    }
     _build();
   }
 
+  final bool _r17aQaRoundedHeel;
   final TableSpec spec;
 
   static const double width = 9.95;
@@ -463,6 +470,10 @@ class PinballTable {
         Vector2(0, 0.2),
       ]);
     body.createFixture(FixtureDef(shape, density: 3, friction: 0.3, restitution: 0.1));
+    if (_r17aQaRoundedHeel) {
+      // Same fixture, material and creation order as e3e30b3 R17A.
+      body.createFixture(FixtureDef(CircleShape()..radius = 0.2, density: 3, friction: 0.3, restitution: 0.1));
+    }
     body.setTransform(Vector2(f.pivot.x, f.pivot.y), f.dir > 0 ? f.rest : -f.rest);
     return body;
   }

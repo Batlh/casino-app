@@ -1,0 +1,1904 @@
+{
+  "revision": "Cortana R02 - R17A+O4",
+  "canvas_px_1x": [
+    995,
+    1800
+  ],
+  "canvas_px_2x": [
+    1990,
+    3600
+  ],
+  "scale": 2,
+  "px_per_we_1x": 100,
+  "coordinate_origin": "top-left; y down; graphics-only",
+  "ball_diameter_px_2x": 88,
+  "source_sha256": {
+    "Massvorlage_Spielfeld_995x1800.svg": "09311458b346071eef5bc647f41b1741d2cb89275bd081657a905381bbfe8004",
+    "Massvorlage_Anker_und_Ebenen.json": "604969213ebfc346c866a247a80aff5ac34a7851ea1c1a067e09e785c67742f2",
+    "Arbeitsbasis_R17A_O4_Mass.json": "3acc0fd075230da1930760dba25158e9cc498803d4b8e65fb74d92f4bb3e6ca2"
+  },
+  "layers": [
+    {
+      "id": "insert_pfeil_links_off",
+      "file": "assets/insert_pfeil_links_off.png",
+      "kind": "sprite",
+      "z": 12,
+      "origin_px_2x": [
+        593,
+        599
+      ],
+      "size_px_2x": [
+        64,
+        98
+      ],
+      "sha256": "b48517498682803b409855664cc6887e68eca8efc7f9b1ff915aec348c88fdcf",
+      "anchor_px_2x": [
+        617.1999999999999,
+        654.1999999999999
+      ],
+      "state_group": "insert_pfeil_links",
+      "state": "off",
+      "rotation_rad": -1.7762,
+      "note": "Exact insert proposal triangle; off already baked into under-ball base."
+    },
+    {
+      "id": "insert_pfeil_links_on",
+      "file": "assets/insert_pfeil_links_on.png",
+      "kind": "sprite",
+      "z": 12,
+      "origin_px_2x": [
+        593,
+        599
+      ],
+      "size_px_2x": [
+        64,
+        98
+      ],
+      "sha256": "bee4687162ab1b6ad7300fb33417fe4ba8baa519df6145cbf0a8f1b54500cb30",
+      "anchor_px_2x": [
+        617.1999999999999,
+        654.1999999999999
+      ],
+      "state_group": "insert_pfeil_links",
+      "state": "on",
+      "rotation_rad": -1.7762,
+      "note": "Exact insert proposal triangle; off already baked into under-ball base."
+    },
+    {
+      "id": "insert_pfeil_links_innen_off",
+      "file": "assets/insert_pfeil_links_innen_off.png",
+      "kind": "sprite",
+      "z": 12,
+      "origin_px_2x": [
+        569,
+        1297
+      ],
+      "size_px_2x": [
+        64,
+        98
+      ],
+      "sha256": "46e1902664f7c45a7c003af1f83d6bb072b9ad078264d36e67f3a783e8e4f27b",
+      "anchor_px_2x": [
+        591.8000000000001,
+        1351.6
+      ],
+      "state_group": "insert_pfeil_links_innen",
+      "state": "off",
+      "rotation_rad": -1.8151,
+      "note": "Exact insert proposal triangle; off already baked into under-ball base."
+    },
+    {
+      "id": "insert_pfeil_links_innen_on",
+      "file": "assets/insert_pfeil_links_innen_on.png",
+      "kind": "sprite",
+      "z": 12,
+      "origin_px_2x": [
+        569,
+        1297
+      ],
+      "size_px_2x": [
+        64,
+        98
+      ],
+      "sha256": "be8f94dbaa224f5b330df1b40379e7a22a2b862aba0236de870bf83ab922622e",
+      "anchor_px_2x": [
+        591.8000000000001,
+        1351.6
+      ],
+      "state_group": "insert_pfeil_links_innen",
+      "state": "on",
+      "rotation_rad": -1.8151,
+      "note": "Exact insert proposal triangle; off already baked into under-ball base."
+    },
+    {
+      "id": "insert_pfeil_rechts_innen_off",
+      "file": "assets/insert_pfeil_rechts_innen_off.png",
+      "kind": "sprite",
+      "z": 12,
+      "origin_px_2x": [
+        1218,
+        1297
+      ],
+      "size_px_2x": [
+        64,
+        98
+      ],
+      "sha256": "602f8116deed4e894d453c634279951e50c5a320122ba83f896dd203b3c09c2c",
+      "anchor_px_2x": [
+        1258.2,
+        1351.6
+      ],
+      "state_group": "insert_pfeil_rechts_innen",
+      "state": "off",
+      "rotation_rad": -1.3265,
+      "note": "Exact insert proposal triangle; off already baked into under-ball base."
+    },
+    {
+      "id": "insert_pfeil_rechts_innen_on",
+      "file": "assets/insert_pfeil_rechts_innen_on.png",
+      "kind": "sprite",
+      "z": 12,
+      "origin_px_2x": [
+        1218,
+        1297
+      ],
+      "size_px_2x": [
+        64,
+        98
+      ],
+      "sha256": "5a173006d14402bd470aeb331fda1191ff40d14c21ceae6c99ae5464eab620c9",
+      "anchor_px_2x": [
+        1258.2,
+        1351.6
+      ],
+      "state_group": "insert_pfeil_rechts_innen",
+      "state": "on",
+      "rotation_rad": -1.3265,
+      "note": "Exact insert proposal triangle; off already baked into under-ball base."
+    },
+    {
+      "id": "insert_pfeil_rechts_off",
+      "file": "assets/insert_pfeil_rechts_off.png",
+      "kind": "sprite",
+      "z": 12,
+      "origin_px_2x": [
+        1194,
+        599
+      ],
+      "size_px_2x": [
+        64,
+        98
+      ],
+      "sha256": "9e5894af032f8f0b397eb495b1f1ce673590615e40b3ff44e9b41b027745d8e4",
+      "anchor_px_2x": [
+        1232.8,
+        654.1999999999999
+      ],
+      "state_group": "insert_pfeil_rechts",
+      "state": "off",
+      "rotation_rad": -1.3654,
+      "note": "Exact insert proposal triangle; off already baked into under-ball base."
+    },
+    {
+      "id": "insert_pfeil_rechts_on",
+      "file": "assets/insert_pfeil_rechts_on.png",
+      "kind": "sprite",
+      "z": 12,
+      "origin_px_2x": [
+        1194,
+        599
+      ],
+      "size_px_2x": [
+        64,
+        98
+      ],
+      "sha256": "ecbb875f6f82b871f20128dcb4d3bbb1dbced1e00f249009bea7111563e822bc",
+      "anchor_px_2x": [
+        1232.8,
+        654.1999999999999
+      ],
+      "state_group": "insert_pfeil_rechts",
+      "state": "on",
+      "rotation_rad": -1.3654,
+      "note": "Exact insert proposal triangle; off already baked into under-ball base."
+    },
+    {
+      "id": "insert_kern_off",
+      "file": "assets/insert_kern_off.png",
+      "kind": "sprite",
+      "z": 12,
+      "origin_px_2x": [
+        893,
+        1412
+      ],
+      "size_px_2x": [
+        65,
+        93
+      ],
+      "sha256": "641e8279965c1a69cd32a423a76d1cb240c199c49395dc013387c3bfbf67cb09",
+      "anchor_px_2x": [
+        925.0,
+        1468.0
+      ],
+      "state_group": "insert_kern",
+      "state": "off",
+      "rotation_rad": -1.5708,
+      "note": "Exact insert proposal triangle; off already baked into under-ball base."
+    },
+    {
+      "id": "insert_kern_on",
+      "file": "assets/insert_kern_on.png",
+      "kind": "sprite",
+      "z": 12,
+      "origin_px_2x": [
+        893,
+        1412
+      ],
+      "size_px_2x": [
+        65,
+        93
+      ],
+      "sha256": "87cf9019853282a69d7decd83535234d306c0fea315fcd41eb90e9d804531f30",
+      "anchor_px_2x": [
+        925.0,
+        1468.0
+      ],
+      "state_group": "insert_kern",
+      "state": "on",
+      "rotation_rad": -1.5708,
+      "note": "Exact insert proposal triangle; off already baked into under-ball base."
+    },
+    {
+      "id": "insert_umlauf_links_off",
+      "file": "assets/insert_umlauf_links_off.png",
+      "kind": "sprite",
+      "z": 12,
+      "origin_px_2x": [
+        357,
+        1533
+      ],
+      "size_px_2x": [
+        66,
+        98
+      ],
+      "sha256": "1d3c50cb01f9875378d5ea905fa774c34faac5806e73caaf74442acf26710bfe",
+      "anchor_px_2x": [
+        400.2,
+        1584.8000000000002
+      ],
+      "state_group": "insert_umlauf_links",
+      "state": "off",
+      "rotation_rad": -1.1708,
+      "note": "Exact insert proposal triangle; off already baked into under-ball base."
+    },
+    {
+      "id": "insert_umlauf_links_on",
+      "file": "assets/insert_umlauf_links_on.png",
+      "kind": "sprite",
+      "z": 12,
+      "origin_px_2x": [
+        357,
+        1533
+      ],
+      "size_px_2x": [
+        66,
+        98
+      ],
+      "sha256": "c1b599505d0d360ea8dc6bbb21973828b3a9e9508eccf255f6a7846fc3371e1e",
+      "anchor_px_2x": [
+        400.2,
+        1584.8000000000002
+      ],
+      "state_group": "insert_umlauf_links",
+      "state": "on",
+      "rotation_rad": -1.1708,
+      "note": "Exact insert proposal triangle; off already baked into under-ball base."
+    },
+    {
+      "id": "insert_umlauf_rechts_off",
+      "file": "assets/insert_umlauf_rechts_off.png",
+      "kind": "sprite",
+      "z": 12,
+      "origin_px_2x": [
+        1428,
+        1533
+      ],
+      "size_px_2x": [
+        66,
+        98
+      ],
+      "sha256": "2422391ee97577183e411ead58df7a956af70abd85ba764cb44c4936d6b215fd",
+      "anchor_px_2x": [
+        1449.8,
+        1584.8000000000002
+      ],
+      "state_group": "insert_umlauf_rechts",
+      "state": "off",
+      "rotation_rad": -1.9708,
+      "note": "Exact insert proposal triangle; off already baked into under-ball base."
+    },
+    {
+      "id": "insert_umlauf_rechts_on",
+      "file": "assets/insert_umlauf_rechts_on.png",
+      "kind": "sprite",
+      "z": 12,
+      "origin_px_2x": [
+        1428,
+        1533
+      ],
+      "size_px_2x": [
+        66,
+        98
+      ],
+      "sha256": "9e0b1a709b2151048c02910741dfcd711a01988bcb011862afb2db7dd0749bd9",
+      "anchor_px_2x": [
+        1449.8,
+        1584.8000000000002
+      ],
+      "state_group": "insert_umlauf_rechts",
+      "state": "on",
+      "rotation_rad": -1.9708,
+      "note": "Exact insert proposal triangle; off already baked into under-ball base."
+    },
+    {
+      "id": "G1_off",
+      "file": "assets/G1_off.png",
+      "kind": "sprite",
+      "z": 12,
+      "origin_px_2x": [
+        737,
+        196
+      ],
+      "size_px_2x": [
+        97,
+        89
+      ],
+      "sha256": "f115bfadfbb000170ce4a911a50739f740b71f688a290da3cf938790445c848f",
+      "anchor_px_2x": [
+        785.0,
+        240.0
+      ],
+      "state_group": "G1",
+      "state": "off",
+      "sensor_id": "L0",
+      "sensor_rect_1x": [
+        361.5,
+        90.0,
+        62.0,
+        60.0
+      ],
+      "note": "off baked into base; lamp overlay only, no collision"
+    },
+    {
+      "id": "G1_on",
+      "file": "assets/G1_on.png",
+      "kind": "sprite",
+      "z": 12,
+      "origin_px_2x": [
+        737,
+        196
+      ],
+      "size_px_2x": [
+        97,
+        89
+      ],
+      "sha256": "44a5136e70e5f6e137a9f30e0d17f993ea1436ff95c70ba2e2e297163ecf65f6",
+      "anchor_px_2x": [
+        785.0,
+        240.0
+      ],
+      "state_group": "G1",
+      "state": "on",
+      "sensor_id": "L0",
+      "sensor_rect_1x": [
+        361.5,
+        90.0,
+        62.0,
+        60.0
+      ],
+      "note": "off baked into base; lamp overlay only, no collision"
+    },
+    {
+      "id": "G2_off",
+      "file": "assets/G2_off.png",
+      "kind": "sprite",
+      "z": 12,
+      "origin_px_2x": [
+        877,
+        196
+      ],
+      "size_px_2x": [
+        97,
+        89
+      ],
+      "sha256": "ca7c7c37eb0b63076c0ca4bc98be6baa059d3ed73e44c9d162fa6c6a215e8d5d",
+      "anchor_px_2x": [
+        925.0,
+        240.0
+      ],
+      "state_group": "G2",
+      "state": "off",
+      "sensor_id": "L1",
+      "sensor_rect_1x": [
+        431.5,
+        90.0,
+        62.0,
+        60.0
+      ],
+      "note": "off baked into base; lamp overlay only, no collision"
+    },
+    {
+      "id": "G2_on",
+      "file": "assets/G2_on.png",
+      "kind": "sprite",
+      "z": 12,
+      "origin_px_2x": [
+        877,
+        196
+      ],
+      "size_px_2x": [
+        97,
+        89
+      ],
+      "sha256": "5e604317829ac35fa077b41016a62cbddd4fc5562b8ada4b277f1242a9004867",
+      "anchor_px_2x": [
+        925.0,
+        240.0
+      ],
+      "state_group": "G2",
+      "state": "on",
+      "sensor_id": "L1",
+      "sensor_rect_1x": [
+        431.5,
+        90.0,
+        62.0,
+        60.0
+      ],
+      "note": "off baked into base; lamp overlay only, no collision"
+    },
+    {
+      "id": "G3_off",
+      "file": "assets/G3_off.png",
+      "kind": "sprite",
+      "z": 12,
+      "origin_px_2x": [
+        1017,
+        196
+      ],
+      "size_px_2x": [
+        97,
+        89
+      ],
+      "sha256": "f9f33c344bc643a47b5360a70739cac1ccf1e48384ba9ebd0a8eb02227975cff",
+      "anchor_px_2x": [
+        1065.0,
+        240.0
+      ],
+      "state_group": "G3",
+      "state": "off",
+      "sensor_id": "L2",
+      "sensor_rect_1x": [
+        501.5,
+        90.0,
+        62.0,
+        60.0
+      ],
+      "note": "off baked into base; lamp overlay only, no collision"
+    },
+    {
+      "id": "G3_on",
+      "file": "assets/G3_on.png",
+      "kind": "sprite",
+      "z": 12,
+      "origin_px_2x": [
+        1017,
+        196
+      ],
+      "size_px_2x": [
+        97,
+        89
+      ],
+      "sha256": "dd295fdf199b0ee9c6886479eeb363463c57b8fbc67eb07d91a07ed81b2fb047",
+      "anchor_px_2x": [
+        1065.0,
+        240.0
+      ],
+      "state_group": "G3",
+      "state": "on",
+      "sensor_id": "L2",
+      "sensor_rect_1x": [
+        501.5,
+        90.0,
+        62.0,
+        60.0
+      ],
+      "note": "off baked into base; lamp overlay only, no collision"
+    },
+    {
+      "id": "playfield_under_ball_2x",
+      "file": "assets/playfield_under_ball_2x.png",
+      "kind": "full_canvas",
+      "z": 0,
+      "origin_px_2x": [
+        0,
+        0
+      ],
+      "size_px_2x": [
+        1990,
+        3600
+      ],
+      "sha256": "fb6f269f6f24915a181d83ea9fe4f691e07ef96d0ceb2132486dfc13bd766bf3",
+      "image_source_sha256": "ca591431b5e1ca7998ea1dcf80f0bfaa715f629830b6a4e532e6394020dd1254",
+      "note": "ImageGen flat floor artwork adapted by cover crop; original approved measured mechanical layer overlay. No geometry changes."
+    },
+    {
+      "id": "S0_rest",
+      "file": "assets/S0_rest.png",
+      "kind": "sprite",
+      "z": 31,
+      "origin_px_2x": [
+        494,
+        2504
+      ],
+      "size_px_2x": [
+        239,
+        329
+      ],
+      "sha256": "999f4b4ce22731035e1ee1a86482f8d4e3213b184039c4ae987f50d4b2a774ca",
+      "anchor_px_2x": [
+        612.0,
+        2657.3333333333335
+      ],
+      "state_group": "S0",
+      "state": "rest",
+      "points_px_1x": [
+        [
+          247.0,
+          1252.0
+        ],
+        [
+          366.0,
+          1318.0
+        ],
+        [
+          305.0,
+          1416.0
+        ]
+      ]
+    },
+    {
+      "id": "S0_kick",
+      "file": "assets/S0_kick.png",
+      "kind": "sprite",
+      "z": 31,
+      "origin_px_2x": [
+        494,
+        2504
+      ],
+      "size_px_2x": [
+        239,
+        329
+      ],
+      "sha256": "2f00a64b00366b21eac2e5171468b10717cd3c28cdc1181ed807f6a9df250d60",
+      "anchor_px_2x": [
+        612.0,
+        2657.3333333333335
+      ],
+      "state_group": "S0",
+      "state": "kick",
+      "points_px_1x": [
+        [
+          247.0,
+          1252.0
+        ],
+        [
+          366.0,
+          1318.0
+        ],
+        [
+          305.0,
+          1416.0
+        ]
+      ]
+    },
+    {
+      "id": "S1_rest",
+      "file": "assets/S1_rest.png",
+      "kind": "sprite",
+      "z": 31,
+      "origin_px_2x": [
+        1118,
+        2504
+      ],
+      "size_px_2x": [
+        239,
+        329
+      ],
+      "sha256": "804a5c2aa73ea8a10cfec8ab3cd7700ef2ca9410145bafe71e86017a6920b5b5",
+      "anchor_px_2x": [
+        1238.0,
+        2657.3333333333335
+      ],
+      "state_group": "S1",
+      "state": "rest",
+      "points_px_1x": [
+        [
+          678.0,
+          1252.0
+        ],
+        [
+          559.0,
+          1318.0
+        ],
+        [
+          620.0,
+          1416.0
+        ]
+      ]
+    },
+    {
+      "id": "S1_kick",
+      "file": "assets/S1_kick.png",
+      "kind": "sprite",
+      "z": 31,
+      "origin_px_2x": [
+        1118,
+        2504
+      ],
+      "size_px_2x": [
+        239,
+        329
+      ],
+      "sha256": "f3467c51005c975650850ac9cf4faaac8bf3d57505ba133efdd21734fb748d66",
+      "anchor_px_2x": [
+        1238.0,
+        2657.3333333333335
+      ],
+      "state_group": "S1",
+      "state": "kick",
+      "points_px_1x": [
+        [
+          678.0,
+          1252.0
+        ],
+        [
+          559.0,
+          1318.0
+        ],
+        [
+          620.0,
+          1416.0
+        ]
+      ]
+    },
+    {
+      "id": "B0_off",
+      "file": "assets/B0_off.png",
+      "kind": "sprite",
+      "z": 32,
+      "origin_px_2x": [
+        841,
+        464
+      ],
+      "size_px_2x": [
+        169,
+        169
+      ],
+      "sha256": "735a71106bb6fba8324775fbbfb0ad0b78557026aa108dc2c93392888d507d70",
+      "anchor_px_2x": [
+        925.0,
+        548.0
+      ],
+      "state_group": "B0",
+      "state": "off",
+      "radius_px_2x": 84.0,
+      "image_source_sha256": "3ed274100d9884678c7cf1f4fc3b2faa820e5fa399f749e712e92046f905cc31",
+      "image_source_roles": [
+        "bumper",
+        "lamp_off"
+      ],
+      "note": "ImageGen atlas colors/materials clipped to original exact alpha footprint; no collider edits."
+    },
+    {
+      "id": "B0_on",
+      "file": "assets/B0_on.png",
+      "kind": "sprite",
+      "z": 32,
+      "origin_px_2x": [
+        841,
+        464
+      ],
+      "size_px_2x": [
+        169,
+        169
+      ],
+      "sha256": "7213f1b0ecdf385225362d6e6c1d78e1003007d770dd3528b63c70135c156cf1",
+      "anchor_px_2x": [
+        925.0,
+        548.0
+      ],
+      "state_group": "B0",
+      "state": "on",
+      "radius_px_2x": 84.0,
+      "image_source_sha256": "3ed274100d9884678c7cf1f4fc3b2faa820e5fa399f749e712e92046f905cc31",
+      "image_source_roles": [
+        "bumper",
+        "lamp_on"
+      ],
+      "note": "ImageGen atlas colors/materials clipped to original exact alpha footprint; no collider edits."
+    },
+    {
+      "id": "B1_off",
+      "file": "assets/B1_off.png",
+      "kind": "sprite",
+      "z": 32,
+      "origin_px_2x": [
+        741,
+        730
+      ],
+      "size_px_2x": [
+        121,
+        121
+      ],
+      "sha256": "88cc79d4fd0950d5de36db67bc84e848fc928f20599d4a1bb747c463a2621ead",
+      "anchor_px_2x": [
+        801.0,
+        790.0
+      ],
+      "state_group": "B1",
+      "state": "off",
+      "radius_px_2x": 60.0,
+      "image_source_sha256": "3ed274100d9884678c7cf1f4fc3b2faa820e5fa399f749e712e92046f905cc31",
+      "image_source_roles": [
+        "bumper",
+        "lamp_off"
+      ],
+      "note": "ImageGen atlas colors/materials clipped to original exact alpha footprint; no collider edits."
+    },
+    {
+      "id": "B1_on",
+      "file": "assets/B1_on.png",
+      "kind": "sprite",
+      "z": 32,
+      "origin_px_2x": [
+        741,
+        730
+      ],
+      "size_px_2x": [
+        121,
+        121
+      ],
+      "sha256": "4a1e48db7679fe3ad9bf49e80b70f1f7df9303811fb18e10aca6e2079a96aff6",
+      "anchor_px_2x": [
+        801.0,
+        790.0
+      ],
+      "state_group": "B1",
+      "state": "on",
+      "radius_px_2x": 60.0,
+      "image_source_sha256": "3ed274100d9884678c7cf1f4fc3b2faa820e5fa399f749e712e92046f905cc31",
+      "image_source_roles": [
+        "bumper",
+        "lamp_on"
+      ],
+      "note": "ImageGen atlas colors/materials clipped to original exact alpha footprint; no collider edits."
+    },
+    {
+      "id": "B2_off",
+      "file": "assets/B2_off.png",
+      "kind": "sprite",
+      "z": 32,
+      "origin_px_2x": [
+        989,
+        730
+      ],
+      "size_px_2x": [
+        121,
+        121
+      ],
+      "sha256": "b8f76dbd5a553c60f14e8704201ef75674ea8bd114a8173ae6b733b99ecd43a2",
+      "anchor_px_2x": [
+        1049.0,
+        790.0
+      ],
+      "state_group": "B2",
+      "state": "off",
+      "radius_px_2x": 60.0,
+      "image_source_sha256": "3ed274100d9884678c7cf1f4fc3b2faa820e5fa399f749e712e92046f905cc31",
+      "image_source_roles": [
+        "bumper",
+        "lamp_off"
+      ],
+      "note": "ImageGen atlas colors/materials clipped to original exact alpha footprint; no collider edits."
+    },
+    {
+      "id": "B2_on",
+      "file": "assets/B2_on.png",
+      "kind": "sprite",
+      "z": 32,
+      "origin_px_2x": [
+        989,
+        730
+      ],
+      "size_px_2x": [
+        121,
+        121
+      ],
+      "sha256": "85740c99be253f8166060ac1094d768810697432498ee02e805a8ede11ff4dbf",
+      "anchor_px_2x": [
+        1049.0,
+        790.0
+      ],
+      "state_group": "B2",
+      "state": "on",
+      "radius_px_2x": 60.0,
+      "image_source_sha256": "3ed274100d9884678c7cf1f4fc3b2faa820e5fa399f749e712e92046f905cc31",
+      "image_source_roles": [
+        "bumper",
+        "lamp_on"
+      ],
+      "note": "ImageGen atlas colors/materials clipped to original exact alpha footprint; no collider edits."
+    },
+    {
+      "id": "umlauf_links_0_up",
+      "file": "assets/umlauf_links_0_up.png",
+      "kind": "sprite",
+      "z": 30,
+      "origin_px_2x": [
+        320,
+        1412
+      ],
+      "size_px_2x": [
+        93,
+        58
+      ],
+      "sha256": "f25ddfa05cb614f97fd84b6d376734ec07b967e2175a38aab8c2d0d66205af17",
+      "anchor_px_2x": [
+        366.0,
+        1440.0
+      ],
+      "state_group": "umlauf_links_0",
+      "state": "up",
+      "endpoints_px_1x": [
+        [
+          162.7,
+          711.4
+        ],
+        [
+          203.3,
+          728.6
+        ]
+      ]
+    },
+    {
+      "id": "umlauf_links_0_down",
+      "file": "assets/umlauf_links_0_down.png",
+      "kind": "sprite",
+      "z": 30,
+      "origin_px_2x": [
+        320,
+        1412
+      ],
+      "size_px_2x": [
+        93,
+        58
+      ],
+      "sha256": "95c2f07043af4cb93bbfaa9d0c9e3a4bc40795f22ac888db93f05e950df3337e",
+      "anchor_px_2x": [
+        366.0,
+        1440.0
+      ],
+      "state_group": "umlauf_links_0",
+      "state": "down",
+      "endpoints_px_1x": [
+        [
+          162.7,
+          711.4
+        ],
+        [
+          203.3,
+          728.6
+        ]
+      ]
+    },
+    {
+      "id": "umlauf_links_1_up",
+      "file": "assets/umlauf_links_1_up.png",
+      "kind": "sprite",
+      "z": 30,
+      "origin_px_2x": [
+        401,
+        1446
+      ],
+      "size_px_2x": [
+        93,
+        58
+      ],
+      "sha256": "f25ddfa05cb614f97fd84b6d376734ec07b967e2175a38aab8c2d0d66205af17",
+      "anchor_px_2x": [
+        447.0,
+        1474.2
+      ],
+      "state_group": "umlauf_links_1",
+      "state": "up",
+      "endpoints_px_1x": [
+        [
+          203.2,
+          728.5
+        ],
+        [
+          243.8,
+          745.7
+        ]
+      ]
+    },
+    {
+      "id": "umlauf_links_1_down",
+      "file": "assets/umlauf_links_1_down.png",
+      "kind": "sprite",
+      "z": 30,
+      "origin_px_2x": [
+        401,
+        1446
+      ],
+      "size_px_2x": [
+        93,
+        58
+      ],
+      "sha256": "95c2f07043af4cb93bbfaa9d0c9e3a4bc40795f22ac888db93f05e950df3337e",
+      "anchor_px_2x": [
+        447.0,
+        1474.2
+      ],
+      "state_group": "umlauf_links_1",
+      "state": "down",
+      "endpoints_px_1x": [
+        [
+          203.2,
+          728.5
+        ],
+        [
+          243.8,
+          745.7
+        ]
+      ]
+    },
+    {
+      "id": "umlauf_links_2_up",
+      "file": "assets/umlauf_links_2_up.png",
+      "kind": "sprite",
+      "z": 30,
+      "origin_px_2x": [
+        483,
+        1480
+      ],
+      "size_px_2x": [
+        92,
+        59
+      ],
+      "sha256": "05313a2cf6b90ad2c42b77cfc7ff8a86798ec75dd3598564e7e003a23608b984",
+      "anchor_px_2x": [
+        528.2,
+        1508.6
+      ],
+      "state_group": "umlauf_links_2",
+      "state": "up",
+      "endpoints_px_1x": [
+        [
+          243.8,
+          745.7
+        ],
+        [
+          284.4,
+          762.9
+        ]
+      ]
+    },
+    {
+      "id": "umlauf_links_2_down",
+      "file": "assets/umlauf_links_2_down.png",
+      "kind": "sprite",
+      "z": 30,
+      "origin_px_2x": [
+        483,
+        1480
+      ],
+      "size_px_2x": [
+        92,
+        59
+      ],
+      "sha256": "a9d9f75ca0d2f048859829687cef7acfa0129b36d38217c9c4e7e048e0347740",
+      "anchor_px_2x": [
+        528.2,
+        1508.6
+      ],
+      "state_group": "umlauf_links_2",
+      "state": "down",
+      "endpoints_px_1x": [
+        [
+          243.8,
+          745.7
+        ],
+        [
+          284.4,
+          762.9
+        ]
+      ]
+    },
+    {
+      "id": "umlauf_rechts_0_up",
+      "file": "assets/umlauf_rechts_0_up.png",
+      "kind": "sprite",
+      "z": 30,
+      "origin_px_2x": [
+        1438,
+        1412
+      ],
+      "size_px_2x": [
+        93,
+        58
+      ],
+      "sha256": "2ae67de4296c6b012639dc1198aa8de5cf08ae5cfdb37777d3a882981956be9f",
+      "anchor_px_2x": [
+        1484.0,
+        1440.0
+      ],
+      "state_group": "umlauf_rechts_0",
+      "state": "up",
+      "endpoints_px_1x": [
+        [
+          721.7,
+          728.6
+        ],
+        [
+          762.3,
+          711.4
+        ]
+      ]
+    },
+    {
+      "id": "umlauf_rechts_0_down",
+      "file": "assets/umlauf_rechts_0_down.png",
+      "kind": "sprite",
+      "z": 30,
+      "origin_px_2x": [
+        1438,
+        1412
+      ],
+      "size_px_2x": [
+        93,
+        58
+      ],
+      "sha256": "7f42aa045bde757d3a0d2d078785d58c75b9c7950bbc16dfd511f5375ed3a45b",
+      "anchor_px_2x": [
+        1484.0,
+        1440.0
+      ],
+      "state_group": "umlauf_rechts_0",
+      "state": "down",
+      "endpoints_px_1x": [
+        [
+          721.7,
+          728.6
+        ],
+        [
+          762.3,
+          711.4
+        ]
+      ]
+    },
+    {
+      "id": "umlauf_rechts_1_up",
+      "file": "assets/umlauf_rechts_1_up.png",
+      "kind": "sprite",
+      "z": 30,
+      "origin_px_2x": [
+        1357,
+        1446
+      ],
+      "size_px_2x": [
+        93,
+        58
+      ],
+      "sha256": "2ae67de4296c6b012639dc1198aa8de5cf08ae5cfdb37777d3a882981956be9f",
+      "anchor_px_2x": [
+        1403.0,
+        1474.2
+      ],
+      "state_group": "umlauf_rechts_1",
+      "state": "up",
+      "endpoints_px_1x": [
+        [
+          681.2,
+          745.7
+        ],
+        [
+          721.8,
+          728.5
+        ]
+      ]
+    },
+    {
+      "id": "umlauf_rechts_1_down",
+      "file": "assets/umlauf_rechts_1_down.png",
+      "kind": "sprite",
+      "z": 30,
+      "origin_px_2x": [
+        1357,
+        1446
+      ],
+      "size_px_2x": [
+        93,
+        58
+      ],
+      "sha256": "7f42aa045bde757d3a0d2d078785d58c75b9c7950bbc16dfd511f5375ed3a45b",
+      "anchor_px_2x": [
+        1403.0,
+        1474.2
+      ],
+      "state_group": "umlauf_rechts_1",
+      "state": "down",
+      "endpoints_px_1x": [
+        [
+          681.2,
+          745.7
+        ],
+        [
+          721.8,
+          728.5
+        ]
+      ]
+    },
+    {
+      "id": "umlauf_rechts_2_up",
+      "file": "assets/umlauf_rechts_2_up.png",
+      "kind": "sprite",
+      "z": 30,
+      "origin_px_2x": [
+        1276,
+        1480
+      ],
+      "size_px_2x": [
+        92,
+        59
+      ],
+      "sha256": "1795d4c1ed027bd13bf1c6772f83da558b1fa98ee1980f9704b69d084b8dabf7",
+      "anchor_px_2x": [
+        1321.8000000000002,
+        1508.6
+      ],
+      "state_group": "umlauf_rechts_2",
+      "state": "up",
+      "endpoints_px_1x": [
+        [
+          640.6,
+          762.9
+        ],
+        [
+          681.2,
+          745.7
+        ]
+      ]
+    },
+    {
+      "id": "umlauf_rechts_2_down",
+      "file": "assets/umlauf_rechts_2_down.png",
+      "kind": "sprite",
+      "z": 30,
+      "origin_px_2x": [
+        1276,
+        1480
+      ],
+      "size_px_2x": [
+        92,
+        59
+      ],
+      "sha256": "5620e48c8e5ba14df458f8aef05c8c744679f9f493b09e6cad4cdfd76a6753d7",
+      "anchor_px_2x": [
+        1321.8000000000002,
+        1508.6
+      ],
+      "state_group": "umlauf_rechts_2",
+      "state": "down",
+      "endpoints_px_1x": [
+        [
+          640.6,
+          762.9
+        ],
+        [
+          681.2,
+          745.7
+        ]
+      ]
+    },
+    {
+      "id": "flipper_FL",
+      "file": "assets/flipper_FL.png",
+      "kind": "sprite",
+      "z": 35,
+      "origin_px_2x": [
+        559,
+        2998
+      ],
+      "size_px_2x": [
+        267,
+        173
+      ],
+      "sha256": "caf03d1bbcd806b433836460be0accd3e2265943ce0f2c05e357a1c62674620e",
+      "anchor_px_2x": [
+        598.8924,
+        3038.0
+      ],
+      "pivot_local_px_2x": [
+        39.89239999999995,
+        40.0
+      ],
+      "reference_angle_rad": 0.5,
+      "contour_rest_px_1x": [
+        [
+          309.03,
+          1501.45
+        ],
+        [
+          412.5,
+          1572.79
+        ],
+        [
+          405.79,
+          1585.07
+        ],
+        [
+          289.86,
+          1536.55
+        ]
+      ],
+      "rotation_semantics": "Draw sprite as stored at rest; rotate around pivot by current angle minus reference_angle. Verify sign against engine transform."
+    },
+    {
+      "id": "flipper_FR",
+      "file": "assets/flipper_FR.png",
+      "kind": "sprite",
+      "z": 35,
+      "origin_px_2x": [
+        1025,
+        2998
+      ],
+      "size_px_2x": [
+        267,
+        173
+      ],
+      "sha256": "a6d0d2aa89a3d291a77cf2e0c545e7a1aee106a9dfb34c3620c268b765f0cfeb",
+      "anchor_px_2x": [
+        1251.1075999999998,
+        3038.0
+      ],
+      "pivot_local_px_2x": [
+        226.10759999999982,
+        40.0
+      ],
+      "reference_angle_rad": -0.5,
+      "contour_rest_px_1x": [
+        [
+          615.97,
+          1501.45
+        ],
+        [
+          512.5,
+          1572.79
+        ],
+        [
+          519.21,
+          1585.07
+        ],
+        [
+          635.14,
+          1536.55
+        ]
+      ],
+      "rotation_semantics": "Draw sprite as stored at rest; rotate around pivot by current angle minus reference_angle. Verify sign against engine transform."
+    },
+    {
+      "id": "plunger_rest",
+      "file": "assets/plunger_rest.png",
+      "kind": "sprite",
+      "z": 34,
+      "origin_px_2x": [
+        1888,
+        3448
+      ],
+      "size_px_2x": [
+        65,
+        107
+      ],
+      "sha256": "5916444f95a06ef31932f88d4f3a54d3d518e8e9e6895da88ec7206fc20f5f69",
+      "anchor_px_2x": [
+        1920.0,
+        3494.0
+      ],
+      "state_group": "plunger",
+      "state": "rest",
+      "note": "visual states only; pulled travel is a proposed visual, no game mechanics"
+    },
+    {
+      "id": "plunger_pulled",
+      "file": "assets/plunger_pulled.png",
+      "kind": "sprite",
+      "z": 34,
+      "origin_px_2x": [
+        1888,
+        3464
+      ],
+      "size_px_2x": [
+        65,
+        107
+      ],
+      "sha256": "5916444f95a06ef31932f88d4f3a54d3d518e8e9e6895da88ec7206fc20f5f69",
+      "anchor_px_2x": [
+        1920.0,
+        3494.0
+      ],
+      "state_group": "plunger",
+      "state": "pulled",
+      "note": "visual states only; pulled travel is a proposed visual, no game mechanics"
+    },
+    {
+      "id": "ball",
+      "file": "assets/ball_88x88.png",
+      "kind": "dynamic_ball",
+      "z": 40,
+      "size_px_2x": [
+        88,
+        88
+      ],
+      "pivot_local_px_2x": [
+        44,
+        44
+      ],
+      "sha256": "68b41d10714ed67ba42d3b4473b099a796ee09ece6a8833f087375adb3702f31",
+      "image_source_sha256": "3ed274100d9884678c7cf1f4fc3b2faa820e5fa399f749e712e92046f905cc31",
+      "image_source_roles": [
+        "ball"
+      ],
+      "note": "ImageGen atlas colors/materials clipped to original exact alpha footprint; no collider edits."
+    },
+    {
+      "id": "rampe_links_overlay",
+      "file": "assets/rampe_links_overlay.png",
+      "kind": "over_ball_ramp",
+      "z": 45,
+      "origin_px_2x": [
+        57,
+        189
+      ],
+      "size_px_2x": [
+        548,
+        2170
+      ],
+      "sha256": "963e2cb61a69eca09fbb32bbb9e4a110589b65a0cfe290c96a1aa83649b240c6",
+      "anchor_px_2x": [
+        560.0,
+        380.0
+      ],
+      "centerline_px_1x": [
+        [
+          280.0,
+          190.0
+        ],
+        [
+          270.3,
+          152.3
+        ],
+        [
+          261.0,
+          140.6
+        ],
+        [
+          249.3,
+          132.4
+        ],
+        [
+          230.5,
+          124.0
+        ],
+        [
+          208.0,
+          118.6
+        ],
+        [
+          152.2,
+          117.4
+        ],
+        [
+          120.9,
+          124.7
+        ],
+        [
+          93.9,
+          142.2
+        ],
+        [
+          69.6,
+          170.7
+        ],
+        [
+          57.2,
+          205.1
+        ],
+        [
+          51.1,
+          334.4
+        ],
+        [
+          51.0,
+          838.4
+        ],
+        [
+          58.4,
+          1022.1
+        ],
+        [
+          62.7,
+          1051.0
+        ],
+        [
+          71.2,
+          1074.2
+        ],
+        [
+          128.1,
+          1167.0
+        ]
+      ],
+      "width_px_1x": 44,
+      "mouth_px_1x": [
+        128.1,
+        1167.0
+      ],
+      "note": "ball/paint depth policy requires testing at ramp transitions; alpha channel preserves visibility"
+    },
+    {
+      "id": "rampe_links_innen_overlay",
+      "file": "assets/rampe_links_innen_overlay.png",
+      "kind": "over_ball_ramp",
+      "z": 46,
+      "origin_px_2x": [
+        193,
+        422
+      ],
+      "size_px_2x": [
+        376,
+        2249
+      ],
+      "sha256": "fe444c5696444ecc2ac2686a50f04f9ba1d2f07627df91fd30f858fbb5a06a69",
+      "anchor_px_2x": [
+        524.0,
+        1080.0
+      ],
+      "centerline_px_1x": [
+        [
+          262.0,
+          540.0
+        ],
+        [
+          246.0,
+          477.9
+        ],
+        [
+          239.6,
+          436.5
+        ],
+        [
+          240.9,
+          300.7
+        ],
+        [
+          234.4,
+          270.4
+        ],
+        [
+          223.5,
+          248.7
+        ],
+        [
+          206.1,
+          236.9
+        ],
+        [
+          186.8,
+          233.6
+        ],
+        [
+          167.2,
+          240.0
+        ],
+        [
+          151.6,
+          253.0
+        ],
+        [
+          139.2,
+          273.2
+        ],
+        [
+          131.0,
+          296.8
+        ],
+        [
+          119.1,
+          371.7
+        ],
+        [
+          119.0,
+          857.8
+        ],
+        [
+          126.2,
+          898.0
+        ],
+        [
+          168.5,
+          1027.9
+        ],
+        [
+          196.6,
+          1142.7
+        ],
+        [
+          196.3,
+          1168.9
+        ],
+        [
+          180.7,
+          1220.3
+        ],
+        [
+          178.4,
+          1247.1
+        ],
+        [
+          185.7,
+          1283.4
+        ],
+        [
+          205.1,
+          1325.0
+        ]
+      ],
+      "width_px_1x": 44,
+      "mouth_px_1x": [
+        205.1,
+        1325.0
+      ],
+      "note": "ball/paint depth policy requires testing at ramp transitions; alpha channel preserves visibility"
+    },
+    {
+      "id": "rampe_rechts_innen_overlay",
+      "file": "assets/rampe_rechts_innen_overlay.png",
+      "kind": "over_ball_ramp",
+      "z": 47,
+      "origin_px_2x": [
+        1281,
+        423
+      ],
+      "size_px_2x": [
+        526,
+        2255
+      ],
+      "sha256": "0500ffce09e9be8c2cc8a41219319bd24e3908a40d4731efc295b492600a0941",
+      "anchor_px_2x": [
+        1326.0,
+        1080.0
+      ],
+      "centerline_px_1x": [
+        [
+          663.0,
+          540.0
+        ],
+        [
+          684.6,
+          444.4
+        ],
+        [
+          686.6,
+          403.0
+        ],
+        [
+          683.0,
+          313.3
+        ],
+        [
+          687.1,
+          283.2
+        ],
+        [
+          695.1,
+          258.7
+        ],
+        [
+          703.1,
+          247.0
+        ],
+        [
+          714.0,
+          239.1
+        ],
+        [
+          729.6,
+          233.8
+        ],
+        [
+          742.5,
+          234.2
+        ],
+        [
+          768.6,
+          247.9
+        ],
+        [
+          788.2,
+          278.9
+        ],
+        [
+          801.0,
+          330.6
+        ],
+        [
+          806.8,
+          389.0
+        ],
+        [
+          807.0,
+          865.8
+        ],
+        [
+          802.5,
+          884.7
+        ],
+        [
+          781.7,
+          924.8
+        ],
+        [
+          779.2,
+          944.5
+        ],
+        [
+          784.6,
+          962.7
+        ],
+        [
+          796.4,
+          980.9
+        ],
+        [
+          867.1,
+          1055.2
+        ],
+        [
+          876.4,
+          1071.8
+        ],
+        [
+          879.9,
+          1087.0
+        ],
+        [
+          879.4,
+          1148.6
+        ],
+        [
+          866.0,
+          1181.3
+        ],
+        [
+          835.5,
+          1215.4
+        ],
+        [
+          746.6,
+          1290.3
+        ],
+        [
+          719.9,
+          1325.0
+        ]
+      ],
+      "width_px_1x": 44,
+      "mouth_px_1x": [
+        719.9,
+        1325.0
+      ],
+      "note": "ball/paint depth policy requires testing at ramp transitions; alpha channel preserves visibility"
+    },
+    {
+      "id": "rampe_rechts_overlay",
+      "file": "assets/rampe_rechts_overlay.png",
+      "kind": "over_ball_ramp",
+      "z": 48,
+      "origin_px_2x": [
+        1245,
+        190
+      ],
+      "size_px_2x": [
+        550,
+        2155
+      ],
+      "sha256": "27dd58a95f7b13d796083b92f01fa70a8400099c9851ec89aa0d800a2dfc17ed",
+      "anchor_px_2x": [
+        1290.0,
+        380.0
+      ],
+      "centerline_px_1x": [
+        [
+          645.0,
+          190.0
+        ],
+        [
+          654.7,
+          152.3
+        ],
+        [
+          664.0,
+          140.6
+        ],
+        [
+          675.7,
+          132.4
+        ],
+        [
+          694.5,
+          124.0
+        ],
+        [
+          717.0,
+          118.6
+        ],
+        [
+          772.8,
+          117.4
+        ],
+        [
+          804.1,
+          124.7
+        ],
+        [
+          831.1,
+          142.2
+        ],
+        [
+          855.4,
+          170.7
+        ],
+        [
+          867.8,
+          205.1
+        ],
+        [
+          874.0,
+          339.3
+        ],
+        [
+          872.4,
+          905.5
+        ],
+        [
+          867.9,
+          943.9
+        ],
+        [
+          861.1,
+          960.6
+        ],
+        [
+          847.3,
+          976.4
+        ],
+        [
+          804.6,
+          1011.0
+        ],
+        [
+          794.7,
+          1024.3
+        ],
+        [
+          786.3,
+          1043.7
+        ],
+        [
+          785.5,
+          1071.7
+        ],
+        [
+          802.8,
+          1135.4
+        ],
+        [
+          802.3,
+          1151.0
+        ],
+        [
+          797.8,
+          1165.0
+        ]
+      ],
+      "width_px_1x": 44,
+      "mouth_px_1x": [
+        797.8,
+        1165.0
+      ],
+      "note": "ball/paint depth policy requires testing at ramp transitions; alpha channel preserves visibility"
+    },
+    {
+      "id": "O4_roof",
+      "file": "assets/O4_roof.png",
+      "kind": "over_ball_roof",
+      "z": 50,
+      "origin_px_2x": [
+        985,
+        108
+      ],
+      "size_px_2x": [
+        116,
+        45
+      ],
+      "sha256": "86bc0df0b03307666c95974379bf6bde6b3b160d28d1e1b711b29d16c68f7360",
+      "anchor_px_2x": [
+        987.0,
+        140.0
+      ],
+      "centerline_px_1x": [
+        [
+          493.5,
+          70.0
+        ],
+        [
+          501.5,
+          68.5
+        ],
+        [
+          548.8,
+          59.5
+        ]
+      ]
+    },
+    {
+      "id": "backglass_dmd_cutout_2x",
+      "file": "assets/backglass_dmd_cutout_2x.png",
+      "kind": "separate_head_canvas",
+      "z": 0,
+      "origin_px_2x": [
+        0,
+        0
+      ],
+      "size_px_2x": [
+        1990,
+        800
+      ],
+      "sha256": "36a004ef12479dd3e4cfcb0174698d7667e736332d683221bda15660350c9b64",
+      "dmd_rect_px_1x": [
+        113.5,
+        104,
+        768,
+        192
+      ],
+      "dmd_rect_px_2x": [
+        227.0,
+        208,
+        1536,
+        384
+      ],
+      "dmd_points": [
+        128,
+        32
+      ]
+    }
+  ],
+  "notes": [
+    "Sprite placement uses top-left 2x origin and optional fractional 2x pivot; all sizes are native pixels.",
+    "Runtime must select one state per state_group and must not render off sprite when on selected.",
+    "No physics or scoring modification; art-only. Ramp z order is proposed, requires dynamic ball/height validation.",
+    "G1-G3 correspond to L0-L2 in source SVG; G3 fixed skill entrance as approved.",
+    "R02 changes only image pixels: newly generated flat painted floor; generated atlas pixels for ball and 6 bumper-state sprites. Other physical artwork remains technical proxy; no final visual approval."
+  ]
+}

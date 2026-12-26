@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import 'neonstadt_r17a_art.dart';
 import 'pinball_table.dart';
 
 /// Funke nach einem Treffer.
@@ -110,10 +111,10 @@ class DmdPainter extends CustomPainter {
 
 /// Malt einen Tisch: Motiv, Lichter, Banden, Teile, Kugeln, Rampen und Funken.
 class TablePainter extends CustomPainter {
-  TablePainter(this.table, this.spec, this.time, this.sparks, Listenable repaint) : super(repaint: repaint);
+  TablePainter(this.table, this.spec, this.time, this.sparks, Listenable repaint, {this.rasterArt}) : super(repaint: repaint);
 
   /// Standbild für die Tischauswahl.
-  TablePainter.preview(TableSpec s)
+  TablePainter.preview(TableSpec s, {this.rasterArt})
       : table = (() => null),
         spec = (() => s),
         time = (() => 0.0),
@@ -123,6 +124,7 @@ class TablePainter extends CustomPainter {
   final TableSpec Function() spec;
   final double Function() time;
   final List<Spark> Function() sparks;
+  final NeonstadtRasterArt? rasterArt;
 
   static final Map<String, PinballTable> _demos = {};
 
@@ -140,6 +142,14 @@ class TablePainter extends CustomPainter {
     final rr = RRect.fromRectAndRadius(field, const Radius.circular(0.4));
     canvas.save();
     canvas.clipRRect(rr);
+    final raster = rasterArt;
+    if (raster != null && raster.matches(t)) {
+      raster.paintWorld(canvas, t, now, idle);
+      _paintEffects(canvas, t, rr, th, now);
+      canvas.restore();
+      canvas.restore();
+      return;
+    }
     canvas.drawRect(
       field,
       Paint()
@@ -358,6 +368,12 @@ class TablePainter extends CustomPainter {
       canvas.drawCircle(Offset(p.x + 0.12, p.y + 0.18), PinballTable.ballRadius * 1.1, Paint()..color = Colors.black38);
       _ball(canvas, Offset(p.x, p.y), PinballTable.ballRadius * 1.15);
     }
+    _paintEffects(canvas, t, rr, th, now);
+    canvas.restore();
+    canvas.restore();
+  }
+
+  void _paintEffects(Canvas canvas, PinballTable t, RRect rr, TableTheme th, double now) {
     for (final sp in sparks()) {
       canvas.drawCircle(
         Offset(sp.x, sp.y),
@@ -376,8 +392,6 @@ class TablePainter extends CustomPainter {
           ..color = (on ? th.accent : th.wall).withValues(alpha: 0.7),
       );
     }
-    canvas.restore();
-    canvas.restore();
   }
 
   /// Kleines Glücksrad um das Loch; dreht, solange die Kugel drinliegt, und zeigt dann den Preis.

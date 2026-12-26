@@ -1,0 +1,47 @@
+name: Kandidat prüfen
+# Nur für Prüfzweige: testen und eine Windows-EXE als Artefakt bauen. Nur Leserechte, kein Release.
+on:
+  push:
+    branches: [pruef-neonstadt-r17a]
+permissions:
+  contents: read
+jobs:
+  tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter --version
+      - run: flutter pub get
+      - run: flutter analyze --no-fatal-infos --no-fatal-warnings lib test
+        continue-on-error: true
+      - name: Alle Tests
+        shell: bash
+        run: |
+          flutter test --reporter expanded
+  exe:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v6
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      # Eigener Name, damit nichts mit der installierten App zusammenkommt
+      - run: flutter create --platforms=windows --project-name gluckspfennig --org io.github.batlh.pruefung .
+      - run: flutter build windows --release --target lib/neonstadt_r17a_qa_main.dart
+      - uses: actions/upload-artifact@v6
+        with:
+          name: neonstadt-r17a-windows
+          path: build/windows/x64/runner/Release/
+          if-no-files-found: error
+          retention-days: 14
