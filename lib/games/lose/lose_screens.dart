@@ -141,7 +141,8 @@ class _LosAuswahl<T> extends StatelessWidget {
         enabled: onWahl != null,
         initialValue: gewaehlt,
         position: PopupMenuPosition.under,
-        constraints: BoxConstraints(minWidth: math.min(box.maxWidth, 280), maxWidth: 420),
+        // Nicht höher als der Platz unter dem Feld, sonst rutscht die Liste über die Kopfzeile
+        constraints: BoxConstraints(minWidth: math.min(box.maxWidth, 280), maxWidth: 420, maxHeight: MediaQuery.sizeOf(context).height * 0.68),
         onSelected: (v) => onWahl?.call(v),
         itemBuilder: (context) => [
           for (final (i, s) in sorten.indexed) ...[
