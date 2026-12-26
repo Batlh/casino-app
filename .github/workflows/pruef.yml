@@ -5,27 +5,21 @@ on:
 permissions:
   contents: read
 jobs:
-  tempo:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-24.04, windows-latest]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+  exe:
+    runs-on: windows-latest
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v6
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
-      - run: flutter pub get
-      - shell: bash
-        run: |
-          mkdir -p out
-          n=0
-          for v in "-DX=1" "-DABBRUCH=true" "-DANSCHLAG=true" "-DABBRUCH=true -DANSCHLAG=true"; do
-            n=$((n+1))
-            dart compile exe $v tool/r193_live_smoke.dart -o out/s$n.exe > /dev/null
-            for i in 1 2; do ./out/s$n.exe > out/s$n.json || true; echo "MESS $n [$v] $(grep -o "\"runtimeMs\":[0-9]*" out/s$n.json)"; done
-            echo "JSON$n $(cat out/s$n.json)"
-          done
+      - run: flutter create --platforms=windows --project-name gluckspfennig --org io.github.batlh.pruefung .
+      - run: flutter test --reporter expanded --dart-define=PINBALL_R193_LAB=true --dart-define=ABBRUCH=true --dart-define=ANSCHLAG=true test/r193_app_entry_test.dart test/r193_live_widget_test.dart
+      - run: flutter build windows --release --dart-define=PINBALL_R193_LAB=true --dart-define=ABBRUCH=true --dart-define=ANSCHLAG=true
+      - uses: actions/upload-artifact@v6
+        with:
+          name: r194b-labor-schnell-windows
+          path: build/windows/x64/runner/Release/
+          if-no-files-found: error
+          retention-days: 14

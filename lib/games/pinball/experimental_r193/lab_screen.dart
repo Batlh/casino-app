@@ -96,7 +96,7 @@ class _R193LabScreenState extends State<R193LabScreen> with WidgetsBindingObserv
     setState(()=>busy=true);
     try {
       final buttons=requests.isEmpty?last:requests.removeFirst();
-      final w=await widget.port.step(buttons,8);
+      final w=await widget.port.step(buttons,widget.autoTick?16:8);
       if(!mounted)return;
       setState((){frame=w;busy=false;});
       if(w['terminal']==true)timer?.cancel();
