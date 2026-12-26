@@ -11,6 +11,7 @@ const sternzeichen = [
 const losLaender = [
   'Klassiker', 'Deutschland', 'Frankreich', 'Luxemburg', 'Belgien', 'Niederlande', 'Schweiz', 'Italien', 'Spanien', 'Tschechien',
   'Bulgarien', 'USA', 'Kanada', 'Japan', 'Taiwan', 'Südafrika', 'Australien',
+  'Türkei', 'China',
 ];
 
 /// Kreuzwort: ab so vielen vollständigen Wörtern gibt es Gewinne (kleinster Gewinn), je Wort mehr eine Stufe höher.

@@ -82,10 +82,12 @@ void main() {
     await tester.pump(const Duration(seconds: 4));
   });
 
-  testWidgets('Rubbellose Frankreich, Luxemburg, Deutschland', (tester) async {
+  // Auswahl über --dart-define=LOSE=id,id möglich
+  const nur = String.fromEnvironment('LOSE');
+  testWidgets('Rubbellose nach Land', (tester) async {
     await tester.runAsync(loadFonts);
     await start(tester, const RubbelScreen(seed: 8));
-    for (final s in rubbelSorten.where((s) => s.land != 'Klassiker')) {
+    for (final s in rubbelSorten.where((s) => nur.isEmpty ? s.land != 'Klassiker' : nur.split(',').contains(s.id))) {
       await waehleLos(tester, s.id);
       // Bis zu 40 Käufe, damit nach Möglichkeit ein Gewinn im Bild ist
       for (var k = 0; k < 40; k++) {

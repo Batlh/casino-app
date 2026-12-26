@@ -217,6 +217,25 @@ void paintLosSymbol(Canvas canvas, Rect rect, String name) {
       }
       canvas.drawCircle(c, w * 0.4, strokeOf(ink, 2));
       canvas.drawCircle(c, w * 0.09, fillOf(Colors.white));
+    case 'Papier':
+      final blatt = Path()
+        ..moveTo(c.dx - w * 0.26, c.dy - w * 0.36)
+        ..lineTo(c.dx + w * 0.12, c.dy - w * 0.36)
+        ..lineTo(c.dx + w * 0.28, c.dy - w * 0.2)
+        ..lineTo(c.dx + w * 0.28, c.dy + w * 0.36)
+        ..lineTo(c.dx - w * 0.26, c.dy + w * 0.36)
+        ..close();
+      shaded(canvas, blatt, Colors.white, const Color(0xFFCFD8DC));
+      for (var i = 0; i < 4; i++) {
+        canvas.drawLine(c.translate(-w * 0.17, -w * 0.12 + i * w * 0.12), c.translate(w * 0.18, -w * 0.12 + i * w * 0.12), strokeOf(const Color(0xFF90A4AE), w * 0.03));
+      }
+    case 'Schere':
+      final klinge = strokeOf(const Color(0xFF90A4AE), w * 0.09);
+      canvas.drawLine(c.translate(-w * 0.1, w * 0.12), c.translate(w * 0.2, -w * 0.38), klinge);
+      canvas.drawLine(c.translate(w * 0.1, w * 0.12), c.translate(-w * 0.2, -w * 0.38), klinge);
+      canvas.drawCircle(c.translate(-w * 0.17, w * 0.25), w * 0.12, strokeOf(const Color(0xFFC62828), w * 0.07));
+      canvas.drawCircle(c.translate(w * 0.17, w * 0.25), w * 0.12, strokeOf(const Color(0xFFC62828), w * 0.07));
+      canvas.drawCircle(c.translate(0, -w * 0.04), w * 0.035, fillOf(ink));
     case 'Pferd':
       // Pferdekopf von der Seite, wie eine Springerfigur
       final kopf = Path()

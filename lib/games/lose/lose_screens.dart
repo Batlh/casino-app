@@ -14,6 +14,7 @@ import '../slots/art_kit.dart' show strokeOf;
 import 'lose_art.dart';
 import 'lose_engine.dart';
 import 'lose_eu_art.dart';
+import 'lose_mehr_art.dart';
 import 'lose_welt_art.dart';
 
 String _odds(List<LosPrize> t) => winChance(t) > 0.999 ? 'jedes Los' : '1 zu ${(1 / winChance(t)).toStringAsFixed(1).replaceAll('.', ',')}';
@@ -28,14 +29,14 @@ double rubbelAspect(RubbelKind k) => switch (k) {
       RubbelKind.wortschatz => 1.15,
       RubbelKind.rasterfund => 1.25,
       RubbelKind.kristallpfad => 1.12,
-      _ => euAspect(k) ?? weltAspect(k) ?? 0.8,
+      _ => euAspect(k) ?? weltAspect(k) ?? mehrAspect(k) ?? 0.8,
     };
 
 /// Teil der Spielfläche unter der Rubbelschicht (Anteile von Breite/Höhe). Wörter bzw. Karte bleiben sichtbar.
 Rect rubbelCover(RubbelKind k) => switch (k) {
       RubbelKind.wortschatz => const Rect.fromLTRB(0, 0.43, 1, 1),
       RubbelKind.rasterfund => const Rect.fromLTRB(0, 0.6, 1, 1),
-      _ => euCover(k) ?? weltCover(k) ?? const Rect.fromLTRB(0, 0, 1, 1),
+      _ => euCover(k) ?? weltCover(k) ?? mehrCover(k) ?? const Rect.fromLTRB(0, 0, 1, 1),
     };
 
 GameGuide rubbelGuide() => GameGuide('Rubbellose', [
@@ -668,8 +669,10 @@ class _RubbelPainter extends CustomPainter {
       default:
         if (euAspect(l.sorte.kind) != null) {
           paintEuLos(canvas, size, l, covered: covered, field: field, mark: mark);
-        } else {
+        } else if (weltAspect(l.sorte.kind) != null) {
           paintWeltLos(canvas, size, l, covered: covered, mark: mark);
+        } else {
+          paintMehrLos(canvas, size, l, covered: covered, mark: mark);
         }
     }
 

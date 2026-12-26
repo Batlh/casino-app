@@ -5,6 +5,8 @@ import '../cards/playing_card.dart';
 
 part 'lose_eu.dart';
 part 'lose_welt.dart';
+part 'lose_mehr.dart';
+part 'lose_block1.dart';
 
 /// Rubbellose und Pull-Tabs. Jedes Los wird erst beim Kauf ausgewürfelt: Zuerst der Gewinn nach der
 /// Gewinntabelle der Sorte, dann wird das Los passend dazu „bedruckt“. Es gibt keinen begrenzten Stapel.
@@ -60,7 +62,8 @@ enum RubbelKind { dreiGleiche, gewinnzahlen, symbolSuche, sternenreihe, zahlendu
   farbrouten, hochdruck, pokalleiter, segmentrad, wunschzahl, grossesrad, zeilensumme, tresorknacker, sammelkalender,
   siebenjagd, pferderennen, schatzkarte, bingofiguren, muenzsumme, puzzlebild, schluesselkammer, kugelfall, preistoepfe,
   rezeptbuch, koordinatenfund, bildertafel, geisterlabyrinth, pokertisch, lospaeckchen, dreieckslos, ballonjagd, viererreihen,
-  golfrunde }
+  golfrunde,
+  zeilenpaar, sternfaktor, linienprodukt, zahlenkette, neunoderweniger, scherestein }
 
 class RubbelSorte {
   const RubbelSorte({
@@ -310,6 +313,7 @@ const rubbelSorten = [
   ),
   ..._euSorten,
   ..._weltSorten,
+  ..._sorten1,
 ];
 
 /// Symbole der Symbolsuche außer dem Diamanten.

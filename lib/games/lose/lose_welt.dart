@@ -689,11 +689,11 @@ RubbelLos _makeWelt(RubbelSorte s, int prize, Random rng, int wunsch) {
         sorte: s,
         prize: prize,
         target: faktor,
-        rows: zeilen(6, win),
+        rows: _zeilen(s, 6, win, rng, bis: s.topPrize ~/ faktor),
         grid: [for (var i = 0; i < 6; i++) ..._dreier(pullSymbole, win.containsKey(i), rng)],
       );
     case RubbelKind.wunschzahl:
-      final opts = [for (final e in wunschFaktor.entries) if (prize % e.value == 0 && amounts.contains(prize ~/ e.value)) e];
+      final opts = [for (final e in wunschFaktor.entries) if (prize % e.value == 0 && amounts.contains(prize ~/ e.value) && prize ~/ e.value * 5 <= s.topPrize) e];
       final hit = prize > 0 ? rng.nextInt(5) : -1;
       final o = prize > 0 ? opts[rng.nextInt(opts.length)] : null;
       final andere = [for (var i = 1; i <= 9; i++) if (i != wunsch) i];
@@ -701,7 +701,7 @@ RubbelLos _makeWelt(RubbelSorte s, int prize, Random rng, int wunsch) {
         sorte: s,
         prize: prize,
         target: wunsch,
-        rows: zeilen(5, {if (o != null) hit: prize ~/ o.value}),
+        rows: _zeilen(s, 5, {if (o != null) hit: prize ~/ o.value}, rng, bis: s.topPrize ~/ 5),
         card: [
           for (var i = 0; i < 5; i++)
             ...() {
@@ -968,7 +968,7 @@ RubbelLos _makeWelt(RubbelSorte s, int prize, Random rng, int wunsch) {
           }(),
       ]);
     default:
-      throw ArgumentError(s.kind);
+      return _bau[s.kind]!(s, prize, rng);
   }
 }
 
@@ -1047,7 +1047,7 @@ List<int> weltTreffer(RubbelLos l) {
         bool an(int f) => f == 12 || c.contains(l.card[f]);
         return [if (bingoLinien.any((li) => li.every(an))) 0, if (bingoEcken.every(an)) 1, if (bingoX.every(an)) 2];
       }(),
-    _ => const <int>[],
+    _ => _treffer[l.sorte.kind]?.call(l) ?? const <int>[],
   };
 }
 
@@ -1094,6 +1094,6 @@ int _evaluateWelt(RubbelLos l) {
     case RubbelKind.golfrunde:
       return stufe(t.length, golfAb);
     default:
-      return summe([for (final i in t) l.rows[i].amount]);
+      return _wert[l.sorte.kind]?.call(l) ?? summe([for (final i in t) l.rows[i].amount]);
   }
 }
