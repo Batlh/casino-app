@@ -19,7 +19,7 @@ void main() {
     tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
     addTearDown(tester.view.reset);
     addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues({'wallet.balance': 5000000});
     final prefs = await SharedPreferences.getInstance();
     await tester.pumpWidget(const SizedBox());
     await tester.pumpWidget(GluckspfennigApp(wallet: Wallet(prefs), sfx: Sfx(prefs, silent: true), settings: Settings(prefs)));
