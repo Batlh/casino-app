@@ -9,12 +9,8 @@ const sternzeichen = [
 
 /// Sortengruppen für die Auswahl.
 const losLaender = [
-  'Klassiker', 'Deutschland', 'Frankreich', 'Luxemburg', 'Belgien', 'Niederlande', 'Schweiz', 'Italien', 'Spanien', 'Tschechien',
-  'Bulgarien', 'USA', 'Kanada', 'Japan', 'Taiwan', 'Südafrika', 'Australien',
-  'Türkei', 'China',
-  'Vietnam',
-  'Polen',
-  'Portugal',
+  'Klassiker', 'Deutschland', 'Österreich', 'Schweiz', 'Frankreich', 'Luxemburg', 'Belgien', 'Niederlande', 'Italien', 'Spanien', 'Portugal',
+  'Tschechien', 'Polen', 'Bulgarien', 'Türkei', 'USA', 'Kanada', 'China', 'Japan', 'Taiwan', 'Vietnam', 'Südafrika', 'Australien',
 ];
 
 /// Kreuzwort: ab so vielen vollständigen Wörtern gibt es Gewinne (kleinster Gewinn), je Wort mehr eine Stufe höher.

@@ -106,7 +106,7 @@ const _sorten5 = [
     id: 'farbbalken',
     name: 'Farbbalken',
     price: 400,
-    land: 'Schweiz',
+    land: 'Österreich',
     kind: RubbelKind.farbbalken,
     rule: 'Jede gezogene Zahl füllt den Balken ihrer Farbe um ein Stück. Ein voller Balken gewinnt seinen Betrag.',
     colors: [0xFF312E81, 0xFF67E8F9],
