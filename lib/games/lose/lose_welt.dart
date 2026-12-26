@@ -126,7 +126,7 @@ const _weltSorten = [
     price: 100,
     land: 'Deutschland',
     kind: RubbelKind.hochdruck,
-    rule: '3 gleiche Beträge gewinnen ihn einmal, 2 gleiche und ein Joker das Doppelte. 3 × Freilos gibt den Lospreis zurück.',
+    rule: '3 gleiche Beträge gewinnen den Betrag, 2 gleiche und ein Joker das Doppelte. 3 × Freilos gibt den Lospreis zurück.',
     colors: [0xFF4A148C, 0xFFFFB300],
     table: [
       LosPrize.weighted(100, 18000),

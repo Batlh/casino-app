@@ -41,11 +41,11 @@ void paintLosSymbol(Canvas canvas, Rect rect, String name) {
       shaded(canvas, bell, const Color(0xFFFFE082), const Color(0xFFB8860B));
       canvas.drawCircle(c.translate(0, w * 0.3), w * 0.07, fillOf(const Color(0xFFB8860B)));
     case 'Hufeisen':
-      canvas.drawArc(Rect.fromCenter(center: c.translate(0, -w * 0.04), width: w * 0.62, height: w * 0.7), math.pi * 0.95, -math.pi * 1.9, false,
+      canvas.drawArc(Rect.fromCenter(center: c.translate(0, -w * 0.04), width: w * 0.62, height: w * 0.7), math.pi * 0.7, math.pi * 1.6, false,
           strokeOf(const Color(0xFF90A4AE), w * 0.14));
       for (var i = 0; i < 6; i++) {
-        final a = math.pi * 0.9 - i * math.pi * 1.8 / 5;
-        canvas.drawCircle(c.translate(math.cos(a) * w * 0.31, -w * 0.04 - math.sin(a) * w * 0.35), w * 0.02, fillOf(ink));
+        final a = math.pi * 0.78 + i * math.pi * 1.44 / 5;
+        canvas.drawCircle(c.translate(math.cos(a) * w * 0.31, -w * 0.04 + math.sin(a) * w * 0.35), w * 0.02, fillOf(ink));
       }
     case 'Sieben':
       caption(canvas, r, '7', const Color(0xFFD32F2F), size: 0.9, y: 0.5, shadow: const Color(0xFFFFEB3B));

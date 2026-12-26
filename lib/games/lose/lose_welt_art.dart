@@ -36,7 +36,7 @@ double? weltAspect(RubbelKind k) => switch (k) {
       RubbelKind.schluesselkammer => 1.1,
       RubbelKind.kugelfall => 1.15,
       RubbelKind.preistoepfe => 0.95,
-      RubbelKind.rezeptbuch => 1.2,
+      RubbelKind.rezeptbuch => 1.35,
       RubbelKind.koordinatenfund => 1.4,
       RubbelKind.bildertafel => 1.45,
       RubbelKind.geisterlabyrinth => 1.05,
@@ -115,8 +115,8 @@ void paintWeltLos(Canvas canvas, Size size, RubbelLos l, {required bool covered,
     for (var i = 0; i < amounts.length; i++) {
       final c = _zelle(r, amounts.length, 1, i, 1.5);
       kasten(c, !covered && i == hit ? _gelb : _blass, rand: const Color(0x00000000));
-      losText(canvas, Rect.fromLTWH(c.left, c.top, c.width, c.height * 0.5), label(i), dark, size: 0.68);
-      betrag(Rect.fromLTWH(c.left, c.top + c.height * 0.5, c.width, c.height * 0.48), amounts[i], s: 0.68);
+      losText(canvas, Rect.fromLTWH(c.left + 3, c.top, c.width - 6, c.height * 0.5), label(i), dark, size: 0.68);
+      betrag(Rect.fromLTWH(c.left + 2, c.top + c.height * 0.5, c.width - 4, c.height * 0.48), amounts[i], s: 0.68);
     }
   }
 
@@ -511,7 +511,7 @@ void paintWeltLos(Canvas canvas, Size size, RubbelLos l, {required bool covered,
           final hat = !covered && l.letters.contains(z[k]);
           final c = Rect.fromLTWH(r.left + 4 + k * w * 0.225, r.top + r.height * 0.52, w * 0.22, r.height * 0.42);
           kasten(c, hat ? const Color(0xFFAED581) : _blass, rand: const Color(0x00000000));
-          text(c.deflate(2), z[k], s: 0.75);
+          text(Rect.fromLTWH(c.left + 2, c.top, c.width - 4, c.height), z[k], s: 0.78);
         }
         betrag(Rect.fromLTWH(w * 0.71, r.top, w * 0.27, r.height), l.rows[i].amount, s: 0.4);
       }
@@ -598,7 +598,7 @@ void paintWeltLos(Canvas canvas, Size size, RubbelLos l, {required bool covered,
       void hand(double y, String n, PlayingCard a, PlayingCard b, HandValue v, bool best) {
         final r = Rect.fromLTWH(0, y, w, kh + 6).deflate(2);
         if (best) mark(r);
-        text(Rect.fromLTWH(4, y, w * 0.22, kh), n, farbe: dark, s: 0.27);
+        text(Rect.fromLTWH(4, y, w * 0.22, kh), n, farbe: dark, s: 0.22);
         _karte(canvas, Rect.fromLTWH(w * 0.24, y + 3, kw, kh), a);
         _karte(canvas, Rect.fromLTWH(w * 0.41, y + 3, kw, kh), b);
         text(Rect.fromLTWH(w * 0.6, y, w * 0.39, kh), _haende[v.category.index], farbe: _brown, s: 0.24);
