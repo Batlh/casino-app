@@ -80,9 +80,18 @@ mixin NetReplayScreen<T extends StatefulWidget> on State<T> {
   bool replaySend(List<Object?> a) {
     final g = _guest;
     if (g == null) return false;
+    // Ein Zug nach dem anderen: Wer ungeduldig mehrfach tippt, soll den Gastgeber nicht mit Wiederholungen fluten.
+    // Kommt keine Antwort, geht nach kurzer Zeit der nächste Versuch raus.
+    if (_offen.isRunning && _offen.elapsedMilliseconds < 1500) return true;
+    _offen
+      ..reset()
+      ..start();
     g.send({'t': 'act', 'a': a});
     return true;
   }
+
+  /// Läuft, solange ein eigener Zug beim Gastgeber unterwegs ist.
+  final Stopwatch _offen = Stopwatch();
 
   /// Gastgeber: neue Protokolleinträge verteilen. Nach jeder Änderung aufrufen (z. B. in setState).
   void replayBroadcast() {
@@ -206,6 +215,7 @@ mixin NetReplayScreen<T extends StatefulWidget> on State<T> {
 
   void _guestMessage(LanMessage m) {
     if (!mounted) return;
+    if (m['t'] == 'game' || m['t'] == 'acts') _offen.stop();
     switch (m['t']) {
       case 'chat':
         final from = '${m['from']}';

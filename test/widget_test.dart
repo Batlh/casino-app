@@ -128,6 +128,27 @@ void main() {
     });
   });
 
+  testWidgets('Aufgaben ohne Layoutfehler an jedem Tag', (tester) async {
+    addTearDown(() => progress.uhr = DateTime.now);
+    await pumpApp(tester, const Size(360, 1400), screen: const ProgressScreen());
+    // Die Aufgaben werden aus dem Datum gelost, ein einzelner Tag sagt darum wenig
+    for (var i = 0; i < 120; i++) {
+      final tag = DateTime(2026, 12, 20 + i, 12);
+      progress.uhr = () => tag;
+      await tester.pump();
+      expect(tester.takeException(), isNull, reason: '$tag offen');
+      for (final d in [progress.daily, progress.weekly]) {
+        for (final t in d.tasks) {
+          d.values[t.key] = t.goal;
+          d.claimed.add(t.key);
+        }
+      }
+      progress.uhr = () => tag;
+      await tester.pump();
+      expect(tester.takeException(), isNull, reason: '$tag abgeholt');
+    }
+  });
+
   testWidgets('Tagesaufgaben: Abholen-Knopf verschwindet nach jedem Abholen', (tester) async {
     await pumpApp(tester, const Size(393, 1000));
     for (final t in progress.daily.tasks) {
