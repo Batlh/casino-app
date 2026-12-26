@@ -12,6 +12,7 @@ const losLaender = [
   'Klassiker', 'Deutschland', 'Österreich', 'Schweiz', 'Frankreich', 'Luxemburg', 'Belgien', 'Niederlande', 'Italien', 'Spanien', 'Portugal',
   'Tschechien', 'Polen', 'Bulgarien', 'Türkei', 'USA', 'Kanada', 'China', 'Japan', 'Taiwan', 'Vietnam', 'Südafrika', 'Australien',
   'Südkorea', 'Irland', 'Finnland',
+  'Griechenland',
 ];
 
 /// Kreuzwort: ab so vielen vollständigen Wörtern gibt es Gewinne (kleinster Gewinn), je Wort mehr eine Stufe höher.

@@ -83,6 +83,7 @@ import '../games/threecard/three_card_screen.dart';
 import '../games/videopoker/video_poker_screen.dart';
 import 'backup_section.dart';
 import 'extras_screens.dart';
+import 'muenzwurf_screen.dart';
 import 'help_screen.dart';
 import 'lobby_extra.dart';
 import 'progress_screen.dart';
@@ -805,6 +806,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
                               (Icons.storefront, 'Laden', () => const LadenScreen()),
                               (Icons.toys_outlined, 'Vitrine', () => const VitrineScreen()),
                               (Icons.groups_outlined, 'Spieleabend', () => const SpieleabendScreen()),
+                              (Icons.monetization_on_outlined, 'Münzwurf', () => const MuenzwurfScreen()),
                             ])
                               ActionChip(
                                 avatar: Icon(icon, size: 18, color: p.ink),
