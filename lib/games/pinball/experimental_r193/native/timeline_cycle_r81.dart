@@ -389,7 +389,8 @@ class TimelineMechanismTableR81Rollover {
       }
       maxRawConstraints = m.max(maxRawConstraints, constraints.length);
       final omitted = <FrictionConstraint>[];
-      if (constraints.length > 10) {
+      // Unbeteiligte ruhende Anschläge immer weglassen, nicht erst über 10
+      if (constraints.length > (const bool.fromEnvironment('ANSCHLAG') ? 1 : 10)) {
         final reducible = redundantAdmissibleStops(pre, constraints);
         for (final c in reducible) {
           constraints.remove(c);

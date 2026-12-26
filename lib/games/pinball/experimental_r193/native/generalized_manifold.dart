@@ -88,6 +88,8 @@ List<double> resolveGeneralizedNormals(
   List<double>? best;
   double bestCost = double.infinity;
   for (int mask = 0; mask < (1 << normals.length); mask++) {
+    // Kosten sind >= 0 und es zählt nur echt kleiner: nach 0 kann nichts mehr gewinnen
+    if (const bool.fromEnvironment('ABBRUCH') && bestCost == 0) break;
     final ids = [
       for (int j = 0; j < normals.length; j++)
         if ((mask & (1 << j)) != 0) j,

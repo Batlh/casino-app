@@ -66,6 +66,7 @@ List<double> resolveImpactTargets(
     List<double>? best;
     double bestCost = double.infinity;
     for (int mask = 0; mask < (1 << rows.length); mask++) {
+      if (const bool.fromEnvironment('ABBRUCH') && bestCost == 0) break;
       final ids = [
         for (int j = 0; j < rows.length; j++)
           if ((mask & (1 << j)) != 0) j,

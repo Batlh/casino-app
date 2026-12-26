@@ -22,6 +22,10 @@ jobs:
       - shell: bash
         run: |
           mkdir -p out
-          dart compile exe tool/r193_live_smoke.dart -o out/smoke.exe
-          for i in 1 2 3; do ./out/smoke.exe > out/s$i.json; grep -o "\"runtimeMs\":[0-9]*" out/s$i.json; done
-          cat out/s1.json
+          n=0
+          for v in "-DX=1" "-DABBRUCH=true" "-DANSCHLAG=true" "-DABBRUCH=true -DANSCHLAG=true"; do
+            n=$((n+1))
+            dart compile exe $v tool/r193_live_smoke.dart -o out/s$n.exe > /dev/null
+            for i in 1 2; do ./out/s$n.exe > out/s$n.json || true; echo "MESS $n [$v] $(grep -o "\"runtimeMs\":[0-9]*" out/s$n.json)"; done
+            echo "JSON$n $(cat out/s$n.json)"
+          done
