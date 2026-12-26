@@ -27,6 +27,7 @@ import '../games/chess/chess_pieces.dart';
 import '../games/chess/chess_screen.dart';
 import '../games/keno/keno_screen.dart';
 import '../games/lose/lose_art.dart';
+import '../games/lose/lose_engine.dart' show rubbelSorten;
 import '../games/lose/lose_screens.dart';
 import '../games/mahjong/american/am_guide.dart';
 import '../games/mahjong/classic/mj_rules.dart';
@@ -404,7 +405,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
       ),
       _Game(
         'Rubbellose',
-        '19 Sorten, auch nach Art von Frankreich, Luxemburg und Deutschland',
+        '${rubbelSorten.length} Sorten nach Spielideen aus aller Welt',
         const Color(0xFF2E5E2E),
         () => _LosArt(false),
         () => _open(const RubbelScreen()),

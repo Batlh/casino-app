@@ -5,9 +5,9 @@ part of 'lose_engine.dart';
 
 typedef _Bau = RubbelLos Function(RubbelSorte s, int prize, Random rng);
 
-final Map<RubbelKind, _Bau> _bau = {..._bau1, ..._bau2, ..._bau3, ..._bau4, ..._bau5, ..._bau6};
-final Map<RubbelKind, List<int> Function(RubbelLos)> _treffer = {..._treffer1, ..._treffer2, ..._treffer3, ..._treffer4, ..._treffer5, ..._treffer6};
-final Map<RubbelKind, int Function(RubbelLos)> _wert = {..._wert1, ..._wert2, ..._wert3, ..._wert4, ..._wert5, ..._wert6};
+final Map<RubbelKind, _Bau> _bau = {..._bau1, ..._bau2, ..._bau3, ..._bau4, ..._bau5, ..._bau6, ..._bau7};
+final Map<RubbelKind, List<int> Function(RubbelLos)> _treffer = {..._treffer1, ..._treffer2, ..._treffer3, ..._treffer4, ..._treffer5, ..._treffer6, ..._treffer7};
+final Map<RubbelKind, int Function(RubbelLos)> _wert = {..._wert1, ..._wert2, ..._wert3, ..._wert4, ..._wert5, ..._wert6, ..._wert7};
 
 List<int> _betraege(RubbelSorte s) => [for (final p in s.table) p.amount];
 

@@ -12,7 +12,7 @@ final Map<RubbelKind, _Bild> _bilder6 = {
     hoch: 1.0,
     decke: null,
     malen: (s) {
-      final c = Offset(s.w / 2, s.h / 2), rad = s.w * 0.33;
+      final c = Offset(s.w / 2, s.h / 2), rad = s.w * 0.305;
       for (var i = 0; i < 8; i++) {
         final a = -math.pi / 2 + i * math.pi / 4;
         final m = c + Offset(math.cos(a), math.sin(a)) * rad;
@@ -20,7 +20,7 @@ final Map<RubbelKind, _Bild> _bilder6 = {
         s.canvas.save();
         s.canvas.translate(m.dx, m.dy);
         s.canvas.rotate(a + math.pi / 2);
-        final blatt = Rect.fromCenter(center: Offset.zero, width: s.w * 0.235, height: s.w * 0.37);
+        final blatt = Rect.fromCenter(center: Offset.zero, width: s.w * 0.225, height: s.w * 0.35);
         s.canvas.drawOval(blatt, fillOf(an ? _gelb : Colors.white));
         s.canvas.drawOval(blatt, strokeOf(an ? const Color(0xFFFF8F00) : const Color(0xFFBCAAA4), an ? 3 : 1.5));
         s.canvas.restore();
