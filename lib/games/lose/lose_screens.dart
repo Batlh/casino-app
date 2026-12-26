@@ -409,7 +409,10 @@ class _RubbelScreenState extends State<RubbelScreen> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(s.name, style: const TextStyle(fontFamily: displayFont, fontSize: 30, color: Colors.white, shadows: [Shadow(blurRadius: 4)])),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(s.name, style: const TextStyle(fontFamily: displayFont, fontSize: 30, color: Colors.white, shadows: [Shadow(blurRadius: 4)])),
+                  ),
                   Text('Hauptgewinn ${losAmount(s.topPrize)} · Los ${losAmount(s.price)}',
                       style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 15)),
                   Text('Gewinnchance ${_odds(s.table)} · mehr als Einsatz ${_oneIn(netWinChance(s.table, s.price))}',

@@ -9,6 +9,7 @@ import 'lose_art.dart';
 import 'lose_engine.dart';
 
 part 'lose_block1_art.dart';
+part 'lose_block2_art.dart';
 
 const _ink = Color(0xFF241410);
 const _brown = Color(0xFF6D4C41);
@@ -19,7 +20,7 @@ const _farben = [Color(0xFFC62828), Color(0xFF1565C0), Color(0xFF2E7D32), Color(
 /// Seitenverhältnis, Rubbelfläche und Zeichnung je Sorte der Blöcke 1 bis 5.
 typedef _Bild = ({double hoch, Rect? decke, void Function(_Stift) malen});
 
-final Map<RubbelKind, _Bild> _bilder = {..._bilder1};
+final Map<RubbelKind, _Bild> _bilder = {..._bilder1, ..._bilder2};
 
 double? mehrAspect(RubbelKind k) => _bilder[k]?.hoch;
 Rect? mehrCover(RubbelKind k) => _bilder[k]?.decke;

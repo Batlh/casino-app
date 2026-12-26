@@ -82,7 +82,12 @@ final Map<RubbelKind, _Bild> _bilder1 = {
         s.text(Rect.fromLTWH(r.left + 4, r.top + 2, r.width * 0.3, r.height * 0.3), '${i + 1}', farbe: s.dark, s: 0.8);
         final v = s.l.calls[i];
         final mitte = Rect.fromLTWH(r.left, r.top + r.height * 0.24, r.width, r.height * 0.72);
-        v < 0 ? s.symbol(mitte, v == ketteStern ? 'Stern' : 'Fels') : s.text(mitte, '→ $v', s: 0.52);
+        if (v < 0) {
+          s.symbol(mitte, v == ketteStern ? 'Stern' : 'Fels');
+        } else {
+          s.pfeil(Offset(r.left + r.width * 0.16, mitte.center.dy), Offset(r.left + r.width * 0.42, mitte.center.dy), s.dark, 2.5);
+          s.text(Rect.fromLTWH(r.left + r.width * 0.46, mitte.top, r.width * 0.46, mitte.height), '$v', s: 0.52);
+        }
         if (n >= 0) s.kugel(Rect.fromLTWH(r.right - r.width * 0.32, r.top + 2, r.width * 0.28, r.width * 0.28), '${n + 1}', farbe: const Color(0xFFD84315), schrift: Colors.white);
       }
       s.losgewinn(0.85, gut);
