@@ -67,6 +67,34 @@ void main() {
     expect((schlaegt(1, 0), schlaegt(2, 1), schlaegt(0, 2)), (true, true, true));
   });
 
+  test('Block 6 bis 8: Mengen und Sonderregeln', () {
+    for (final l in lose('dreifachkirsche')) {
+      for (final i in weltTreffer(l)) {
+        if (l.grid[i * 3] == 'Kirsche') expect(l.rows[i].amount, 3 * l.sorte.price);
+      }
+    }
+    for (final l in lose('pokerblatt')) {
+      expect(l.card.toSet().length, 5);
+    }
+    for (final l in lose('kartenhoch')) {
+      expect({...l.card, l.target}.length, 10, reason: 'keine Karte doppelt');
+    }
+    for (final l in lose('tombola')) {
+      expect(l.card.toSet().length, 15);
+      expect(l.calls.toSet().length, 20);
+    }
+    for (final l in lose('dartrunde')) {
+      expect(l.rows.every((r) => r.a >= 1 && r.a <= 20 && r.b >= 1 && r.b <= 3), isTrue);
+    }
+    for (final l in lose('sechsgleiche')) {
+      expect(l.grid.length, 24);
+    }
+    for (final l in lose('wortfaktor')) {
+      expect(l.rows.every((r) => r.amount * l.target <= l.sorte.topPrize), isTrue);
+    }
+    expect(rubbelSorten.length, 100);
+  });
+
   test('Kein Los braucht zum Bedrucken spürbar lange, auch nicht beim Hauptgewinn', () {
     for (final s in rubbelSorten) {
       for (final p in [0, ...s.table.map((p) => p.amount)]) {

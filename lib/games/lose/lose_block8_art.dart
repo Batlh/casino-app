@@ -104,8 +104,8 @@ final Map<RubbelKind, _Bild> _bilder8 = {
         final b = s.w * 0.25;
         final blatt = Path()
           ..moveTo(0, b * 1.1)
-          ..cubicTo(-b * 1.6, b * 0.1, -b * 0.9, -b * 1.3, 0, -b * 0.55)
-          ..cubicTo(b * 0.9, -b * 1.3, b * 1.6, b * 0.1, 0, b * 1.1)
+          ..cubicTo(-b * 1.45, b * 0.15, -b * 0.85, -b * 1.25, 0, -b * 0.8)
+          ..cubicTo(b * 0.85, -b * 1.25, b * 1.45, b * 0.15, 0, b * 1.1)
           ..close();
         s.canvas.drawPath(blatt, fillOf(an ? const Color(0xFFFFD54F) : const Color(0xFFA5D6A7)));
         s.canvas.drawPath(blatt, strokeOf(an ? const Color(0xFFFF8F00) : const Color(0xFF2E7D32), an ? 4 : 2));
@@ -153,7 +153,7 @@ final Map<RubbelKind, _Bild> _bilder8 = {
       for (final (i, k) in s.l.card.indexed) {
         final r = s.zelle(s.teil(0, 0.58, 1, 0.41), 5, 1, i, 1);
         // Bei Straße, Flush und Full House zählen alle Karten, sonst nur die gleichen
-        if (st >= 0 && (st >= 3 && st <= 5 || zahl[k % 13]! > 1)) s.kasten(r, _gelb, rand: const Color(0xFFFF8F00), rund: 8);
+        if (st >= 0 && (st >= 3 && st <= 5 || zahl[k % 13]! > 1)) s.kasten(Rect.fromCenter(center: r.center, width: r.width, height: math.min(r.height, r.width / 0.7 + 4)), _gelb, rand: const Color(0xFFFF8F00), rund: 8);
         s.karte(r.deflate(2), pokerKarte(k));
       }
     },
