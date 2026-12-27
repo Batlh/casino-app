@@ -1,0 +1,22 @@
+name: labor
+description: Isolated V6 physics measurement laboratory (not the game).
+publish_to: none
+version: 0.10.1+1
+environment:
+  sdk: ">=3.5.0 <4.0.0"
+dependencies:
+  flutter:
+    sdk: flutter
+  crypto: 3.0.8
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/plate_proof.json
+    - assets/plate_scene_frame.json
+    - assets/route_seed.json
+    - assets/reference_geometry.json
+    - assets/reference_digests.json
+

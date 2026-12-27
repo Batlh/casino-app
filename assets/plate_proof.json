@@ -1,0 +1,2011 @@
+{
+  "status": "PASS_R209A_GEOMETRY",
+  "tol_mm": 0.001,
+  "plate": {
+    "u_nominal": [
+      43,
+      44
+    ],
+    "xy_mm": [
+      42.99345089172481,
+      43.993298586881224,
+      -12.5,
+      12.5
+    ],
+    "base_z_mm": 2.236496470067241,
+    "height_mm": 25.0,
+    "hub_mm": 25.0,
+    "floor_z_range_mm": [
+      0.8767968610210126,
+      1.2364964700672412
+    ],
+    "closed_underedge_clearance_vertical_mm": [
+      0.9999999999999998,
+      1.3596996090462283
+    ]
+  },
+  "full_sweep": {
+    "other_static": {
+      "gap_lower_mm": 199.18930984550576,
+      "face": "drop-slot:drop-B:1:a",
+      "group": "static",
+      "axis": [
+        0.0012755236315013152,
+        -0.0,
+        0.9999991865194019
+      ]
+    },
+    "chute_floor": {
+      "gap_lower_mm": 0.9670762156892501,
+      "face": "direct:floor:66:a",
+      "group": "static",
+      "axis": [
+        -0.25213226344348705,
+        -0.0345385983938342,
+        0.9670762156892566
+      ]
+    },
+    "chute_walls": {
+      "gap_lower_mm": 0.6415249167418908,
+      "face": "direct:wallL:66:a",
+      "group": "static",
+      "axis": [
+        0.14697737498833374,
+        0.9891398542377808,
+        -0.0
+      ]
+    },
+    "chute_rear": {
+      "gap_lower_mm": 636.0042150025997,
+      "face": "direct:rear:a",
+      "group": "static",
+      "axis": [
+        0.8479620187607447,
+        -0.5300569919727521,
+        0.0
+      ]
+    },
+    "other_rails": {
+      "gap_lower_mm": 206.78940720798212,
+      "face": "drop-A:right:a",
+      "group": "rail:4",
+      "axis": [
+        1.0,
+        0.0,
+        0.0
+      ]
+    },
+    "tray": {
+      "gap_lower_mm": 1.000847542851318,
+      "face": "compact:tray-side:12.999:a",
+      "group": "rail:1",
+      "axis": [
+        1.0,
+        0.0,
+        0.0
+      ]
+    },
+    "rear_gate": {
+      "gap_lower_mm": 31.994126397309152,
+      "face": "compact:rear-gate:a",
+      "group": "rail:2",
+      "axis": [
+        1.0,
+        -1.8174894964245942e-14,
+        0.0
+      ]
+    }
+  },
+  "intervals": [
+    {
+      "hub_from": 0,
+      "hub_to": 1,
+      "groups": {
+        "other_static": {
+          "gap_lower_mm": 215.9993223516126,
+          "face": "r85:wall:3:a",
+          "group": "static",
+          "axis": [
+            0.0,
+            1.0,
+            0.0
+          ]
+        },
+        "chute_floor": {
+          "gap_lower_mm": 0.9670762156892536,
+          "face": "direct:floor:66:a",
+          "group": "static",
+          "axis": [
+            -0.25213226344348705,
+            -0.0345385983938342,
+            0.9670762156892566
+          ]
+        },
+        "chute_walls": {
+          "gap_lower_mm": 0.6415249167418908,
+          "face": "direct:wallL:66:a",
+          "group": "static",
+          "axis": [
+            0.14697737498833374,
+            0.9891398542377808,
+            -0.0
+          ]
+        },
+        "chute_rear": {
+          "gap_lower_mm": 636.0042150025997,
+          "face": "direct:rear:a",
+          "group": "static",
+          "axis": [
+            0.8479620187607447,
+            -0.5300569919727521,
+            0.0
+          ]
+        },
+        "other_rails": {
+          "gap_lower_mm": 206.78940720798212,
+          "face": "drop-A:right:a",
+          "group": "rail:4",
+          "axis": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "tray": {
+          "gap_lower_mm": 1.000847542851318,
+          "face": "compact:tray-side:12.999:a",
+          "group": "rail:1",
+          "axis": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "rear_gate": {
+          "gap_lower_mm": 31.994126397309152,
+          "face": "compact:rear-gate:a",
+          "group": "rail:2",
+          "axis": [
+            1.0,
+            -1.8174894964245942e-14,
+            0.0
+          ]
+        }
+      }
+    },
+    {
+      "hub_from": 1,
+      "hub_to": 2,
+      "groups": {
+        "other_static": {
+          "gap_lower_mm": 215.9993223516126,
+          "face": "r85:wall:3:a",
+          "group": "static",
+          "axis": [
+            0.0,
+            1.0,
+            0.0
+          ]
+        },
+        "chute_floor": {
+          "gap_lower_mm": 1.9341524313785108,
+          "face": "direct:floor:66:a",
+          "group": "static",
+          "axis": [
+            -0.25213226344348705,
+            -0.0345385983938342,
+            0.9670762156892566
+          ]
+        },
+        "chute_walls": {
+          "gap_lower_mm": 0.6415249167418908,
+          "face": "direct:wallL:66:a",
+          "group": "static",
+          "axis": [
+            0.14697737498833374,
+            0.9891398542377808,
+            -0.0
+          ]
+        },
+        "chute_rear": {
+          "gap_lower_mm": 636.0042150025997,
+          "face": "direct:rear:a",
+          "group": "static",
+          "axis": [
+            0.8479620187607447,
+            -0.5300569919727521,
+            0.0
+          ]
+        },
+        "other_rails": {
+          "gap_lower_mm": 206.78940720798212,
+          "face": "drop-A:right:a",
+          "group": "rail:4",
+          "axis": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "tray": {
+          "gap_lower_mm": 1.000847542851318,
+          "face": "compact:tray-side:12.999:a",
+          "group": "rail:1",
+          "axis": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "rear_gate": {
+          "gap_lower_mm": 31.994126397309152,
+          "face": "compact:rear-gate:a",
+          "group": "rail:2",
+          "axis": [
+            1.0,
+            -1.8174894964245942e-14,
+            0.0
+          ]
+        }
+      }
+    },
+    {
+      "hub_from": 2,
+      "hub_to": 3,
+      "groups": {
+        "other_static": {
+          "gap_lower_mm": 215.9993223516126,
+          "face": "r85:wall:3:a",
+          "group": "static",
+          "axis": [
+            0.0,
+            1.0,
+            0.0
+          ]
+        },
+        "chute_floor": {
+          "gap_lower_mm": 2.651874695803162,
+          "face": "direct:floor:65:b",
+          "group": "static",
+          "axis": [
+            -0.13828405004634164,
+            -0.018942983351648637,
+            0.9902114344343435
+          ]
+        },
+        "chute_walls": {
+          "gap_lower_mm": 0.6415249167418908,
+          "face": "direct:wallL:66:a",
+          "group": "static",
+          "axis": [
+            0.14697737498833374,
+            0.9891398542377808,
+            -0.0
+          ]
+        },
+        "chute_rear": {
+          "gap_lower_mm": 636.0042150025997,
+          "face": "direct:rear:a",
+          "group": "static",
+          "axis": [
+            0.8479620187607447,
+            -0.5300569919727521,
+            0.0
+          ]
+        },
+        "other_rails": {
+          "gap_lower_mm": 206.78940720798212,
+          "face": "drop-A:right:a",
+          "group": "rail:4",
+          "axis": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "tray": {
+          "gap_lower_mm": 1.000847542851318,
+          "face": "compact:tray-side:12.999:a",
+          "group": "rail:1",
+          "axis": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "rear_gate": {
+          "gap_lower_mm": 31.994126397309152,
+          "face": "compact:rear-gate:a",
+          "group": "rail:2",
+          "axis": [
+            1.0,
+            -1.8174894964245942e-14,
+            0.0
+          ]
+        }
+      }
+    },
+    {
+      "hub_from": 3,
+      "hub_to": 4,
+      "groups": {
+        "other_static": {
+          "gap_lower_mm": 215.9993223516126,
+          "face": "r85:wall:3:a",
+          "group": "static",
+          "axis": [
+            0.0,
+            1.0,
+            0.0
+          ]
+        },
+        "chute_floor": {
+          "gap_lower_mm": 3.642086130237505,
+          "face": "direct:floor:65:b",
+          "group": "static",
+          "axis": [
+            -0.13828405004634164,
+            -0.018942983351648637,
+            0.9902114344343435
+          ]
+        },
+        "chute_walls": {
+          "gap_lower_mm": 0.6415249167418908,
+          "face": "direct:wallL:66:a",
+          "group": "static",
+          "axis": [
+            0.14697737498833374,
+            0.9891398542377808,
+            -0.0
+          ]
+        },
+        "chute_rear": {
+          "gap_lower_mm": 636.0042150025997,
+          "face": "direct:rear:a",
+          "group": "static",
+          "axis": [
+            0.8479620187607447,
+            -0.5300569919727521,
+            0.0
+          ]
+        },
+        "other_rails": {
+          "gap_lower_mm": 206.78940720798212,
+          "face": "drop-A:right:a",
+          "group": "rail:4",
+          "axis": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "tray": {
+          "gap_lower_mm": 1.000847542851318,
+          "face": "compact:tray-side:12.999:a",
+          "group": "rail:1",
+          "axis": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "rear_gate": {
+          "gap_lower_mm": 31.994126397309152,
+          "face": "compact:rear-gate:a",
+          "group": "rail:2",
+          "axis": [
+            1.0,
+            -1.8174894964245942e-14,
+            0.0
+          ]
+        }
+      }
+    },
+    {
+      "hub_from": 4,
+      "hub_to": 5,
+      "groups": {
+        "other_static": {
+          "gap_lower_mm": 215.9993223516126,
+          "face": "r85:wall:3:a",
+          "group": "static",
+          "axis": [
+            0.0,
+            1.0,
+            0.0
+          ]
+        },
+        "chute_floor": {
+          "gap_lower_mm": 4.6322975646718465,
+          "face": "direct:floor:65:b",
+          "group": "static",
+          "axis": [
+            -0.13828405004634164,
+            -0.018942983351648637,
+            0.9902114344343435
+          ]
+        },
+        "chute_walls": {
+          "gap_lower_mm": 0.6415249167418908,
+          "face": "direct:wallL:66:a",
+          "group": "static",
+          "axis": [
+            0.14697737498833374,
+            0.9891398542377808,
+            -0.0
+          ]
+        },
+        "chute_rear": {
+          "gap_lower_mm": 636.0042150025997,
+          "face": "direct:rear:a",
+          "group": "static",
+          "axis": [
+            0.8479620187607447,
+            -0.5300569919727521,
+            0.0
+          ]
+        },
+        "other_rails": {
+          "gap_lower_mm": 206.78940720798212,
+          "face": "drop-A:right:a",
+          "group": "rail:4",
+          "axis": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "tray": {
+          "gap_lower_mm": 1.000847542851318,
+          "face": "compact:tray-side:12.999:a",
+          "group": "rail:1",
+          "axis": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "rear_gate": {
+          "gap_lower_mm": 31.994126397309152,
+          "face": "compact:rear-gate:a",
+          "group": "rail:2",
+          "axis": [
+            1.0,
+            -1.8174894964245942e-14,
+            0.0
+          ]
+        }
+      }
+    },
+    {
+      "hub_from": 5,
+      "hub_to": 6,
+      "groups": {
+        "other_static": {
+          "gap_lower_mm": 215.9993223516126,
+          "face": "r85:wall:3:a",
+          "group": "static",
+          "axis": [
+            0.0,
+            1.0,
+            0.0
+          ]
+        },
+        "chute_floor": {
+          "gap_lower_mm": 5.62250899910619,
+          "face": "direct:floor:65:b",
+          "group": "static",
+          "axis": [
+            -0.13828405004634164,
+            -0.018942983351648637,
+            0.9902114344343435
+          ]
+        },
+        "chute_walls": {
+          "gap_lower_mm": 0.6415249167418908,
+          "face": "direct:wallL:66:a",
+          "group": "static",
+          "axis": [
+            0.14697737498833374,
+            0.9891398542377808,
+            -0.0
+          ]
+        },
+        "chute_rear": {
+          "gap_lower_mm": 636.0042150025997,
+          "face": "direct:rear:a",
+          "group": "static",
+          "axis": [
+            0.8479620187607447,
+            -0.5300569919727521,
+            0.0
+          ]
+        },
+        "other_rails": {
+          "gap_lower_mm": 206.78940720798212,
+          "face": "drop-A:right:a",
+          "group": "rail:4",
+          "axis": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "tray": {
+          "gap_lower_mm": 1.000847542851318,
+          "face": "compact:tray-side:12.999:a",
+          "group": "rail:1",
+          "axis": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "rear_gate": {
+          "gap_lower_mm": 31.994126397309152,
+          "face": "compact:rear-gate:a",
+          "group": "rail:2",
+          "axis": [
+            1.0,
+            -1.8174894964245942e-14,
+            0.0
+          ]
+        }
+      }
+    },
+    {
+      "hub_from": 6,
+      "hub_to": 7,
+      "groups": {
+        "other_static": {
+          "gap_lower_mm": 215.9993223516126,
+          "face": "r85:wall:3:a",
+          "group": "static",
+          "axis": [
+            0.0,
+            1.0,
+            0.0
+          ]
+        },
+        "chute_floor": {
+          "gap_lower_mm": 6.612720433540533,
+          "face": "direct:floor:65:b",
+          "group": "static",
+          "axis": [
+            -0.13828405004634164,
+            -0.018942983351648637,
+            0.9902114344343435
+          ]
+        },
+        "chute_walls": {
+          "gap_lower_mm": 0.6415249167418908,
+          "face": "direct:wallL:66:a",
+          "group": "static",
+          "axis": [
+            0.14697737498833374,
+            0.9891398542377808,
+            -0.0
+          ]
+        },
+        "chute_rear": {
+          "gap_lower_mm": 636.0042150025997,
+          "face": "direct:rear:a",
+          "group": "static",
+          "axis": [
+            0.8479620187607447,
+            -0.5300569919727521,
+            0.0
+          ]
+        },
+        "other_rails": {
+          "gap_lower_mm": 206.78940720798212,
+          "face": "drop-A:right:a",
+          "group": "rail:4",
+          "axis": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "tray": {
+          "gap_lower_mm": 1.000847542851318,
+          "face": "compact:tray-side:12.999:a",
+          "group": "rail:1",
+          "axis": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "rear_gate": {
+          "gap_lower_mm": 31.994126397309152,
+          "face": "compact:rear-gate:a",
+          "group": "rail:2",
+          "axis": [
+            1.0,
+            -1.8174894964245942e-14,
+            0.0
+          ]
+        }
+      }
+    },
+    {
+      "hub_from": 7,
+      "hub_to": 8,
+      "groups": {
+        "other_static": {
+          "gap_lower_mm": 215.9993223516126,
+          "face": "r85:wall:3:a",
+          "group": "static",
+          "axis": [
+            0.0,
+            1.0,
+            0.0
+          ]
+        },
+        "chute_floor": {
+          "gap_lower_mm": 7.373980822497913,
+          "face": "direct:floor:64:b",
+          "group": "static",
+          "axis": [
+            -0.9650631067135,
+            -0.26201755677909716,
+            0.0
+          ]
+        },
+        "chute_walls": {
+          "gap_lower_mm": 0.6415249167418908,
+          "face": "direct:wallL:66:a",
+          "group": "static",
+          "axis": [
+            0.14697737498833374,
+            0.9891398542377808,
+            -0.0
+          ]
+        },
+        "chute_rear": {
+          "gap_lower_mm": 636.0042150025997,
+          "face": "direct:rear:a",
+          "group": "static",
+          "axis": [
+            0.8479620187607447,
+            -0.5300569919727521,
+            0.0
+          ]
+        },
+        "other_rails": {
+          "gap_lower_mm": 206.78940720798212,
+          "face": "drop-A:right:a",
+          "group": "rail:4",
+          "axis": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "tray": {
+          "gap_lower_mm": 1.000847542851318,
+          "face": "compact:tray-side:12.999:a",
+          "group": "rail:1",
+          "axis": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "rear_gate": {
+          "gap_lower_mm": 31.994126397309152,
+          "face": "compact:rear-gate:a",
+          "group": "rail:2",
+          "axis": [
+            1.0,
+            -1.8174894964245942e-14,
+            0.0
+          ]
+        }
+      }
+    },
+    {
+      "hub_from": 8,
+      "hub_to": 9,
+      "groups": {
+        "other_static": {
+          "gap_lower_mm": 215.1892968298162,
+          "face": "drop-slot:drop-B:1:a",
+          "group": "static",
+          "axis": [
+            0.0012755236315013152,
+            -0.0,
+            0.9999991865194019
+          ]
+        },
+        "chute_floor": {
+          "gap_lower_mm": 8.052765899108346,
+          "face": "direct:floor:64:b",
+          "group": "static",
+          "axis": [
+            -0.132145515141195,
+            -0.03587790764743235,
+            0.9905808087031116
+          ]
+        },
+        "chute_walls": {
+          "gap_lower_mm": 0.6415249167418908,
+          "face": "direct:wallL:66:a",
+          "group": "static",
+          "axis": [
+            0.14697737498833374,
+            0.9891398542377808,
+            -0.0
+          ]
+        },
+        "chute_rear": {
+          "gap_lower_mm": 636.0042150025997,
+          "face": "direct:rear:a",
+          "group": "static",
+          "axis": [
+            0.8479620187607447,
+            -0.5300569919727521,
+            0.0
+          ]
+        },
+        "other_rails": {
+          "gap_lower_mm": 206.78940720798212,
+          "face": "drop-A:right:a",
+          "group": "rail:4",
+          "axis": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "tray": {
+          "gap_lower_mm": 1.000847542851318,
+          "face": "compact:tray-side:12.999:a",
+          "group": "rail:1",
+          "axis": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "rear_gate": {
+          "gap_lower_mm": 31.994126397309152,
+          "face": "compact:rear-gate:a",
+          "group": "rail:2",
+          "axis": [
+            1.0,
+            -1.8174894964245942e-14,
+            0.0
+          ]
+        }
+      }
+    },
+    {
+      "hub_from": 9,
+      "hub_to": 10,
+      "groups": {
+        "other_static": {
+          "gap_lower_mm": 214.18929764329678,
+          "face": "drop-slot:drop-B:1:a",
+          "group": "static",
+          "axis": [
+            0.0012755236315013152,
+            -0.0,
+            0.9999991865194019
+          ]
+        },
+        "chute_floor": {
+          "gap_lower_mm": 9.04334670781146,
+          "face": "direct:floor:64:b",
+          "group": "static",
+          "axis": [
+            -0.132145515141195,
+            -0.03587790764743235,
+            0.9905808087031116
+          ]
+        },
+        "chute_walls": {
+          "gap_lower_mm": 0.6415249167418908,
+          "face": "direct:wallL:66:a",
+          "group": "static",
+          "axis": [
+            0.14697737498833374,
+            0.9891398542377808,
+            -0.0
+          ]
+        },
+        "chute_rear": {
+          "gap_lower_mm": 636.0042150025997,
+          "face": "direct:rear:a",
+          "group": "static",
+          "axis": [
+            0.8479620187607447,
+            -0.5300569919727521,
+            0.0
+          ]
+        },
+        "other_rails": {
+          "gap_lower_mm": 206.78940720798212,
+          "face": "drop-A:right:a",
+          "group": "rail:4",
+          "axis": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "tray": {
+          "gap_lower_mm": 1.000847542851318,
+          "face": "compact:tray-side:12.999:a",
+          "group": "rail:1",
+          "axis": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "rear_gate": {
+          "gap_lower_mm": 31.994126397309152,
+          "face": "compact:rear-gate:a",
+          "group": "rail:2",
+          "axis": [
+            1.0,
+            -1.8174894964245942e-14,
+            0.0
+          ]
+        }
+      }
+    },
+    {
+      "hub_from": 10,
+      "hub_to": 11,
+      "groups": {
+        "other_static": {
+          "gap_lower_mm": 213.18929845677738,
+          "face": "drop-slot:drop-B:1:a",
+          "group": "static",
+          "axis": [
+            0.0012755236315013152,
+            -0.0,
+            0.9999991865194019
+          ]
+        },
+        "chute_floor": {
+          "gap_lower_mm": 10.033927516514568,
+          "face": "direct:floor:64:b",
+          "group": "static",
+          "axis": [
+            -0.132145515141195,
+            -0.03587790764743235,
+            0.9905808087031116
+          ]
+        },
+        "chute_walls": {
+          "gap_lower_mm": 0.6415249167418908,
+          "face": "direct:wallL:66:a",
+          "group": "static",
+          "axis": [
+            0.14697737498833374,
+            0.9891398542377808,
+            -0.0
+          ]
+        },
+        "chute_rear": {
+          "gap_lower_mm": 636.0042150025997,
+          "face": "direct:rear:a",
+          "group": "static",
+          "axis": [
+            0.8479620187607447,
+            -0.5300569919727521,
+            0.0
+          ]
+        },
+        "other_rails": {
+          "gap_lower_mm": 206.78940720798212,
+          "face": "drop-A:right:a",
+          "group": "rail:4",
+          "axis": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "tray": {
+          "gap_lower_mm": 1.000847542851318,
+          "face": "compact:tray-side:12.999:a",
+          "group": "rail:1",
+          "axis": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "rear_gate": {
+          "gap_lower_mm": 31.994126397309152,
+          "face": "compact:rear-gate:a",
+          "group": "rail:2",
+          "axis": [
+            1.0,
+            -1.8174894964245942e-14,
+            0.0
+          ]
+        }
+      }
+    },
+    {
+      "hub_from": 11,
+      "hub_to": 12,
+      "groups": {
+        "other_static": {
+          "gap_lower_mm": 212.189299270258,
+          "face": "drop-slot:drop-B:1:a",
+          "group": "static",
+          "axis": [
+            0.0012755236315013152,
+            -0.0,
+            0.9999991865194019
+          ]
+        },
+        "chute_floor": {
+          "gap_lower_mm": 11.024508325217683,
+          "face": "direct:floor:64:b",
+          "group": "static",
+          "axis": [
+            -0.132145515141195,
+            -0.03587790764743235,
+            0.9905808087031116
+          ]
+        },
+        "chute_walls": {
+          "gap_lower_mm": 0.6415249167418908,
+          "face": "direct:wallL:66:a",
+          "group": "static",
+          "axis": [
+            0.14697737498833374,
+            0.9891398542377808,
+            -0.0
+          ]
+        },
+        "chute_rear": {
+          "gap_lower_mm": 636.0042150025997,
+          "face": "direct:rear:a",
+          "group": "static",
+          "axis": [
+            0.8479620187607447,
+            -0.5300569919727521,
+            0.0
+          ]
+        },
+        "other_rails": {
+          "gap_lower_mm": 206.78940720798212,
+          "face": "drop-A:right:a",
+          "group": "rail:4",
+          "axis": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "tray": {
+          "gap_lower_mm": 1.000847542851318,
+          "face": "compact:tray-side:12.999:a",
+          "group": "rail:1",
+          "axis": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "rear_gate": {
+          "gap_lower_mm": 31.994126397309152,
+          "face": "compact:rear-gate:a",
+          "group": "rail:2",
+          "axis": [
+            1.0,
+            -1.8174894964245942e-14,
+            0.0
+          ]
+        }
+      }
+    },
+    {
+      "hub_from": 12,
+      "hub_to": 13,
+      "groups": {
+        "other_static": {
+          "gap_lower_mm": 211.1893000837386,
+          "face": "drop-slot:drop-B:1:a",
+          "group": "static",
+          "axis": [
+            0.0012755236315013152,
+            -0.0,
+            0.9999991865194019
+          ]
+        },
+        "chute_floor": {
+          "gap_lower_mm": 12.015089133920798,
+          "face": "direct:floor:64:b",
+          "group": "static",
+          "axis": [
+            -0.132145515141195,
+            -0.03587790764743235,
+            0.9905808087031116
+          ]
+        },
+        "chute_walls": {
+          "gap_lower_mm": 0.6415249167418908,
+          "face": "direct:wallL:66:a",
+          "group": "static",
+          "axis": [
+            0.14697737498833374,
+            0.9891398542377808,
+            -0.0
+          ]
+        },
+        "chute_rear": {
+          "gap_lower_mm": 636.0042150025997,
+          "face": "direct:rear:a",
+          "group": "static",
+          "axis": [
+            0.8479620187607447,
+            -0.5300569919727521,
+            0.0
+          ]
+        },
+        "other_rails": {
+          "gap_lower_mm": 206.78940720798212,
+          "face": "drop-A:right:a",
+          "group": "rail:4",
+          "axis": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "tray": {
+          "gap_lower_mm": 1.000847542851318,
+          "face": "compact:tray-side:12.999:a",
+          "group": "rail:1",
+          "axis": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "rear_gate": {
+          "gap_lower_mm": 31.994126397309152,
+          "face": "compact:rear-gate:a",
+          "group": "rail:2",
+          "axis": [
+            1.0,
+            -1.8174894964245942e-14,
+            0.0
+          ]
+        }
+      }
+    },
+    {
+      "hub_from": 13,
+      "hub_to": 14,
+      "groups": {
+        "other_static": {
+          "gap_lower_mm": 210.1893008972192,
+          "face": "drop-slot:drop-B:1:a",
+          "group": "static",
+          "axis": [
+            0.0012755236315013152,
+            -0.0,
+            0.9999991865194019
+          ]
+        },
+        "chute_floor": {
+          "gap_lower_mm": 12.463591930663632,
+          "face": "direct:floor:63:b",
+          "group": "static",
+          "axis": [
+            -0.12455597314569986,
+            -0.050381720128414645,
+            0.9909326373829
+          ]
+        },
+        "chute_walls": {
+          "gap_lower_mm": 0.6415249167418908,
+          "face": "direct:wallL:66:a",
+          "group": "static",
+          "axis": [
+            0.14697737498833374,
+            0.9891398542377808,
+            -0.0
+          ]
+        },
+        "chute_rear": {
+          "gap_lower_mm": 636.0042150025997,
+          "face": "direct:rear:a",
+          "group": "static",
+          "axis": [
+            0.8479620187607447,
+            -0.5300569919727521,
+            0.0
+          ]
+        },
+        "other_rails": {
+          "gap_lower_mm": 206.78940720798212,
+          "face": "drop-A:right:a",
+          "group": "rail:4",
+          "axis": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "tray": {
+          "gap_lower_mm": 1.000847542851318,
+          "face": "compact:tray-side:12.999:a",
+          "group": "rail:1",
+          "axis": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "rear_gate": {
+          "gap_lower_mm": 31.994126397309152,
+          "face": "compact:rear-gate:a",
+          "group": "rail:2",
+          "axis": [
+            1.0,
+            -1.8174894964245942e-14,
+            0.0
+          ]
+        }
+      }
+    },
+    {
+      "hub_from": 14,
+      "hub_to": 15,
+      "groups": {
+        "other_static": {
+          "gap_lower_mm": 209.1893017106998,
+          "face": "drop-slot:drop-B:1:a",
+          "group": "static",
+          "axis": [
+            0.0012755236315013152,
+            -0.0,
+            0.9999991865194019
+          ]
+        },
+        "chute_floor": {
+          "gap_lower_mm": 13.45452456804653,
+          "face": "direct:floor:63:b",
+          "group": "static",
+          "axis": [
+            -0.12455597314569986,
+            -0.050381720128414645,
+            0.9909326373829
+          ]
+        },
+        "chute_walls": {
+          "gap_lower_mm": 0.6415249167418908,
+          "face": "direct:wallL:66:a",
+          "group": "static",
+          "axis": [
+            0.14697737498833374,
+            0.9891398542377808,
+            -0.0
+          ]
+        },
+        "chute_rear": {
+          "gap_lower_mm": 636.0042150025997,
+          "face": "direct:rear:a",
+          "group": "static",
+          "axis": [
+            0.8479620187607447,
+            -0.5300569919727521,
+            0.0
+          ]
+        },
+        "other_rails": {
+          "gap_lower_mm": 206.78940720798212,
+          "face": "drop-A:right:a",
+          "group": "rail:4",
+          "axis": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "tray": {
+          "gap_lower_mm": 1.000847542851318,
+          "face": "compact:tray-side:12.999:a",
+          "group": "rail:1",
+          "axis": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "rear_gate": {
+          "gap_lower_mm": 31.994126397309152,
+          "face": "compact:rear-gate:a",
+          "group": "rail:2",
+          "axis": [
+            1.0,
+            -1.8174894964245942e-14,
+            0.0
+          ]
+        }
+      }
+    },
+    {
+      "hub_from": 15,
+      "hub_to": 16,
+      "groups": {
+        "other_static": {
+          "gap_lower_mm": 208.1893025241804,
+          "face": "drop-slot:drop-B:1:a",
+          "group": "static",
+          "axis": [
+            0.0012755236315013152,
+            -0.0,
+            0.9999991865194019
+          ]
+        },
+        "chute_floor": {
+          "gap_lower_mm": 14.445457205429427,
+          "face": "direct:floor:63:b",
+          "group": "static",
+          "axis": [
+            -0.12455597314569986,
+            -0.050381720128414645,
+            0.9909326373829
+          ]
+        },
+        "chute_walls": {
+          "gap_lower_mm": 0.6415249167418908,
+          "face": "direct:wallL:66:a",
+          "group": "static",
+          "axis": [
+            0.14697737498833374,
+            0.9891398542377808,
+            -0.0
+          ]
+        },
+        "chute_rear": {
+          "gap_lower_mm": 636.0042150025997,
+          "face": "direct:rear:a",
+          "group": "static",
+          "axis": [
+            0.8479620187607447,
+            -0.5300569919727521,
+            0.0
+          ]
+        },
+        "other_rails": {
+          "gap_lower_mm": 206.78940720798212,
+          "face": "drop-A:right:a",
+          "group": "rail:4",
+          "axis": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "tray": {
+          "gap_lower_mm": 1.000847542851318,
+          "face": "compact:tray-side:12.999:a",
+          "group": "rail:1",
+          "axis": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "rear_gate": {
+          "gap_lower_mm": 31.994126397309152,
+          "face": "compact:rear-gate:a",
+          "group": "rail:2",
+          "axis": [
+            1.0,
+            -1.8174894964245942e-14,
+            0.0
+          ]
+        }
+      }
+    },
+    {
+      "hub_from": 16,
+      "hub_to": 17,
+      "groups": {
+        "other_static": {
+          "gap_lower_mm": 207.189303337661,
+          "face": "drop-slot:drop-B:1:a",
+          "group": "static",
+          "axis": [
+            0.0012755236315013152,
+            -0.0,
+            0.9999991865194019
+          ]
+        },
+        "chute_floor": {
+          "gap_lower_mm": 15.436389842812332,
+          "face": "direct:floor:63:b",
+          "group": "static",
+          "axis": [
+            -0.12455597314569986,
+            -0.050381720128414645,
+            0.9909326373829
+          ]
+        },
+        "chute_walls": {
+          "gap_lower_mm": 0.6415249167418908,
+          "face": "direct:wallL:66:a",
+          "group": "static",
+          "axis": [
+            0.14697737498833374,
+            0.9891398542377808,
+            -0.0
+          ]
+        },
+        "chute_rear": {
+          "gap_lower_mm": 636.0042150025997,
+          "face": "direct:rear:a",
+          "group": "static",
+          "axis": [
+            0.8479620187607447,
+            -0.5300569919727521,
+            0.0
+          ]
+        },
+        "other_rails": {
+          "gap_lower_mm": 206.78940720798212,
+          "face": "drop-A:right:a",
+          "group": "rail:4",
+          "axis": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "tray": {
+          "gap_lower_mm": 1.000847542851318,
+          "face": "compact:tray-side:12.999:a",
+          "group": "rail:1",
+          "axis": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "rear_gate": {
+          "gap_lower_mm": 31.994126397309152,
+          "face": "compact:rear-gate:a",
+          "group": "rail:2",
+          "axis": [
+            1.0,
+            -1.8174894964245942e-14,
+            0.0
+          ]
+        }
+      }
+    },
+    {
+      "hub_from": 17,
+      "hub_to": 18,
+      "groups": {
+        "other_static": {
+          "gap_lower_mm": 206.18930415114158,
+          "face": "drop-slot:drop-B:1:a",
+          "group": "static",
+          "axis": [
+            0.0012755236315013152,
+            -0.0,
+            0.9999991865194019
+          ]
+        },
+        "chute_floor": {
+          "gap_lower_mm": 16.42732248019523,
+          "face": "direct:floor:63:b",
+          "group": "static",
+          "axis": [
+            -0.12455597314569986,
+            -0.050381720128414645,
+            0.9909326373829
+          ]
+        },
+        "chute_walls": {
+          "gap_lower_mm": 0.6415249167418908,
+          "face": "direct:wallL:66:a",
+          "group": "static",
+          "axis": [
+            0.14697737498833374,
+            0.9891398542377808,
+            -0.0
+          ]
+        },
+        "chute_rear": {
+          "gap_lower_mm": 636.0042150025997,
+          "face": "direct:rear:a",
+          "group": "static",
+          "axis": [
+            0.8479620187607447,
+            -0.5300569919727521,
+            0.0
+          ]
+        },
+        "other_rails": {
+          "gap_lower_mm": 206.78940720798212,
+          "face": "drop-A:right:a",
+          "group": "rail:4",
+          "axis": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "tray": {
+          "gap_lower_mm": 1.000847542851318,
+          "face": "compact:tray-side:12.999:a",
+          "group": "rail:1",
+          "axis": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "rear_gate": {
+          "gap_lower_mm": 31.994126397309152,
+          "face": "compact:rear-gate:a",
+          "group": "rail:2",
+          "axis": [
+            1.0,
+            -1.8174894964245942e-14,
+            0.0
+          ]
+        }
+      }
+    },
+    {
+      "hub_from": 18,
+      "hub_to": 19,
+      "groups": {
+        "other_static": {
+          "gap_lower_mm": 205.18930496462218,
+          "face": "drop-slot:drop-B:1:a",
+          "group": "static",
+          "axis": [
+            0.0012755236315013152,
+            -0.0,
+            0.9999991865194019
+          ]
+        },
+        "chute_floor": {
+          "gap_lower_mm": 17.3882977755436,
+          "face": "direct:floor:62:b",
+          "group": "static",
+          "axis": [
+            -0.8810418745878879,
+            -0.47303828092730565,
+            0.0
+          ]
+        },
+        "chute_walls": {
+          "gap_lower_mm": 0.6415249167418908,
+          "face": "direct:wallL:66:a",
+          "group": "static",
+          "axis": [
+            0.14697737498833374,
+            0.9891398542377808,
+            -0.0
+          ]
+        },
+        "chute_rear": {
+          "gap_lower_mm": 636.0042150025997,
+          "face": "direct:rear:a",
+          "group": "static",
+          "axis": [
+            0.8479620187607447,
+            -0.5300569919727521,
+            0.0
+          ]
+        },
+        "other_rails": {
+          "gap_lower_mm": 206.78940720798212,
+          "face": "drop-A:right:a",
+          "group": "rail:4",
+          "axis": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "tray": {
+          "gap_lower_mm": 1.000847542851318,
+          "face": "compact:tray-side:12.999:a",
+          "group": "rail:1",
+          "axis": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "rear_gate": {
+          "gap_lower_mm": 31.994126397309152,
+          "face": "compact:rear-gate:a",
+          "group": "rail:2",
+          "axis": [
+            1.0,
+            -1.8174894964245942e-14,
+            0.0
+          ]
+        }
+      }
+    },
+    {
+      "hub_from": 19,
+      "hub_to": 20,
+      "groups": {
+        "other_static": {
+          "gap_lower_mm": 204.18930577810278,
+          "face": "drop-slot:drop-B:1:a",
+          "group": "static",
+          "axis": [
+            0.0012755236315013152,
+            -0.0,
+            0.9999991865194019
+          ]
+        },
+        "chute_floor": {
+          "gap_lower_mm": 17.87071876946144,
+          "face": "direct:floor:62:b",
+          "group": "static",
+          "axis": [
+            -0.1160924670182876,
+            -0.06233095453337907,
+            0.9912806823541784
+          ]
+        },
+        "chute_walls": {
+          "gap_lower_mm": 0.6415249167418908,
+          "face": "direct:wallL:66:a",
+          "group": "static",
+          "axis": [
+            0.14697737498833374,
+            0.9891398542377808,
+            -0.0
+          ]
+        },
+        "chute_rear": {
+          "gap_lower_mm": 636.0042150025997,
+          "face": "direct:rear:a",
+          "group": "static",
+          "axis": [
+            0.8479620187607447,
+            -0.5300569919727521,
+            0.0
+          ]
+        },
+        "other_rails": {
+          "gap_lower_mm": 206.78940720798212,
+          "face": "drop-A:right:a",
+          "group": "rail:4",
+          "axis": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "tray": {
+          "gap_lower_mm": 1.000847542851318,
+          "face": "compact:tray-side:12.999:a",
+          "group": "rail:1",
+          "axis": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "rear_gate": {
+          "gap_lower_mm": 31.994126397309152,
+          "face": "compact:rear-gate:a",
+          "group": "rail:2",
+          "axis": [
+            1.0,
+            -1.8174894964245942e-14,
+            0.0
+          ]
+        }
+      }
+    },
+    {
+      "hub_from": 20,
+      "hub_to": 21,
+      "groups": {
+        "other_static": {
+          "gap_lower_mm": 203.18930659158337,
+          "face": "drop-slot:drop-B:1:a",
+          "group": "static",
+          "axis": [
+            0.0012755236315013152,
+            -0.0,
+            0.9999991865194019
+          ]
+        },
+        "chute_floor": {
+          "gap_lower_mm": 18.861999451815617,
+          "face": "direct:floor:62:b",
+          "group": "static",
+          "axis": [
+            -0.1160924670182876,
+            -0.06233095453337907,
+            0.9912806823541784
+          ]
+        },
+        "chute_walls": {
+          "gap_lower_mm": 0.6415249167418908,
+          "face": "direct:wallL:66:a",
+          "group": "static",
+          "axis": [
+            0.14697737498833374,
+            0.9891398542377808,
+            -0.0
+          ]
+        },
+        "chute_rear": {
+          "gap_lower_mm": 636.0042150025997,
+          "face": "direct:rear:a",
+          "group": "static",
+          "axis": [
+            0.8479620187607447,
+            -0.5300569919727521,
+            0.0
+          ]
+        },
+        "other_rails": {
+          "gap_lower_mm": 206.78940720798212,
+          "face": "drop-A:right:a",
+          "group": "rail:4",
+          "axis": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "tray": {
+          "gap_lower_mm": 1.000847542851318,
+          "face": "compact:tray-side:12.999:a",
+          "group": "rail:1",
+          "axis": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "rear_gate": {
+          "gap_lower_mm": 31.994126397309152,
+          "face": "compact:rear-gate:a",
+          "group": "rail:2",
+          "axis": [
+            1.0,
+            -1.8174894964245942e-14,
+            0.0
+          ]
+        }
+      }
+    },
+    {
+      "hub_from": 21,
+      "hub_to": 22,
+      "groups": {
+        "other_static": {
+          "gap_lower_mm": 202.18930740506397,
+          "face": "drop-slot:drop-B:1:a",
+          "group": "static",
+          "axis": [
+            0.0012755236315013152,
+            -0.0,
+            0.9999991865194019
+          ]
+        },
+        "chute_floor": {
+          "gap_lower_mm": 19.853280134169797,
+          "face": "direct:floor:62:b",
+          "group": "static",
+          "axis": [
+            -0.1160924670182876,
+            -0.06233095453337907,
+            0.9912806823541784
+          ]
+        },
+        "chute_walls": {
+          "gap_lower_mm": 0.6415249167418908,
+          "face": "direct:wallL:66:a",
+          "group": "static",
+          "axis": [
+            0.14697737498833374,
+            0.9891398542377808,
+            -0.0
+          ]
+        },
+        "chute_rear": {
+          "gap_lower_mm": 636.0042150025997,
+          "face": "direct:rear:a",
+          "group": "static",
+          "axis": [
+            0.8479620187607447,
+            -0.5300569919727521,
+            0.0
+          ]
+        },
+        "other_rails": {
+          "gap_lower_mm": 206.78940720798212,
+          "face": "drop-A:right:a",
+          "group": "rail:4",
+          "axis": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "tray": {
+          "gap_lower_mm": 1.000847542851318,
+          "face": "compact:tray-side:12.999:a",
+          "group": "rail:1",
+          "axis": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "rear_gate": {
+          "gap_lower_mm": 31.994126397309152,
+          "face": "compact:rear-gate:a",
+          "group": "rail:2",
+          "axis": [
+            1.0,
+            -1.8174894964245942e-14,
+            0.0
+          ]
+        }
+      }
+    },
+    {
+      "hub_from": 22,
+      "hub_to": 23,
+      "groups": {
+        "other_static": {
+          "gap_lower_mm": 201.18930821854457,
+          "face": "drop-slot:drop-B:1:a",
+          "group": "static",
+          "axis": [
+            0.0012755236315013152,
+            -0.0,
+            0.9999991865194019
+          ]
+        },
+        "chute_floor": {
+          "gap_lower_mm": 20.84456081652397,
+          "face": "direct:floor:62:b",
+          "group": "static",
+          "axis": [
+            -0.1160924670182876,
+            -0.06233095453337907,
+            0.9912806823541784
+          ]
+        },
+        "chute_walls": {
+          "gap_lower_mm": 0.6415249167418908,
+          "face": "direct:wallL:66:a",
+          "group": "static",
+          "axis": [
+            0.14697737498833374,
+            0.9891398542377808,
+            -0.0
+          ]
+        },
+        "chute_rear": {
+          "gap_lower_mm": 636.0042150025997,
+          "face": "direct:rear:a",
+          "group": "static",
+          "axis": [
+            0.8479620187607447,
+            -0.5300569919727521,
+            0.0
+          ]
+        },
+        "other_rails": {
+          "gap_lower_mm": 206.78940720798212,
+          "face": "drop-A:right:a",
+          "group": "rail:4",
+          "axis": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "tray": {
+          "gap_lower_mm": 1.000847542851318,
+          "face": "compact:tray-side:12.999:a",
+          "group": "rail:1",
+          "axis": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "rear_gate": {
+          "gap_lower_mm": 31.994126397309152,
+          "face": "compact:rear-gate:a",
+          "group": "rail:2",
+          "axis": [
+            1.0,
+            -1.8174894964245942e-14,
+            0.0
+          ]
+        }
+      }
+    },
+    {
+      "hub_from": 23,
+      "hub_to": 24,
+      "groups": {
+        "other_static": {
+          "gap_lower_mm": 200.18930903202516,
+          "face": "drop-slot:drop-B:1:a",
+          "group": "static",
+          "axis": [
+            0.0012755236315013152,
+            -0.0,
+            0.9999991865194019
+          ]
+        },
+        "chute_floor": {
+          "gap_lower_mm": 21.83584149887815,
+          "face": "direct:floor:62:b",
+          "group": "static",
+          "axis": [
+            -0.1160924670182876,
+            -0.06233095453337907,
+            0.9912806823541784
+          ]
+        },
+        "chute_walls": {
+          "gap_lower_mm": 0.6415249167418908,
+          "face": "direct:wallL:66:a",
+          "group": "static",
+          "axis": [
+            0.14697737498833374,
+            0.9891398542377808,
+            -0.0
+          ]
+        },
+        "chute_rear": {
+          "gap_lower_mm": 636.0042150025997,
+          "face": "direct:rear:a",
+          "group": "static",
+          "axis": [
+            0.8479620187607447,
+            -0.5300569919727521,
+            0.0
+          ]
+        },
+        "other_rails": {
+          "gap_lower_mm": 206.78940720798212,
+          "face": "drop-A:right:a",
+          "group": "rail:4",
+          "axis": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "tray": {
+          "gap_lower_mm": 1.000847542851318,
+          "face": "compact:tray-side:12.999:a",
+          "group": "rail:1",
+          "axis": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "rear_gate": {
+          "gap_lower_mm": 31.994126397309152,
+          "face": "compact:rear-gate:a",
+          "group": "rail:2",
+          "axis": [
+            1.0,
+            -1.8174894964245942e-14,
+            0.0
+          ]
+        }
+      }
+    },
+    {
+      "hub_from": 24,
+      "hub_to": 25,
+      "groups": {
+        "other_static": {
+          "gap_lower_mm": 199.18930984550576,
+          "face": "drop-slot:drop-B:1:a",
+          "group": "static",
+          "axis": [
+            0.0012755236315013152,
+            -0.0,
+            0.9999991865194019
+          ]
+        },
+        "chute_floor": {
+          "gap_lower_mm": 22.758827247199044,
+          "face": "direct:floor:61:b",
+          "group": "static",
+          "axis": [
+            -0.830862387729904,
+            -0.5564779354617422,
+            0.0
+          ]
+        },
+        "chute_walls": {
+          "gap_lower_mm": 0.6415249167418908,
+          "face": "direct:wallL:66:a",
+          "group": "static",
+          "axis": [
+            0.14697737498833374,
+            0.9891398542377808,
+            -0.0
+          ]
+        },
+        "chute_rear": {
+          "gap_lower_mm": 636.0042150025997,
+          "face": "direct:rear:a",
+          "group": "static",
+          "axis": [
+            0.8479620187607447,
+            -0.5300569919727521,
+            0.0
+          ]
+        },
+        "other_rails": {
+          "gap_lower_mm": 206.78940720798212,
+          "face": "drop-A:right:a",
+          "group": "rail:4",
+          "axis": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "tray": {
+          "gap_lower_mm": 1.000847542851318,
+          "face": "compact:tray-side:12.999:a",
+          "group": "rail:1",
+          "axis": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "rear_gate": {
+          "gap_lower_mm": 31.994126397309152,
+          "face": "compact:rear-gate:a",
+          "group": "rail:2",
+          "axis": [
+            1.0,
+            -1.8174894964245942e-14,
+            0.0
+          ]
+        }
+      }
+    }
+  ],
+  "hinge_envelope_bounds": [
+    449.3477265935973,
+    336.7044182053476,
+    202.71274355230923,
+    368.1347070761138
+  ],
+  "plunger_envelope_bounds": [
+    219.75829778494565
+  ],
+  "faces": 790
+}

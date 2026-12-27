@@ -1,0 +1,97 @@
+name: V6-Labor
+on:
+  push:
+    branches: [labor/v6-messapp]
+permissions:
+  contents: read
+env:
+  DEFS: >-
+    --dart-define=ANSCHLAG=true --dart-define=ABBRUCH=false
+    --dart-define=P3B_STRICT=true --dart-define=R196_BROADPHASE=true
+    --dart-define=T1_PROFILE=false --dart-define=PINBALL_R193_LAB=true
+jobs:
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: sha256sum -c QUELLEN.sha256
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: "3.47.9"
+      - run: test "$(git -C "$FLUTTER_ROOT" rev-parse HEAD)" = c197ca5199e9ee5661e865596c9c07294dfab51c
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter test $DEFS
+      - name: Wegwerf-Schluessel und APK
+        run: |
+          set -euo pipefail
+          export V6_LAB_KEYSTORE="$RUNNER_TEMP/v6-labor.jks"
+          export V6_LAB_STORE_PASSWORD="$(openssl rand -hex 24)"
+          export V6_LAB_KEY_PASSWORD="$V6_LAB_STORE_PASSWORD"
+          echo "::add-mask::$V6_LAB_STORE_PASSWORD"
+          trap 'rm -f "$V6_LAB_KEYSTORE"' EXIT
+          keytool -genkeypair -keystore "$V6_LAB_KEYSTORE" -storetype PKCS12 -alias v6-labor -keyalg RSA -keysize 3072 -validity 365 -dname "CN=V6 Labor Test" -storepass:env V6_LAB_STORE_PASSWORD -keypass:env V6_LAB_KEY_PASSWORD
+          mkdir -p aus
+          keytool -exportcert -alias v6-labor -keystore "$V6_LAB_KEYSTORE" -storepass:env V6_LAB_STORE_PASSWORD | sha256sum | cut -d' ' -f1 > aus/testcert.sha256
+          flutter build apk --release --target-platform android-arm64 $DEFS
+      - name: Paket und Signatur pruefen
+        run: |
+          set -euo pipefail
+          APK=build/app/outputs/flutter-apk/app-release.apk
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/apksigner" verify --print-certs "$APK" | tee aus/signatur.txt
+          CERT=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' aus/signatur.txt)
+          test "$CERT" = "$(cat aus/testcert.sha256)"
+          "$BT/aapt2" dump badging "$APK" | tee aus/paket.txt
+          grep -q "package: name='io.github.batlh.gluckspfennig.labor'" aus/paket.txt
+          unzip -Z1 "$APK" | grep '^lib/' | tee aus/abi.txt
+          grep -q '^lib/arm64-v8a/libapp.so$' aus/abi.txt
+          grep -q '^lib/arm64-v8a/libflutter.so$' aus/abi.txt
+          if grep -v '^lib/arm64-v8a/' aus/abi.txt; then exit 1; fi
+          cp "$APK" aus/v6-labor-arm64.apk
+          (cd aus && sha256sum *.apk > SHA256SUMS)
+      - uses: actions/upload-artifact@v6
+        with:
+          name: v6-labor-android
+          path: aus/
+          retention-days: 3
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - shell: bash
+        run: sha256sum -c QUELLEN.sha256
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: "3.47.9"
+      - shell: bash
+        run: test "$(git -C "$FLUTTER_ROOT" rev-parse HEAD)" = c197ca5199e9ee5661e865596c9c07294dfab51c
+      - run: flutter pub get --enforce-lockfile
+      - shell: bash
+        run: |
+          set -euo pipefail
+          flutter build windows --release $DEFS
+          mkdir -p aus
+          cp -r build/windows/x64/runner/Release/. aus/
+          test -f aus/gluckspfennig_v6_labor.exe
+          test -f aus/flutter_windows.dll
+          test -f aus/data/app.so
+          test -f aus/data/icudtl.dat
+          test -d aus/data/flutter_assets
+          (cd aus && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+      - uses: actions/upload-artifact@v6
+        with:
+          name: v6-labor-windows
+          path: aus/
+          retention-days: 3
