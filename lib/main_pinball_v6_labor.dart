@@ -7,7 +7,7 @@ import 'package:crypto/crypto.dart';
 import 'asset_hashes.dart';
 import 'worker.dart';
 const _platform=MethodChannel('io.github.batlh.gluckspfennig.labor/export');
-const _appVersion='0.10.1+2';
+const _appVersion='0.10.1+3';
 const _flags=<String,bool>{
  'ANSCHLAG':bool.fromEnvironment('ANSCHLAG'),
  'ABBRUCH':bool.fromEnvironment('ABBRUCH'),
@@ -71,6 +71,18 @@ Map<String,Object?> timingSummary(Map<String,Object?> run){
  double quantile(double p)=>sample[(p*sample.length).ceil()-1];
  return {'n':sample.length,'warmup':warm,'p50':quantile(.5),'p95':quantile(.95),'p99':quantile(.99),'max':max,'maxStart':maxStart,'maxEnd':maxEnd,'above5':above5,'above8':above8,'above12':above12,'above16_67':above16};
 }
+Map<String,Object?> acceptedRun(Map<String,Object?> run){
+ run['valid']=true;run['evaluated']=true;run['timing']=timingSummary(run);return run;
+}
+List<List<String>> measurementOrders(Map<String,bool> support)=>[
+ for(final order in const [['A','B','C','D'],['D','C','B','A'],['B','A','D','C']])
+  [for(final variant in order)if(variant!='C'||support['C']==true)variant]
+];
+bool durationEligible(String variant,Map<String,bool> support,List<Map<String,Object?>> runs){
+ if((variant!='B'&&variant!='C')||support[variant]!=true)return false;
+ final initial=runs.where((r)=>r['variant']==variant&&r['thermalRoute']==null).toList();
+ return initial.length==3&&initial.every((r)=>r['valid']==true&&r['variantEffective']==true);
+}
 class LaborScreen extends StatefulWidget{
  const LaborScreen({super.key,this.testFailedRun,this.testExportSink});
  @visibleForTesting final Map<String,Object?>? testFailedRun;
@@ -118,7 +130,7 @@ class _LaborScreenState extends State<LaborScreen> with WidgetsBindingObserver{
    inputs??=await loadInputs();
    if(port==null){port=V6Port();await port!.start();}
    final initial=await readDevice();thermalGuard(initial,starting:true);deviceSamples.add(initial);
-   if(!thermal)variantSupport=Map<String,bool>.from((await port!.send('probe'))['variantSupport'] as Map);
+   if(!thermal)variantSupport=Map<String,bool>.unmodifiable(Map<String,bool>.from((await port!.send('probe'))['variantSupport'] as Map));
    int priorProgress=-100,lastCommitted=0;bool partial=false;
    Stopwatch? thermalClock;
    Future<Map<String,Object?>> one(bool correct,bool paced,String variant)async{
@@ -127,17 +139,13 @@ class _LaborScreenState extends State<LaborScreen> with WidgetsBindingObserver{
      onProgress:(t,d){lastCommitted=t;lastObservedTick=t;if(mounted&&(t-priorProgress>=100)){priorProgress=t;setState((){ticks=t;debt=d;});}});
     if(r['status']!='PASS_P4')storeFailure(r);
     if(requestedStop!=null)throw RouteCancelled(requestedStop!,lastCommitted);
-    if(variant=='B'&&r['variantEffective']!=true)variantSupport['B']=false;
-    if(variant=='C'&&r['variantEffective']!=true)variantSupport['C']=false;
     try{final sample=await readDevice();deviceSamples.add(sample);thermalGuard(sample);r['deviceStatus']=sample;}catch(e){storeFailure({...r,'status':'STOP_DEVICE','originalStatus':r['status']},fault:e.toString());}
-    r['valid']=true;r['evaluated']=true;
-    r['timing']=timingSummary(r);
-    return r;
+    return acceptedRun(r);
    }
    if(!thermal){
     final r=await one(true,false,'CHECK');runs.add(r);hasBaseline=true;
-    for(final (i,order) in [[ 'A','B','C','D'],['D','C','B','A'],['B','A','D','C']].indexed){
-     for(final variant in order){if(variant=='C'&&variantSupport['C']!=true)continue;
+    for(final (i,order) in measurementOrders(variantSupport).indexed){
+     for(final variant in order){
       if(mounted)setState(()=>status='Runde ${i+1}/3: $variant (5 s Pause)');
       final pause=Stopwatch()..start();await Future<void>.delayed(const Duration(seconds:5));pause.stop();
       final run=await one(false,true,variant);run['round']=i+1;run['pauseBeforeUs']=pause.elapsedMicroseconds;runs.add(run);
@@ -148,7 +156,7 @@ class _LaborScreenState extends State<LaborScreen> with WidgetsBindingObserver{
      final pause=Stopwatch()..start();await Future<void>.delayed(const Duration(seconds:5));pause.stop();final run=await one(false,false,'UNPACED');run['pauseBeforeUs']=pause.elapsedMicroseconds;runs.add(run);
     }
    }else{
-    if(!hasBaseline||variantSupport[durationVariant]!=true)throw StateError('Prüflauf zuerst');
+    if(!hasBaseline||!durationEligible(durationVariant,variantSupport,runs))throw StateError('Prüflauf zuerst');
     final clock=Stopwatch()..start();thermalClock=clock;int count=0;
     while(clock.elapsed<const Duration(minutes:5)){
      if(mounted)setState(()=>status='Dauerlauf: Route ${count+1}');
@@ -167,10 +175,10 @@ class _LaborScreenState extends State<LaborScreen> with WidgetsBindingObserver{
   }catch(e){
    if(e is! _StoredFailure){runs.add(failedRecord({'status':e is RouteCancelled?'STOP_CANCELLED_${e.reason.name.toUpperCase()}':'STOP_TRANSPORT','committed':lastObservedTick},fault:e.toString()));}
    if(mounted)setState(()=>status='STOP/UNGÜLTIG: ${e is _StoredFailure?e.summary:'Tick $lastObservedTick: ${shortError(e)}'}');
-   port?.close();port=null;hasBaseline=false;
+   await port?.close();port=null;hasBaseline=false;
   }
   finally{
-   if(!mounted){port?.close();port=null;}
+   if(!mounted){await port?.close();port=null;}
    try{await keepOn(false);}catch(e){if(mounted)setState(()=>status='WARNUNG: Bildschirmfreigabe fehlgeschlagen: ${shortError(e)}');}
    if(mounted)setState(()=>busy=false);
   }
@@ -185,11 +193,11 @@ class _LaborScreenState extends State<LaborScreen> with WidgetsBindingObserver{
   const SizedBox(height:12),Text(status,key:const Key('status')),Text('Ticks: $ticks | Tickschuld: $debt',key:const Key('progress')),
   const SizedBox(height:8),Wrap(spacing:8,children:[
    ElevatedButton(key:const Key('start'),onPressed:busy?null:()=>start(),child:const Text('Start: Prüflauf + Messserie')),
-   DropdownButton<String>(value:durationVariant,items:[for(final v in ['B','C'])DropdownMenuItem(value:v,enabled:variantSupport[v]==true,child:Text('Dauerlauf $v'))],onChanged:busy||!hasBaseline?null:(v){if(v!=null)setState(()=>durationVariant=v);}),
-   ElevatedButton(key:const Key('thermal'),onPressed:busy||!hasBaseline||variantSupport[durationVariant]!=true?null:()=>start(thermal:true),child:const Text('5-min Dauerlauf')),
+   DropdownButton<String>(value:durationVariant,items:[for(final v in ['B','C'])DropdownMenuItem(value:v,enabled:durationEligible(v,variantSupport,runs),child:Text('Dauerlauf $v'))],onChanged:busy||!hasBaseline?null:(v){if(v!=null)setState(()=>durationVariant=v);}),
+   ElevatedButton(key:const Key('thermal'),onPressed:busy||!hasBaseline||!durationEligible(durationVariant,variantSupport,runs)?null:()=>start(thermal:true),child:const Text('5-min Dauerlauf')),
    ElevatedButton(key:const Key('cancel'),onPressed:busy?()=>setState((){abort=true;requestedStop=StopReason.manual;}):null,child:const Text('Abbrechen')),
    ElevatedButton(key:const Key('export'),onPressed:busy||runs.isEmpty?null:export,child:const Text('JSON exportieren'))]),
-  if(variantSupport['C']==false)const Text('C nicht unterstützt'),if(variantSupport['B']==false)const Text('B nicht wirksam gesetzt'),
+  if(variantSupport['C']==false)const Text('C nicht unterstützt'),if(runs.any((r)=>r['variant']=='B'&&r['variantEffective']==false))const Text('B nicht wirksam gesetzt'),if(runs.any((r)=>r['variant']=='C'&&r['variantEffective']==false))const Text('C nicht durchgängig wirksam'),
   Expanded(child:ListView(children:[for(final r in runs)Text('${r['status']=='THERMAL_PARTIAL_NOT_EVALUATED'?'Teilroute nicht gewertet':r['valid']==false?'UNGÜLTIG: ${r['status']}':r['correctness']==true?"Prüflauf":r['paced']==true?"60 Hz":"Ohne Takt"} | ${r['variant']??'-'} | ${r['committed']} Ticks | ${r['status']=='THERMAL_PARTIAL_NOT_EVALUATED'?'':r['valid']==false?shortError(r['fault']):'p95 ${(r['timing'] as Map)['p95']} ms'}')]))
  ])));
 }

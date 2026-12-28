@@ -22,7 +22,7 @@ void main(){
    final r=await executeRoute(p,assets:{},windows:true,correctness:false,paced:true);
    expect(p.requested,[16,17,17,16,17,17]);
    expect(r['committed'],100);expect(r['maxDebtTicks'],greaterThan(17));expect(r['lateRequests'],greaterThan(0));
-  }finally{p.close();}
+  }finally{await p.close();}
  });
  test('60Hz nearest rank, discard first five and trailing four',(){
   final r=app.timingSummary({'stepTicks':List<int>.filled(17287,1000),'frequency':1000000});
@@ -46,7 +46,7 @@ void main(){
    await tester.tap(find.byKey(const Key('export')));await tester.pumpAndSettle();
    expect(file.existsSync(),true);
    final out=jsonDecode(file.readAsStringSync()) as Map;
-   expect(out['appVersion'],'0.10.1+2');expect(out['platformVersion'],isNotEmpty);expect(out['releaseMode'],false);
+   expect(out['appVersion'],'0.10.1+3');expect(out['platformVersion'],isNotEmpty);expect(out['releaseMode'],false);
    expect((out['buildFlags'] as Map)['P3B_STRICT'],true);expect((out['buildFlags'] as Map).length,6);
    final r=(out['results'] as List).single as Map;
    expect(r['valid'],false);expect(r['evaluated'],false);expect(r['stateValuesFirstTick'],51);
@@ -75,9 +75,10 @@ void main(){
   for(var i=0;i<100;i++){
    await tester.runAsync(()=>Future<void>.delayed(const Duration(milliseconds:20)));await tester.pump();
    final label=tester.widget<Text>(find.byKey(const Key('status'))).data!;
-   if(label.startsWith('STOP/UNGÜLTIG'))break;
+   if(label.startsWith('STOP/UNGÜLTIG')&&tester.widget<ElevatedButton>(find.byKey(const Key('start'))).onPressed!=null)break;
   }
   expect(tester.widget<Text>(find.byKey(const Key('status'))).data!,startsWith('STOP/UNGÜLTIG'));
+  expect(tester.widget<ElevatedButton>(find.byKey(const Key('start'))).onPressed,isNotNull,reason:'bounded worker cleanup completed before dispose');
   await tester.pumpWidget(const SizedBox.shrink());await tester.pump();
   expect(tester.takeException(),isNull);
  },timeout:const Timeout(Duration(seconds:20)));

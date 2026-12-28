@@ -9,32 +9,56 @@ bool isPlannedCutoff(Object error,StopReason? requested)=>error is RouteCancelle
 class RouteCancelled implements Exception { final StopReason reason; final int committed; const RouteCancelled(this.reason,this.committed); @override String toString()=> 'Route cancelled: ${reason.name}'; }
 class V6Port{
  final ReceivePort rx=ReceivePort(),errors=ReceivePort();
+ final CpuApi? injectedCpuApi;
+ V6Port({this.injectedCpuApi});
  Isolate? isolate;SendPort? tx;Completer<Map<String,Object?>>? pending;
+ Completer<Map<String,Object?>>? _cancelAck;int? _cancelId;Future<void>? _closing;
  bool closed=false;int id=0;
+ bool cancelAcknowledged=false;
  Future<void> start()async{
-  if(isolate!=null||closed)throw StateError('already started');
+  if(isolate!=null||closed||_closing!=null)throw StateError('already started');
   final ready=Completer<void>();
   rx.listen((x){
    if(x is SendPort){tx=x;ready.complete();return;}
-   if(x is Map){final p=pending;pending=null;if(p!=null&&!p.isCompleted){if(x['error']!=null)p.completeError(StateError(x['error'].toString()));else p.complete(Map<String,Object?>.from(x));}}
+   if(x is Map){
+    final isCancel=x['id']==_cancelId&&_cancelAck!=null;
+    final p=isCancel?_cancelAck:pending;if(!isCancel)pending=null;
+    if(p!=null&&!p.isCompleted){if(x['error']!=null)p.completeError(StateError(x['error'].toString()));else p.complete(Map<String,Object?>.from(x));}
+   }
   });
-  errors.listen((error){if(!ready.isCompleted)ready.completeError(StateError(error.toString()));final p=pending;pending=null;if(p!=null&&!p.isCompleted)p.completeError(StateError(error.toString()));});
-  isolate=await Isolate.spawn(_worker,rx.sendPort,onError:errors.sendPort);
+  errors.listen((error){if(!ready.isCompleted)ready.completeError(StateError(error.toString()));final p=pending;pending=null;if(p!=null&&!p.isCompleted)p.completeError(StateError(error.toString()));final ack=_cancelAck;if(ack!=null&&!ack.isCompleted)ack.completeError(StateError(error.toString()));});
+  isolate=await Isolate.spawn(_worker,(rx.sendPort,injectedCpuApi),onError:errors.sendPort);
   await ready.future;
  }
  Future<Map<String,Object?>> send(String cmd,[Map<String,Object?> values=const {}]){
-  if(closed||tx==null||pending!=null)throw StateError('unavailable or busy');
+  if(closed||_closing!=null||tx==null||pending!=null)throw StateError('unavailable or busy');
   final p=Completer<Map<String,Object?>>();pending=p;final request=++id;
   tx!.send({'cmd':cmd,'id':request,...values});
   return p.future.then((r){if(r['id']!=request)throw StateError('response ID');return r;});
  }
- void close(){if(closed)return;closed=true;isolate?.kill(priority:Isolate.immediate);rx.close();errors.close();final p=pending;pending=null;if(p!=null&&!p.isCompleted)p.completeError(StateError('closed'));}
+ Future<void> close()=>_closing??=_closeGracefully();
+ Future<void> _closeGracefully()async{
+  if(closed)return;
+  try{
+   final outstanding=pending;
+   if(outstanding!=null)try{await outstanding.future.timeout(const Duration(seconds:1));}catch(_){}
+   if(tx!=null){
+    final ack=Completer<Map<String,Object?>>();_cancelAck=ack;_cancelId=++id;
+    tx!.send({'cmd':'cancel','id':_cancelId});
+    try{final result=await ack.future.timeout(const Duration(seconds:1));cancelAcknowledged=result['cancelled']==true;}catch(_){}
+   }
+  }finally{
+   closed=true;isolate?.kill(priority:Isolate.immediate);rx.close();errors.close();
+   final p=pending;pending=null;if(p!=null&&!p.isCompleted)p.completeError(StateError('closed'));
+  }
+ }
 }
-void _worker(SendPort parent){
+void _worker((SendPort,CpuApi?) arguments){
+ final (parent, injectedCpuApi)=arguments;
  final inbox=ReceivePort();parent.send(inbox.sendPort);
  RouteRun? route; Float64List? baseline;Uint8List? phases;Uint16List? counts;List<String>? digests;
  Map<String,String>? inputs;bool? targetWindows;int runID=0;
- final byte=ByteData(8);final telemetry=CpuTelemetry(cpuApi());
+ final byte=ByteData(8);final telemetry=CpuTelemetry(injectedCpuApi??cpuApi());
  bool same(double a,double b){byte.setFloat64(0,a);final x=byte.getInt64(0);byte.setFloat64(0,b);return x==byte.getInt64(0);}
  inbox.listen((raw){
   final msg=Map<String,Object?>.from(raw as Map),id=msg['id'];
