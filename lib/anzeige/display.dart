@@ -8,6 +8,7 @@ import 'table.dart';
 class DisplaySession extends ChangeNotifier {
   final RouteFrames frames=RouteFrames();
   final bool fancy,record;
+  final int lagUs;
   final buildUs=<int>[],rasterUs=<int>[],vsyncUs=<int>[];
   Ticker? _ticker;
   final shownFrameNumbers=<int>[],timingFrameNumbers=<int>[];
@@ -15,7 +16,7 @@ class DisplaySession extends ChangeNotifier {
   bool _active=false;
   int count=0;
   Float64List? get position=>frames.displayed;
-  DisplaySession({required this.fancy,required this.record});
+  DisplaySession({required this.fancy,required this.record,this.lagUs=33300}){if(record&&lagUs!=33300)throw ArgumentError('Official measurement lag is fixed');}
   void start(Stopwatch clock,TickerProvider vsync){
     _active=true;
     if(record)SchedulerBinding.instance.addTimingsCallback(_timings);
@@ -26,7 +27,7 @@ class DisplaySession extends ChangeNotifier {
   }
   void _frame(int now,int id){
     if(record){shownFrameNumbers.add(id);_shownIds.add(id);}
-    frames.frame(now,record:record);
+    frames.frame(now,lagUs:lagUs,record:record);
     count++;notifyListeners();
   }
   @visibleForTesting
@@ -53,7 +54,7 @@ class DisplaySession extends ChangeNotifier {
   Map<String,Object?> get export=>{'shownUs':frames.shownUs,'shownSimUs':frames.shownSimUs,'held':frames.held,'buildUs':buildUs,'rasterUs':rasterUs,'vsyncUs':vsyncUs,'shownFrameNumbers':shownFrameNumbers,'timingFrameNumbers':timingFrameNumbers};
 }
 class LiveTablePainter extends CustomPainter {
-  final ui.Picture table;
+  final ui.Image table;
   final DisplaySession session;
   LiveTablePainter(this.table,this.session):super(repaint:session);
   @override void paint(Canvas canvas,Size size)=>TablePainter(table,session.position,session.fancy,session.count).paint(canvas,size);

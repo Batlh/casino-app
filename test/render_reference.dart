@@ -10,9 +10,10 @@ void main(){
   final raw=File('../reference-three-ticks.json');
   if(!raw.existsSync())return;
   final states=jsonDecode(raw.readAsStringSync()) as Map;
-  final table=TableGeometry(File('assets/reference_geometry.json').readAsStringSync()).picture(true);
-  final out=Directory('../A4-reference-painter')..createSync();
+  final cache=TableRasterCache(TableGeometry(File('assets/reference_geometry.json').readAsStringSync()));
+  final out=Directory('../B2-reference-painter')..createSync();
   await tester.runAsync(()async{
+   final table=await cache.prepare(const Size(600,755),1,true);
    for(final e in states.entries){
     final rec=ui.PictureRecorder();
     TablePainter(table,Float64List.fromList(List<double>.from(e.value)),false,int.parse(e.key)).paint(Canvas(rec),const Size(600,755));
@@ -20,6 +21,6 @@ void main(){
     File('${out.path}/tick-${e.key}.png').writeAsBytesSync(bytes!.buffer.asUint8List());img.dispose();pic.dispose();
    }
   });
-  table.dispose();
+  cache.dispose();
  });
 }

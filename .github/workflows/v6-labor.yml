@@ -51,7 +51,7 @@ jobs:
           [[ "$CERT" =~ ^[0-9a-f]{64}$ ]]
           test "$CERT" = "$(cat aus/testcert.sha256)"
           "$BT/aapt2" dump badging "$APK" | tee aus/paket.txt
-          grep -q "package: name='io.github.batlh.gluckspfennig.labor' versionCode='4' versionName='0.10.1'" aus/paket.txt
+          grep -q "package: name='io.github.batlh.gluckspfennig.labor' versionCode='5' versionName='0.10.1'" aus/paket.txt
           if grep -F 'android.permission.INTERNET' aus/paket.txt; then exit 1; fi
           unzip -Z1 "$APK" | grep '^lib/' | tee aus/abi.txt
           grep -q '^lib/arm64-v8a/libapp.so$' aus/abi.txt

@@ -18,11 +18,13 @@ class TableGeometry {
       offset+=17;
       if(label.startsWith('face:1:pop-ring-')){bumper.add(f);}
       else if(math.max(math.max(f[2],f[5]),f[8])< -55){below.add(f);}
-      else if(label.startsWith('face:0:')){(f[11]>.5?floor:walls).add(f);}
+      else if(label.startsWith('face:0:')){(f[11].abs()>.5?floor:walls).add(f);}
     }
   }
   static Offset xy(double x,double y)=>Offset(y+195,x+195);
+  int rasterBuilds=0;
   ui.Picture picture(bool dark){
+    rasterBuilds++;
     final r=ui.PictureRecorder(),c=Canvas(r);
     c.drawRect(const Rect.fromLTWH(0,0,600,755),Paint()..color=(dark?const Color(0xff171b22):const Color(0xffe6edf2)));
     Path path(List<double> f)=>Path()..moveTo(f[1]+195,f[0]+195)..lineTo(f[4]+195,f[3]+195)..lineTo(f[7]+195,f[6]+195)..close();
@@ -38,8 +40,31 @@ class TableGeometry {
     return r.endRecording();
   }
 }
+/// Cache the actual pixels, not a recording of drawing operations. Prepared
+/// before the worker clock starts; a frame never calls geometry.picture().
+class TableRasterCache {
+  final TableGeometry geometry;
+  final _images=<String,ui.Image>{};
+  bool _disposed=false;
+  TableRasterCache(this.geometry);
+  Future<ui.Image> prepare(Size viewport,double dpr,bool dark) async {
+    if(_disposed)throw StateError('table cache disposed');
+    final scale=math.min(viewport.width/600,viewport.height/755)*dpr;
+    if(!scale.isFinite||scale<=0)throw StateError('invalid table viewport');
+    final w=math.max(1,(600*scale).round()),h=math.max(1,(755*scale).round());
+    final key='$w/$h/$dark';
+    final cached=_images[key];if(cached!=null)return cached;
+    final geometryPicture=geometry.picture(dark);
+    final recorder=ui.PictureRecorder(),canvas=Canvas(recorder);
+    canvas.scale(w/600,h/755);canvas.drawPicture(geometryPicture);
+    final picture=recorder.endRecording();
+    try { final image=await picture.toImage(w,h);if(_disposed){image.dispose();throw StateError('table cache disposed');}_images[key]=image;return image; }
+    finally { picture.dispose();geometryPicture.dispose(); }
+  }
+  void dispose(){_disposed=true;for(final x in _images.values){x.dispose();}_images.clear();}
+}
 class TablePainter extends CustomPainter {
-  final ui.Picture table;
+  final ui.Image table;
   final Float64List? state;
   final bool fancy;
   final int frame;
@@ -47,7 +72,7 @@ class TablePainter extends CustomPainter {
   @override void paint(Canvas canvas,Size size){
     final scale=math.min(size.width/600,size.height/755);
     canvas.save();canvas.translate((size.width-600*scale)/2,(size.height-755*scale)/2);canvas.scale(scale);
-    canvas.clipRect(const Rect.fromLTWH(0,0,600,755));canvas.drawPicture(table);
+    canvas.clipRect(const Rect.fromLTWH(0,0,600,755));canvas.drawImageRect(table,Rect.fromLTWH(0,0,table.width.toDouble(),table.height.toDouble()),const Rect.fromLTWH(0,0,600,755),Paint());
     final s=state;
     if(fancy){
       for(int i=0;i<24;i++){

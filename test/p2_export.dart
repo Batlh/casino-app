@@ -19,10 +19,11 @@ void main(){
    expect(sha256.convert(bytes).toString(),e.value);inputs[e.key]=utf8.decode(bytes);
   }
   final proof=Directory('aus/visual-proof')..createSync(recursive:true);
-  final geometry=TableGeometry(inputs['reference_geometry.json']!),table=geometry.picture(true);
+  final geometry=TableGeometry(inputs['reference_geometry.json']!),cache=TableRasterCache(geometry);
   final p=V6Port(); final records=<Map<String,Object?>>[];
   try{
    await tester.runAsync(()async{
+    final table=await cache.prepare(const Size(600,755),1,true);
     await p.start();
     for(final v in ['CHECK','Z0','Z1','Z2']){
      final visual=v=='Z1'||v=='Z2';
@@ -64,6 +65,7 @@ void main(){
       File('${proof.path}/tick-${e.key}.png').writeAsBytesSync(bytes!.buffer.asUint8List());image.dispose();e.value.dispose();
      }
      if(v=='Z1')expect(snapshots.keys.toSet(),{3000,5250,10900});
+     expect(geometry.rasterBuilds,1);
      print('$v PASS: ${r['committed']} ticks ${r['stateValueCount']} state values');
     }
     File('${proof.path}/A3-test-meta.json').writeAsStringSync(jsonEncode({'worker':'actual Windows worker, exact protected route','display':'synthetic 60Hz clock with production painter and explicit test-only FrameTiming fixtures','notDeviceTiming':true,'rawExport':'unmodified actual app exportPayload'}));
@@ -71,6 +73,6 @@ void main(){
     File('${proof.path}/A3-app-export-raw.json').writeAsBytesSync(raw,flush:true);
     print('A3 APP EXPORT SHA ${sha256.convert(raw)}');
    });
-  }finally{await tester.runAsync(p.close);table.dispose();}
+  }finally{await tester.runAsync(p.close);cache.dispose();}
  },timeout:const Timeout(Duration(minutes:6)));
 }

@@ -46,7 +46,7 @@ void main(){
    await tester.tap(find.byKey(const Key('export')));await tester.pumpAndSettle();
    expect(file.existsSync(),true);
    final out=jsonDecode(file.readAsStringSync()) as Map;
-   expect(out['appVersion'],'0.10.1+4');expect(out['platformVersion'],isNotEmpty);expect(out['releaseMode'],false);
+   expect(out['appVersion'],'0.10.1+5');expect(out['platformVersion'],isNotEmpty);expect(out['releaseMode'],false);
    expect((out['buildFlags'] as Map)['P3B_STRICT'],true);expect((out['buildFlags'] as Map).length,6);
    final r=(out['results'] as List).single as Map;
    expect(r['valid'],false);expect(r['evaluated'],false);expect(r['stateValuesFirstTick'],51);

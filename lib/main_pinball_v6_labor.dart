@@ -10,7 +10,7 @@ import 'package:crypto/crypto.dart';
 import 'asset_hashes.dart';
 import 'worker.dart';
 const _platform=MethodChannel('io.github.batlh.gluckspfennig.labor/export');
-const _appVersion='0.10.1+4';
+const _appVersion='0.10.1+5';
 const _flags=<String,bool>{
  'ANSCHLAG':bool.fromEnvironment('ANSCHLAG'),
  'ABBRUCH':bool.fromEnvironment('ABBRUCH'),
@@ -87,13 +87,13 @@ class LaborScreen extends StatefulWidget{
 }
 class _LaborScreenState extends State<LaborScreen> with WidgetsBindingObserver,TickerProviderStateMixin{
  V6Port? port;Map<String,String>? inputs;bool busy=false,abort=false,hasBaseline=false;
- StopReason? requestedStop;String viewVariant='Z1';DisplaySession? display;TableGeometry? geometry;ui.Picture? lightTable,darkTable;bool viewing=false;
+ StopReason? requestedStop;String viewVariant='Z1';DisplaySession? display;TableGeometry? geometry;TableRasterCache? tableCache;ui.Image? displayImage;Size tableViewport=Size.zero;bool viewing=false;int viewLagUs=33300;
  String status='Bereit. Keine Produktdaten.';int ticks=0,debt=0,lastObservedTick=0;
  final runs=<Map<String,Object?>>[];
  final deviceSamples=<Map<String,Object?>>[];
  @override void initState(){super.initState();WidgetsBinding.instance.addObserver(this);}
  @override void didChangeAppLifecycleState(AppLifecycleState s){if(s!=AppLifecycleState.resumed&&busy){abort=true;requestedStop=StopReason.lifecycle;keepOn(false).catchError((Object _){});}}
- @override void dispose(){WidgetsBinding.instance.removeObserver(this);abort=true;requestedStop=StopReason.lifecycle;if(!busy){port?.close();port=null;}keepOn(false).catchError((Object _){});display?.stopTicker();lightTable?.dispose();darkTable?.dispose();super.dispose();}
+ @override void dispose(){WidgetsBinding.instance.removeObserver(this);abort=true;requestedStop=StopReason.lifecycle;if(!busy){port?.close();port=null;}keepOn(false).catchError((Object _){});display?.stopTicker();tableCache?.dispose();super.dispose();}
  Future<void> keepOn(bool enabled)async{if(Platform.isAndroid)await _platform.invokeMethod<void>('keepScreenOn',enabled);}
  Never storeFailure(Map<String,Object?> data,{String? fault}){final invalid=failedRecord(data,fault:fault,fallbackTick:lastObservedTick);runs.add(invalid);throw _StoredFailure('Tick ${invalid['committed']}: ${shortError(invalid['fault'])}');}
  Future<Map<String,String>> loadInputs()async{
@@ -125,7 +125,7 @@ class _LaborScreenState extends State<LaborScreen> with WidgetsBindingObserver,T
    if(_flutterTest&&widget.testFailedRun!=null)storeFailure(widget.testFailedRun!);
    inputs??=await loadInputs();
    geometry??=TableGeometry(inputs!['reference_geometry.json']!);
-   lightTable??=geometry!.picture(false);darkTable??=geometry!.picture(true);
+   tableCache??=TableRasterCache(geometry!);
    if(!view||port==null){await port?.close();port=V6Port();hasBaseline=false;await port!.start();}
    final initial=await readDevice();
    if(!view){thermalGuard(initial,starting:true);deviceSamples.add(initial);}
@@ -135,7 +135,17 @@ class _LaborScreenState extends State<LaborScreen> with WidgetsBindingObserver,T
     priorProgress=-100;lastCommitted=0;
     final visual=variant=='Z1'||variant=='Z2';
     final hzBefore=mounted?View.of(context).display.refreshRate:null;
-    final session=visual?DisplaySession(fancy:variant=='Z2',record:!view):null;
+    if(visual){
+     // The controls and viewport have settled before static raster preparation.
+     try{await WidgetsBinding.instance.endOfFrame.timeout(const Duration(seconds:1));}catch(e){if(requestedStop!=null)throw RouteCancelled(requestedStop!,0);rethrow;}
+     if(requestedStop!=null)throw RouteCancelled(requestedStop!,0);
+     if(!mounted)throw StateError('display no longer mounted');
+     final cached=await tableCache!.prepare(tableViewport,View.of(context).devicePixelRatio,Theme.of(context).brightness==Brightness.dark);
+     if(!mounted)throw StateError('display no longer mounted');
+     if(requestedStop!=null)throw RouteCancelled(requestedStop!,0);
+     displayImage=cached;
+    }
+    final session=visual?DisplaySession(fancy:variant=='Z2',record:!view,lagUs:view?viewLagUs:33300):null;
     if(mounted)setState(()=>display=session);
     Map<String,Object?> r;RouteCancelled? cancellation;double? hzAfter;
     try{
@@ -209,10 +219,15 @@ class _LaborScreenState extends State<LaborScreen> with WidgetsBindingObserver,T
   const SizedBox(height:8),Wrap(spacing:8,children:[
    ElevatedButton(key:const Key('start'),onPressed:busy?null:()=>start(),child:const Text('Messung starten')),
    DropdownButton<String>(value:viewVariant,items:[for(final v in ['Z1','Z2'])DropdownMenuItem(value:v,child:Text(v))],onChanged:busy?null:(v){if(v!=null)setState(()=>viewVariant=v);}),
+   DropdownButton<int>(key:const Key('viewLag'),value:viewLagUs,items:const [DropdownMenuItem(value:33300,child:Text('Ansicht: Abstand 33 ms')),DropdownMenuItem(value:50000,child:Text('Ansicht: Abstand 50 ms'))],onChanged:busy?null:(v){if(v!=null)setState(()=>viewLagUs=v);}),
    ElevatedButton(key:const Key('view'),onPressed:busy?null:()=>start(view:true),child:const Text('Nur anschauen')),
    ElevatedButton(key:const Key('cancel'),onPressed:busy?()=>setState((){abort=true;requestedStop=StopReason.manual;}):null,child:const Text('Abbrechen')),
    ElevatedButton(key:const Key('export'),onPressed:busy||runs.isEmpty?null:export,child:const Text('JSON exportieren'))]),
-  if(display!=null)Expanded(child:RepaintBoundary(child:CustomPaint(painter:LiveTablePainter(Theme.of(context).brightness==Brightness.dark?darkTable!:lightTable!,display!),size:Size.infinite)))
-  else Expanded(child:ListView(children:[for(final r in runs)Text('${r['status']=='THERMAL_PARTIAL_NOT_EVALUATED'?'Teilroute nicht gewertet':r['valid']==false?'UNGÜLTIG: ${r['status']}':r['correctness']==true?"Prüflauf":r['paced']==true?"60 Hz":"Ohne Takt"} | ${r['variant']??'-'} | ${r['committed']} Ticks | ${r['status']=='THERMAL_PARTIAL_NOT_EVALUATED'?'':r['valid']==false?shortError(r['fault']):'p95 ${(r['timing'] as Map)['p95']} ms'}')]))
+  Expanded(child:LayoutBuilder(builder:(context,constraints){
+   tableViewport=constraints.biggest;
+   return display!=null?RepaintBoundary(child:CustomPaint(painter:LiveTablePainter(displayImage!,display!),size:Size.infinite)):
+    ListView(children:[for(final r in runs)Text('${r['status']=='THERMAL_PARTIAL_NOT_EVALUATED'?'Teilroute nicht gewertet':r['valid']==false?'UNGÜLTIG: ${r['status']}':r['correctness']==true?"Prüflauf":r['paced']==true?"60 Hz":"Ohne Takt"} | ${r['variant']??'-'} | ${r['committed']} Ticks | ${r['status']=='THERMAL_PARTIAL_NOT_EVALUATED'?'':r['valid']==false?shortError(r['fault']):'p95 ${(r['timing'] as Map)['p95']} ms'}')]);
+  }))
+
  ])));
 }
