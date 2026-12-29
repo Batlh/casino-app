@@ -6,7 +6,7 @@ import 'cpu_telemetry.dart';
 enum StopReason { manual, lifecycle, duration }
 StopReason? requestedStopReason(StopReason? requested,bool expired)=>requested??(expired?StopReason.duration:null);
 bool isPlannedCutoff(Object error,StopReason? requested)=>error is RouteCancelled&&error.reason==StopReason.duration&&requested==null;
-class RouteCancelled implements Exception { final StopReason reason; final int committed; const RouteCancelled(this.reason,this.committed); @override String toString()=> 'Route cancelled: ${reason.name}'; }
+class RouteCancelled implements Exception { final StopReason reason; final int committed; final Map<String,Object?> observed; const RouteCancelled(this.reason,this.committed,[this.observed=const {}]); @override String toString()=> 'Route cancelled: ${reason.name}'; }
 class V6Port{
  final ReceivePort rx=ReceivePort(),errors=ReceivePort();
  final CpuApi? injectedCpuApi;
@@ -64,21 +64,21 @@ void _worker((SendPort,CpuApi?) arguments){
   final msg=Map<String,Object?>.from(raw as Map),id=msg['id'];
   try{
    switch(msg['cmd']){
-    case 'probe':parent.send({'id':id,'variantSupport':telemetry.support});break;
+    case 'probe':parent.send({'id':id});break;
     case 'init':
      if(route!=null&&!route!.finished)throw StateError('previous run active');
      final isCorrect=msg['correctness']==true,windows=msg['windows']==true;
      if(inputs==null){inputs=Map<String,String>.from(msg['assets'] as Map);targetWindows=windows;}
      if(targetWindows!=windows)throw StateError('target change');
      if(!isCorrect&&baseline==null)throw StateError('correctness first');
-     telemetry.start(msg['variant'] as String? ?? 'A');
+     telemetry.start(msg['variant'] as String? ?? 'CHECK');
      route=RouteRun(inputs!,windows:windows,correctness:isCorrect);runID++;
-     parent.send({'id':id,'runID':runID});break;
+     parent.send({'id':id,'runID':runID,'cpuFrequencyBeforeKHz':telemetry.sampleFrequency()});break;
     case 'step':
      final r=route!;final n=msg['ticks'] as int;
      final clock=Stopwatch();late int committed;
-     final cpuTelemetry=telemetry.measure((){clock.start();committed=r.step(n);clock.stop();},delayUs:msg['delayUs'] as int? ?? 0);
-     final extras={'cpuTelemetry':cpuTelemetry,'threadSwitches':telemetry.threadSwitches,'variantEffective':telemetry.variantEffective};
+     final cpuTelemetry=telemetry.measure((){clock.start();committed=r.step(n);clock.stop();});
+     final extras={'cpuTelemetry':cpuTelemetry,'threadSwitches':telemetry.threadSwitches,if(r.committedCount>0) 'lastState':Float64List.fromList(r.states.sublist((r.committedCount-1)*52,r.committedCount*52)),if(r.finished)'cpuFrequencyAfterKHz':telemetry.sampleFrequency()};
      if(r.finished)telemetry.finish();
      if(!r.finished){parent.send({'id':id,'runID':runID,'committed':r.committedCount,'batchCommitted':committed,'workerUs':clock.elapsedMicroseconds,...extras,'done':false});break;}
      final result=Map<String,Object?>.of(r.result!);
@@ -93,33 +93,37 @@ void _worker((SendPort,CpuApi?) arguments){
      }
      result['deviceEquivalent']=true;result['stateValueCount']=v.length;
      parent.send({'id':id,'runID':runID,'committed':r.committedCount,'batchCommitted':committed,'workerUs':clock.elapsedMicroseconds,...extras,'done':true,'result':result});break;
-    case 'cancel':telemetry.finish();route=null;parent.send({'id':id,'runID':runID,'cancelled':true});break;
+    case 'cancel':final endFrequency=route!=null&&!route!.finished?telemetry.sampleFrequency():null;telemetry.finish();route=null;parent.send({'id':id,'runID':runID,'cancelled':true,'cpuFrequencyAfterKHz':endFrequency});break;
     default:throw StateError('unknown request');
    }
   }catch(e,st){try{telemetry.finish();}catch(restore){parent.send({'id':id,'error':'$e; $restore','stack':st.toString()});return;}parent.send({'id':id,'error':e.toString(),'stack':st.toString()});}
  });
 }
-Future<Map<String,Object?>> executeRoute(V6Port port,{required Map<String,String> assets,required bool windows,required bool correctness,required bool paced,void Function(int,int)? onProgress,bool Function()? cancelled,StopReason? Function()? stopReason,String variant='A'} )async{
+Future<Map<String,Object?>> executeRoute(V6Port port,{required Map<String,String> assets,required bool windows,required bool correctness,required bool paced,void Function(int,int)? onProgress,bool Function()? cancelled,StopReason? Function()? stopReason,String variant='Z0',void Function(int,int,Float64List)? onState,void Function(Stopwatch)? onClock} )async{
  final init=await port.send('init',{'assets':assets,'windows':windows,'correctness':correctness,'variant':variant});final rid=init['runID'];
- final clock=Stopwatch()..start();var committed=0,bucket=0,maxDebt=0,late=0;final roundTrips=<int>[];final frames=<Map<String,Object?>>[];int switches=0;bool? effective;
+ final clock=Stopwatch()..start();onClock?.call(clock);var committed=0,bucket=0,maxDebt=0,late=0;final roundTrips=<int>[];final frames=<Map<String,Object?>>[];final readyUs=<int>[],readySimUs=<int>[];int switches=0;
+ Future<Never> cancelRun(StopReason reason) async {
+  final end=await port.send('cancel');
+  throw RouteCancelled(reason,committed,{'variant':variant,'correctness':correctness,'paced':paced,'requestCount':bucket,'wallUs':clock.elapsedMicroseconds,'maxDebtTicks':maxDebt,'lateRequests':late,'roundTripUs':roundTrips,'cpu':frames,'threadSwitches':switches,'readyUs':readyUs,'readySimUs':readySimUs,'cpuFrequencyBeforeKHz':init['cpuFrequencyBeforeKHz'],'cpuFrequencyAfterKHz':end['cpuFrequencyAfterKHz']});
+ }
+
  while(true){
-  final reason=stopReason?.call()??(cancelled?.call()==true?StopReason.manual:null);if(reason!=null){await port.send('cancel');throw RouteCancelled(reason,committed);}
+  final reason=stopReason?.call()??(cancelled?.call()==true?StopReason.manual:null);if(reason!=null)await cancelRun(reason);
   final next=(bucket+1)*50~/3,previous=bucket*50~/3,n=next-previous;
-  if(paced&&variant!='D'){final target=next*1000;while(clock.elapsedMicroseconds<target){final wait=target-clock.elapsedMicroseconds;await Future<void>.delayed(Duration(microseconds:wait));}}
-  final afterWait=stopReason?.call()??(cancelled?.call()==true?StopReason.manual:null);if(afterWait!=null){await port.send('cancel');throw RouteCancelled(afterWait,committed);}
-  final delayUs=paced&&variant=='D'?next*1000-clock.elapsedMicroseconds:0;
-  final measuredDue=clock.elapsedMicroseconds~/1000;final due=paced&&variant=='D'&&measuredDue<next?next:measuredDue,rawDebt=due-committed;
+  if(paced){final target=next*1000;while(clock.elapsedMicroseconds<target){final wait=target-clock.elapsedMicroseconds;await Future<void>.delayed(Duration(microseconds:wait));}}
+  final afterWait=stopReason?.call()??(cancelled?.call()==true?StopReason.manual:null);if(afterWait!=null)await cancelRun(afterWait);
+  final measuredDue=clock.elapsedMicroseconds~/1000;final rawDebt=measuredDue-committed;
   if(paced&&rawDebt>maxDebt)maxDebt=rawDebt;
   if(paced&&rawDebt>n)late++;
-  final start=clock.elapsedMicroseconds;final reply=await port.send('step',{'ticks':n,'delayUs':delayUs>0?delayUs:0});roundTrips.add(clock.elapsedMicroseconds-start);
+  final start=clock.elapsedMicroseconds;final reply=await port.send('step',{'ticks':n});final ready=clock.elapsedMicroseconds;roundTrips.add(ready-start);
   if(reply['cpuTelemetry'] is Map)frames.add(Map<String,Object?>.from(reply['cpuTelemetry'] as Map));
-  switches=(reply['threadSwitches'] as int?)??switches;effective=reply['variantEffective'] as bool?;
+  switches=(reply['threadSwitches'] as int?)??switches;
   if(reply['runID']!=rid)throw StateError('stale run response');
   final c=reply['committed'] as int,b=reply['batchCommitted'] as int;if(c!=committed+b||b<0||b>n)throw StateError('tick accounting');
-  committed=c;bucket++;onProgress?.call(committed,maxDebt);
+  committed=c;bucket++;readyUs.add(ready);readySimUs.add(c*1000);if(reply['lastState'] is Float64List&&b>0)onState?.call(c,ready,reply['lastState'] as Float64List);onProgress?.call(committed,maxDebt);
   if(reply['done']==true){
    final result=Map<String,Object?>.from(reply['result'] as Map);
-   return {...result,'paced':paced,'correctness':correctness,'requestCount':bucket,'wallUs':clock.elapsedMicroseconds,'maxDebtTicks':maxDebt,'lateRequests':late,'roundTripUs':roundTrips,'cpuTelemetry':frames,'threadSwitches':switches,'variantEffective':effective,'variant':variant};
+   return {...result,'paced':paced,'correctness':correctness,'requestCount':bucket,'wallUs':clock.elapsedMicroseconds,'maxDebtTicks':maxDebt,'lateRequests':late,'roundTripUs':roundTrips,'cpu':frames,'threadSwitches':switches,'variant':variant,'readyUs':readyUs,'readySimUs':readySimUs,'cpuFrequencyBeforeKHz':init['cpuFrequencyBeforeKHz'],'cpuFrequencyAfterKHz':reply['cpuFrequencyAfterKHz']};
   }
   if(b!=n)throw StateError('incomplete request before terminal');
  }

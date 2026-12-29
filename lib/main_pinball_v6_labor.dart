@@ -1,5 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' as ui;
+import 'anzeige/display.dart';
+import 'anzeige/table.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show kReleaseMode,kDebugMode,visibleForTesting;
 import 'package:flutter/services.dart';
@@ -7,7 +10,7 @@ import 'package:crypto/crypto.dart';
 import 'asset_hashes.dart';
 import 'worker.dart';
 const _platform=MethodChannel('io.github.batlh.gluckspfennig.labor/export');
-const _appVersion='0.10.1+3';
+const _appVersion='0.10.1+4';
 const _flags=<String,bool>{
  'ANSCHLAG':bool.fromEnvironment('ANSCHLAG'),
  'ABBRUCH':bool.fromEnvironment('ABBRUCH'),
@@ -33,7 +36,7 @@ Map<String,Object?> failedRecord(Map<String,Object?> run,{String? fault,int fall
  final committed=(out['committed'] as int?)??fallbackTick;
  out['committed']=committed;out['valid']=false;out['evaluated']=false;
  out['fault']=fault??out['fault']?.toString()??out['status']?.toString()??'Unbekannter Fehler';
- out['timing']=<String,Object?>{};
+ out['timing']=<String,Object?>{};for(final e in emptyFrameLists.entries){out.putIfAbsent(e.key,()=>e.value);}
  if(state is List){
   final count=state.length~/52,keep=count<200?count:200,start=(count-keep)*52;
   out['stateValues']=state.sublist(start,count*52);
@@ -48,10 +51,10 @@ String shortError(Object? raw){
  final s=(raw?.toString()??'Unbekannter Fehler').replaceAll(RegExp(r'[\r\n]+'),' ');
  return s.length>180?s.substring(0,180)+'...':s;
 }
-Uint8List exportPayload(List<Map<String,Object?>> runs,List<Map<String,Object?>> samples,[Map<String,bool> variantSupport=const {}])=>
+Uint8List exportPayload(List<Map<String,Object?>> runs,List<Map<String,Object?>> samples)=>
  Uint8List.fromList(utf8.encode(jsonEncode(jsonSafe({
   'appVersion':_appVersion,'platform':Platform.operatingSystem,'platformVersion':Platform.version,
-  'releaseMode':kReleaseMode,'buildFlags':_flags,'deviceSamples':samples,'results':runs,'variantSupport':variantSupport,
+  'releaseMode':kReleaseMode,'buildFlags':_flags,'deviceSamples':samples,'results':runs,
  }))));
 class _StoredFailure implements Exception{
  final String summary;const _StoredFailure(this.summary);
@@ -74,30 +77,23 @@ Map<String,Object?> timingSummary(Map<String,Object?> run){
 Map<String,Object?> acceptedRun(Map<String,Object?> run){
  run['valid']=true;run['evaluated']=true;run['timing']=timingSummary(run);return run;
 }
-List<List<String>> measurementOrders(Map<String,bool> support)=>[
- for(final order in const [['A','B','C','D'],['D','C','B','A'],['B','A','D','C']])
-  [for(final variant in order)if(variant!='C'||support['C']==true)variant]
-];
-bool durationEligible(String variant,Map<String,bool> support,List<Map<String,Object?>> runs){
- if((variant!='B'&&variant!='C')||support[variant]!=true)return false;
- final initial=runs.where((r)=>r['variant']==variant&&r['thermalRoute']==null).toList();
- return initial.length==3&&initial.every((r)=>r['valid']==true&&r['variantEffective']==true);
-}
+const measurementOrders=[['Z0','Z1','Z2'],['Z1','Z2','Z0'],['Z2','Z0','Z1']];
+const emptyFrameLists=<String,Object?>{'shownUs':<int>[],'shownSimUs':<int>[],'held':<bool>[],'buildUs':<int>[],'rasterUs':<int>[],'vsyncUs':<int>[],'shownFrameNumbers':<int>[],'timingFrameNumbers':<int>[]};
 class LaborScreen extends StatefulWidget{
  const LaborScreen({super.key,this.testFailedRun,this.testExportSink});
  @visibleForTesting final Map<String,Object?>? testFailedRun;
  @visibleForTesting final Future<String?> Function(Uint8List)? testExportSink;
  @override State<LaborScreen> createState()=>_LaborScreenState();
 }
-class _LaborScreenState extends State<LaborScreen> with WidgetsBindingObserver{
+class _LaborScreenState extends State<LaborScreen> with WidgetsBindingObserver,TickerProviderStateMixin{
  V6Port? port;Map<String,String>? inputs;bool busy=false,abort=false,hasBaseline=false;
- StopReason? requestedStop;String durationVariant='B';Map<String,bool> variantSupport={};
+ StopReason? requestedStop;String viewVariant='Z1';DisplaySession? display;TableGeometry? geometry;ui.Picture? lightTable,darkTable;bool viewing=false;
  String status='Bereit. Keine Produktdaten.';int ticks=0,debt=0,lastObservedTick=0;
  final runs=<Map<String,Object?>>[];
  final deviceSamples=<Map<String,Object?>>[];
  @override void initState(){super.initState();WidgetsBinding.instance.addObserver(this);}
  @override void didChangeAppLifecycleState(AppLifecycleState s){if(s!=AppLifecycleState.resumed&&busy){abort=true;requestedStop=StopReason.lifecycle;keepOn(false).catchError((Object _){});}}
- @override void dispose(){WidgetsBinding.instance.removeObserver(this);abort=true;requestedStop=StopReason.lifecycle;if(!busy){port?.close();port=null;}keepOn(false).catchError((Object _){});super.dispose();}
+ @override void dispose(){WidgetsBinding.instance.removeObserver(this);abort=true;requestedStop=StopReason.lifecycle;if(!busy){port?.close();port=null;}keepOn(false).catchError((Object _){});display?.stopTicker();lightTable?.dispose();darkTable?.dispose();super.dispose();}
  Future<void> keepOn(bool enabled)async{if(Platform.isAndroid)await _platform.invokeMethod<void>('keepScreenOn',enabled);}
  Never storeFailure(Map<String,Object?> data,{String? fault}){final invalid=failedRecord(data,fault:fault,fallbackTick:lastObservedTick);runs.add(invalid);throw _StoredFailure('Tick ${invalid['committed']}: ${shortError(invalid['fault'])}');}
  Future<Map<String,String>> loadInputs()async{
@@ -121,83 +117,102 @@ class _LaborScreenState extends State<LaborScreen> with WidgetsBindingObserver{
   final therm=x['thermalStatus'];
   if(therm is int&&(starting?therm>=2:therm>=3))throw StateError('Gerät zu warm oder Thermalwarnung');
  }
- Future<void> start({bool thermal=false})async{
+ Future<void> start({bool view=false})async{
   if(busy)return;
-  setState((){busy=true;abort=false;requestedStop=null;ticks=0;debt=0;lastObservedTick=0;status='Prüfe Assets und starte Worker';if(!thermal){runs.clear();deviceSamples.clear();hasBaseline=false;}});
+  setState((){busy=true;viewing=view;abort=false;requestedStop=null;ticks=0;debt=0;lastObservedTick=0;status='Prüfe Assets und starte Worker';if(!view){runs.clear();deviceSamples.clear();hasBaseline=false;}});
   try{
    await keepOn(true);
    if(_flutterTest&&widget.testFailedRun!=null)storeFailure(widget.testFailedRun!);
    inputs??=await loadInputs();
-   if(port==null){port=V6Port();await port!.start();}
-   final initial=await readDevice();thermalGuard(initial,starting:true);deviceSamples.add(initial);
-   if(!thermal)variantSupport=Map<String,bool>.unmodifiable(Map<String,bool>.from((await port!.send('probe'))['variantSupport'] as Map));
-   int priorProgress=-100,lastCommitted=0;bool partial=false;
+   geometry??=TableGeometry(inputs!['reference_geometry.json']!);
+   lightTable??=geometry!.picture(false);darkTable??=geometry!.picture(true);
+   if(!view||port==null){await port?.close();port=V6Port();hasBaseline=false;await port!.start();}
+   final initial=await readDevice();
+   if(!view){thermalGuard(initial,starting:true);deviceSamples.add(initial);}
+   int priorProgress=-100,lastCommitted=0;int previousDrainUs=0;
    Stopwatch? thermalClock;
    Future<Map<String,Object?>> one(bool correct,bool paced,String variant)async{
     priorProgress=-100;lastCommitted=0;
-    final r=await executeRoute(port!,assets:inputs!,windows:Platform.isWindows,correctness:correct,paced:paced,variant:variant,stopReason:()=>requestedStopReason(requestedStop,thermalClock!=null&&thermalClock.elapsed>=const Duration(minutes:5)),
-     onProgress:(t,d){lastCommitted=t;lastObservedTick=t;if(mounted&&(t-priorProgress>=100)){priorProgress=t;setState((){ticks=t;debt=d;});}});
-    if(r['status']!='PASS_P4')storeFailure(r);
-    if(requestedStop!=null)throw RouteCancelled(requestedStop!,lastCommitted);
-    try{final sample=await readDevice();deviceSamples.add(sample);thermalGuard(sample);r['deviceStatus']=sample;}catch(e){storeFailure({...r,'status':'STOP_DEVICE','originalStatus':r['status']},fault:e.toString());}
-    return acceptedRun(r);
-   }
-   if(!thermal){
-    final r=await one(true,false,'CHECK');runs.add(r);hasBaseline=true;
-    for(final (i,order) in measurementOrders(variantSupport).indexed){
-     for(final variant in order){
-      if(mounted)setState(()=>status='Runde ${i+1}/3: $variant (5 s Pause)');
-      final pause=Stopwatch()..start();await Future<void>.delayed(const Duration(seconds:5));pause.stop();
-      final run=await one(false,true,variant);run['round']=i+1;run['pauseBeforeUs']=pause.elapsedMicroseconds;runs.add(run);
-     }
+    final visual=variant=='Z1'||variant=='Z2';
+    final hzBefore=mounted?View.of(context).display.refreshRate:null;
+    final session=visual?DisplaySession(fancy:variant=='Z2',record:!view):null;
+    if(mounted)setState(()=>display=session);
+    Map<String,Object?> r;RouteCancelled? cancellation;double? hzAfter;
+    try{
+     r=await executeRoute(port!,assets:inputs!,windows:Platform.isWindows,correctness:correct,paced:paced,variant:variant,
+      stopReason:()=>requestedStopReason(requestedStop,thermalClock!=null&&thermalClock.elapsed>=const Duration(minutes:5)),
+      onClock:(clock){if(mounted)session?.start(clock,this);},
+      onState:(t,ready,values)=>session?.frames.add(t,ready,values),
+      onProgress:(t,d){lastCommitted=t;lastObservedTick=t;if(mounted&&!visual&&(t-priorProgress>=100)){priorProgress=t;setState((){ticks=t;debt=d;});}});
+    }on RouteCancelled catch(e){cancellation=e;r=Map<String,Object?>.of(e.observed);}
+    finally{
+     hzAfter=mounted?View.of(context).display.refreshRate:null;
+     if(session!=null){final drain=Stopwatch()..start();await session.finish();previousDrainUs=drain.elapsedMicroseconds;if(mounted)setState(()=>display=null);session.dispose();}else{previousDrainUs=0;}
     }
-    for(var i=1;i<=3;i++){
-     if(mounted)setState(()=>status='Ohne Takt $i/3 (5 s Pause)');
-     final pause=Stopwatch()..start();await Future<void>.delayed(const Duration(seconds:5));pause.stop();final run=await one(false,false,'UNPACED');run['pauseBeforeUs']=pause.elapsedMicroseconds;runs.add(run);
+    r.addAll(session?.export??emptyFrameLists);
+    r['refreshHz']=[hzBefore,hzAfter];
+    if(cancellation!=null)throw RouteCancelled(cancellation.reason,cancellation.committed,r);
+    r['round']=null;r['thermalRoute']=null;
+    if(r['status']!='PASS_P4'){if(view)throw StateError(r['status'].toString());storeFailure(r);}
+    if(requestedStop!=null)throw RouteCancelled(requestedStop!,lastCommitted);
+    if(!view){try{final sample=await readDevice();deviceSamples.add(sample);thermalGuard(sample);r['deviceStatus']=sample;}catch(e){storeFailure({...r,'status':'STOP_DEVICE','originalStatus':r['status']},fault:e.toString());}}
+    return view?r:acceptedRun(r);
+   }
+   if(!hasBaseline){final check=await one(true,false,'CHECK');if(!view)runs.add(check);hasBaseline=true;}
+   if(view){
+    while(requestedStop==null){
+     if(mounted)setState(()=>status='Nur anschauen: '+viewVariant);
+     await one(false,true,viewVariant);
     }
    }else{
-    if(!hasBaseline||!durationEligible(durationVariant,variantSupport,runs))throw StateError('Prüflauf zuerst');
+    for(final (i,order) in measurementOrders.indexed){
+     for(final variant in order){
+      if(mounted)setState(()=>status='Runde ${i+1}/3: $variant (5 s Pause)');
+      final spent=previousDrainUs;final pause=Stopwatch()..start();await Future<void>.delayed(Duration(microseconds:5000000-spent>0?5000000-spent:0));pause.stop();
+      final run=await one(false,true,variant);run['round']=i+1;run['pauseBeforeUs']=pause.elapsedMicroseconds+spent;runs.add(run);
+     }
+    }
     final clock=Stopwatch()..start();thermalClock=clock;int count=0;
     while(clock.elapsed<const Duration(minutes:5)){
-     if(mounted)setState(()=>status='Dauerlauf: Route ${count+1}');
+     if(mounted)setState(()=>status='Dauerlauf Z2: Route ${count+1}');
      try{
-      final run=await one(false,true,durationVariant);run['thermalWallUs']=clock.elapsedMicroseconds;run['thermalRoute']=++count;runs.add(run);
+      final run=await one(false,true,'Z2');run['thermalWallUs']=clock.elapsedMicroseconds;run['thermalRoute']=++count;runs.add(run);
      }on RouteCancelled catch(e){
       if(isPlannedCutoff(e,requestedStop)){
-       runs.add({'status':'THERMAL_PARTIAL_NOT_EVALUATED','variant':durationVariant,'correctness':false,'paced':true,'committed':e.committed,'thermalWallUs':clock.elapsedMicroseconds,'thermalRoute':count+1,'timing':{},'valid':false,'evaluated':false});partial=true;break;
+       runs.add({...emptyFrameLists,...e.observed,'status':'THERMAL_PARTIAL_NOT_EVALUATED','variant':'Z2','correctness':false,'paced':true,'committed':e.committed,'thermalWallUs':clock.elapsedMicroseconds,'thermalRoute':count+1,'timing':{},'valid':false,'evaluated':false});break;
       }
       rethrow;
      }
     }
     thermalClock=null;deviceSamples.add(await readDevice());
    }
-   if(mounted)setState(()=>status=partial?'Dauerlauf planmäßig beendet, letzte Teilroute nicht gewertet':'Fertig: ${runs.where((r)=>r['valid']==true).length} vollständige Läufe. Export möglich.');
+   if(mounted)setState(()=>status='Messung fertig, bitte exportieren');
   }catch(e){
-   if(e is! _StoredFailure){runs.add(failedRecord({'status':e is RouteCancelled?'STOP_CANCELLED_${e.reason.name.toUpperCase()}':'STOP_TRANSPORT','committed':lastObservedTick},fault:e.toString()));}
-   if(mounted)setState(()=>status='STOP/UNGÜLTIG: ${e is _StoredFailure?e.summary:'Tick $lastObservedTick: ${shortError(e)}'}');
+   if(!view&&e is! _StoredFailure){runs.add(failedRecord({if(e is RouteCancelled)...e.observed,'status':e is RouteCancelled?'STOP_CANCELLED_${e.reason.name.toUpperCase()}':'STOP_TRANSPORT','committed':lastObservedTick},fault:e.toString()));}
+   if(mounted)setState(()=>status=view&&e is RouteCancelled?'Ansicht beendet':'STOP/UNGÜLTIG: ${e is _StoredFailure?e.summary:'Tick $lastObservedTick: ${shortError(e)}'}');
    await port?.close();port=null;hasBaseline=false;
   }
   finally{
    if(!mounted){await port?.close();port=null;}
    try{await keepOn(false);}catch(e){if(mounted)setState(()=>status='WARNUNG: Bildschirmfreigabe fehlgeschlagen: ${shortError(e)}');}
-   if(mounted)setState(()=>busy=false);
+   if(mounted)setState((){busy=false;viewing=false;});
   }
  }
  Future<void> export()async{
   if(busy||runs.isEmpty)return;
-  try{final payload=exportPayload(runs,deviceSamples,variantSupport);String? uri;if(_flutterTest&&widget.testExportSink!=null){uri=await widget.testExportSink!(payload);}else if(Platform.isAndroid){uri=await _platform.invokeMethod<String>('save',payload);}else if(Platform.isWindows){final root=await Directory.systemTemp.createTemp('V6-Labor-Export-');final file=File(root.path+'/V6-Labor-Messwerte.json');await file.writeAsBytes(payload,flush:true);uri=file.path;}else{throw UnsupportedError('Export platform');}if(mounted)setState(()=>status=uri==null?'Export abgebrochen':'Export gespeichert: '+uri);}catch(e){if(mounted)setState(()=>status='Exportfehler: $e');}
+  try{final payload=exportPayload(runs,deviceSamples);String? uri;if(_flutterTest&&widget.testExportSink!=null){uri=await widget.testExportSink!(payload);}else if(Platform.isAndroid){uri=await _platform.invokeMethod<String>('save',payload);}else if(Platform.isWindows){final root=await Directory.systemTemp.createTemp('V6-Labor-Export-');final file=File(root.path+'/V6-Labor-Messwerte.json');await file.writeAsBytes(payload,flush:true);uri=file.path;}else{throw UnsupportedError('Export platform');}if(mounted)setState(()=>status=uri==null?'Export abgebrochen':'Export gespeichert: '+uri);}catch(e){if(mounted)setState(()=>status='Exportfehler: $e');}
  }
  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('Glückspfennig - V6 Labor')),body:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
   const Text('Zwei-Kugel-Messroute, keine spielbare App. Nominale 60-Hz-Physikzeit ist keine Display-FPS-Messung.'),
   if(Platform.isWindows)const Text('Windows: Fokuswechsel oder Klick in ein anderes Fenster kann den Lauf abbrechen.'),
   const SizedBox(height:12),Text(status,key:const Key('status')),Text('Ticks: $ticks | Tickschuld: $debt',key:const Key('progress')),
   const SizedBox(height:8),Wrap(spacing:8,children:[
-   ElevatedButton(key:const Key('start'),onPressed:busy?null:()=>start(),child:const Text('Start: Prüflauf + Messserie')),
-   DropdownButton<String>(value:durationVariant,items:[for(final v in ['B','C'])DropdownMenuItem(value:v,enabled:durationEligible(v,variantSupport,runs),child:Text('Dauerlauf $v'))],onChanged:busy||!hasBaseline?null:(v){if(v!=null)setState(()=>durationVariant=v);}),
-   ElevatedButton(key:const Key('thermal'),onPressed:busy||!hasBaseline||!durationEligible(durationVariant,variantSupport,runs)?null:()=>start(thermal:true),child:const Text('5-min Dauerlauf')),
+   ElevatedButton(key:const Key('start'),onPressed:busy?null:()=>start(),child:const Text('Messung starten')),
+   DropdownButton<String>(value:viewVariant,items:[for(final v in ['Z1','Z2'])DropdownMenuItem(value:v,child:Text(v))],onChanged:busy?null:(v){if(v!=null)setState(()=>viewVariant=v);}),
+   ElevatedButton(key:const Key('view'),onPressed:busy?null:()=>start(view:true),child:const Text('Nur anschauen')),
    ElevatedButton(key:const Key('cancel'),onPressed:busy?()=>setState((){abort=true;requestedStop=StopReason.manual;}):null,child:const Text('Abbrechen')),
    ElevatedButton(key:const Key('export'),onPressed:busy||runs.isEmpty?null:export,child:const Text('JSON exportieren'))]),
-  if(variantSupport['C']==false)const Text('C nicht unterstützt'),if(runs.any((r)=>r['variant']=='B'&&r['variantEffective']==false))const Text('B nicht wirksam gesetzt'),if(runs.any((r)=>r['variant']=='C'&&r['variantEffective']==false))const Text('C nicht durchgängig wirksam'),
-  Expanded(child:ListView(children:[for(final r in runs)Text('${r['status']=='THERMAL_PARTIAL_NOT_EVALUATED'?'Teilroute nicht gewertet':r['valid']==false?'UNGÜLTIG: ${r['status']}':r['correctness']==true?"Prüflauf":r['paced']==true?"60 Hz":"Ohne Takt"} | ${r['variant']??'-'} | ${r['committed']} Ticks | ${r['status']=='THERMAL_PARTIAL_NOT_EVALUATED'?'':r['valid']==false?shortError(r['fault']):'p95 ${(r['timing'] as Map)['p95']} ms'}')]))
+  if(display!=null)Expanded(child:RepaintBoundary(child:CustomPaint(painter:LiveTablePainter(Theme.of(context).brightness==Brightness.dark?darkTable!:lightTable!,display!),size:Size.infinite)))
+  else Expanded(child:ListView(children:[for(final r in runs)Text('${r['status']=='THERMAL_PARTIAL_NOT_EVALUATED'?'Teilroute nicht gewertet':r['valid']==false?'UNGÜLTIG: ${r['status']}':r['correctness']==true?"Prüflauf":r['paced']==true?"60 Hz":"Ohne Takt"} | ${r['variant']??'-'} | ${r['committed']} Ticks | ${r['status']=='THERMAL_PARTIAL_NOT_EVALUATED'?'':r['valid']==false?shortError(r['fault']):'p95 ${(r['timing'] as Map)['p95']} ms'}')]))
  ])));
 }

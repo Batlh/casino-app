@@ -51,7 +51,7 @@ jobs:
           [[ "$CERT" =~ ^[0-9a-f]{64}$ ]]
           test "$CERT" = "$(cat aus/testcert.sha256)"
           "$BT/aapt2" dump badging "$APK" | tee aus/paket.txt
-          grep -q "package: name='io.github.batlh.gluckspfennig.labor' versionCode='3' versionName='0.10.1'" aus/paket.txt
+          grep -q "package: name='io.github.batlh.gluckspfennig.labor' versionCode='4' versionName='0.10.1'" aus/paket.txt
           if grep -F 'android.permission.INTERNET' aus/paket.txt; then exit 1; fi
           unzip -Z1 "$APK" | grep '^lib/' | tee aus/abi.txt
           grep -q '^lib/arm64-v8a/libapp.so$' aus/abi.txt
@@ -82,6 +82,11 @@ jobs:
       - run: flutter pub get --enforce-lockfile
       - shell: bash
         run: flutter test $DEFS
+      - shell: bash
+        run: |
+          flutter test $DEFS test/p2_export.dart
+          python test/prepare_a7.py aus/visual-proof/A3-app-export-raw.json aus/visual-proof/A7-series-derived.json
+          python test/analyze_visual.py aus/visual-proof/A7-series-derived.json assets/reference_digests.json --synthetic-windows > aus/visual-proof/A7-analysis.json
       - shell: bash
         run: |
           set -euo pipefail
